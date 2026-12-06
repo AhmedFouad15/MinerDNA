@@ -46,6 +46,14 @@ ALLOWED_STATIC_FILES: dict[str, str] = {
     "minerdna-logo.png": "image/png",
     "minerdna-mark.png": "image/png",
 }
+ALLOWED_STATIC_EXT_TYPES: dict[str, str] = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+}
 MAX_BODY_BYTES = 262_144
 MAX_IMPORT_BYTES = 2_097_152
 MAX_COMPARE_TARGETS = 200
@@ -528,11 +536,22 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             return parsed
 
         def _serve_static(self, rel_name: str) -> None:
-            content_type = ALLOWED_STATIC_FILES.get(rel_name)
-            if not content_type:
+            if (
+                not rel_name
+                or "/" in rel_name
+                or "\\" in rel_name
+                or rel_name in (".", "..")
+                or rel_name.startswith(".")
+            ):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Static asset not found"})
                 return
             fpath = (STATIC_DIR / rel_name).resolve()
+            content_type = ALLOWED_STATIC_FILES.get(
+                rel_name
+            ) or ALLOWED_STATIC_EXT_TYPES.get(fpath.suffix.lower())
+            if not content_type:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Static asset not found"})
+                return
             if not fpath.is_file() or fpath.parent != STATIC_DIR.resolve():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Static asset missing"})
                 return

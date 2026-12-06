@@ -140,7 +140,7 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             r_idx.status_code == 200
             and "MinerDNA" in r_idx.text
             and "Start Investigating" in r_idx.text
-            and "minerdna-mark.png" in r_idx.text
+            and "data:image/png;base64," in r_idx.text
             and "How it works" in r_idx.text
             and "Open Workspace" not in r_idx.text
         )
