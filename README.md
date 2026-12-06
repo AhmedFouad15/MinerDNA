@@ -22,11 +22,13 @@ MinerDNA/
 │   ├── report.py              # Terminal, JSON, SVG HTML5, and Warm Alabaster PDF reports
 │   └── scorer.py              # Decomposed miner/on-chain weighting & clustering
 ├── tests/                     # Unit, Phase 2/3 verification, and live mainnet calibration tests
-├── docs/                      # Research methodology, Knowledge Base & Phase 3 deep-dive specs (Markdown)
+├── docs/                      # Research methodology, Knowledge Base, and Forensic Approaches Guide (Markdown)
+│   ├── MINERDNA_FORENSIC_APPROACHES_GUIDE.md
 │   ├── RESEARCH_METHODOLOGY.md
 │   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.md
 │   └── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.md
 ├── pdfs/                      # Exported Tufte Marginalia PDF monographs & sample forensic reports
+│   ├── MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf
 │   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf
 │   ├── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf
 │   └── MinerDNA_Sample_Report.pdf
@@ -74,7 +76,7 @@ Run the built-in live demonstration (comparing Block 9 Patoshi, Block 10 Patoshi
 python -m miner_forensics demo --deep --pdf pdfs/MinerDNA_Demo_Report.pdf
 ```
 
-Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for full academic citations, mathematical specifications, and methodology details.
+Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf](pdfs/MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf) for a complete breakdown of all 16 approaches (18 analyzers) and core concepts, plus [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for academic citations and specifications.
 
 Clear the local SQLite cache:
 
