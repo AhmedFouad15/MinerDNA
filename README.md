@@ -11,12 +11,14 @@ MinerDNA/
 ├── miner_forensics/           # Core extractors, analyzers, scorer, fetcher & PDF/HTML reporters
 │   ├── analyzer.py            # 18 pairwise forensic analyzers (hardware, extraNonce, timing, graph, forks)
 │   ├── arkham.py              # Optional Arkham OSINT entity naming with source-wallet provenance
+│   ├── backends.py            # Electrum, Bitcoin Core RPC, script/header helpers & per-host rate limiter
 │   ├── cache.py               # Thread-safe SQLite block & address cache
 │   ├── citations.py           # 30 cited academic & primary forensics references
-│   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, cache-clear)
+│   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, index-era, cache-clear)
 │   ├── context_cloud.py       # Pre-BIP34 RANSAC extraNonce track recovery
+│   ├── era_index.py           # Local SQLite pre-BIP34 (#0..#227,835) index & offline slope discovery
 │   ├── extractor.py           # Coinbase/nonce/DER/change/circadian feature extractors
-│   ├── fetcher.py             # Dual-provider Bitcoin fetcher (blockchain.info + Esplora + 2-hop tracer)
+│   ├── fetcher.py             # Pluggable Bitcoin fetcher (Esplora/Electrum/RPC, era index & 4-hop BFS)
 │   ├── fork_checker.py        # Bitcoin Cash (Haskoin) & Bitcoin SV (WhatsOnChain) fork key-reuse lookup
 │   ├── models.py              # Core dataclasses
 │   ├── patoshi.py             # Per-wallet Satoshi / Patoshi attribution scoring
@@ -91,6 +93,15 @@ To reproduce the live 2009-2012 benchmark suite against public mainnet APIs (and
 python benchmarks/run_arkham_2009_2012_benchmark.py
 ```
 
+To build or query a local offline pre-BIP34 (`#0..#227,835`) SQLite block index or point MinerDNA at a custom backend / deeper 4-hop bidirectional BFS:
+
+```powershell
+python -m miner_forensics index-era --start 0 --end 5000 --era-index era_index.sqlite
+python -m miner_forensics index-era --find-slope 9 --window 200 --era-index era_index.sqlite
+python -m miner_forensics analyze <addr1> <addr2> --trace-hops 4 --era-index era_index.sqlite
+python -m miner_forensics analyze <addr1> <addr2> --electrum-url tcp://127.0.0.1:50001 --rpc-url http://user:pass@127.0.0.1:8332
+```
+
 Clear the local SQLite cache:
 
 ```bash
@@ -112,7 +123,7 @@ python -m miner_forensics cache-clear
 10. **Inter-Block Time Differences (`block_time_differences`)**: Tests cross-wallet timestamp inversions (Lerner 2020), consecutive ultra-short intervals (Neudecker & Hartenstein 2019; Li et al. 2020), Patoshi `>= 300s` floor consistency, and UTC schedule cosine similarity.
 11. **Block Construction Policy (`block_policy`)**: Compares empty-block rate and weight utilization within overlapping eras.
 12. **On-Chain Transaction Graph + Dust Hygiene (`onchain_graph`)**: Detects Common-Input-Ownership (CIOH) co-spends (excluding CoinJoin heuristics), direct transfers, shared sweep destinations, and shared non-dust funding sources (filtering `<50,000` sat tribute/spam dust).
-13. **Precision-Guarded 2-Hop Peel Chains (`peel_chain_2hop`)**: Traces up to 5 low-degree (`tx_count <= 10`) Hop-1 sweep or consensus change outputs (Moser & Narayanan 2022; Kappos et al. 2022 `findNext2`) when `--trace-hops 2` / `--deep` is enabled.
+13. **Dust-Aware Guarded Multi-Hop & Bidirectional BFS (`peel_chain_2hop`)**: Expands up to `--trace-hops 4` (`2` forward sweep/change hops + `2` backward funding hops) via meet-in-the-middle BFS across non-hub addresses, rescuing dusted early wallets whose non-dust activity stays `<= 10` txs while blocking exchange hubs (Kappos et al. 2022 `findNext2`; Moser & Narayanan 2022).
 14. **ECDSA DER Signature Forensics (`ecdsa_signatures`)**: Parses outgoing DER `(r, s)` signatures for legacy High-S, modern Low-R grinding, DER byte lengths, `65B`/`33B` pubkeys, and nonce `r`-value collisions (Breitner & Heninger 2019).
 15. **Synchronized Dormant Awakening (`dormant_awakening`)**: Detects long-dormant (`>= 1y`) wallets awakening in the same block window without co-spending.
 16. **Cross-Chain Hard-Fork Key Reuse (`crosschain_fork_reuse`)**: Queries Bitcoin Cash (Haskoin) and Bitcoin SV (WhatsOnChain) with `--cross-chain` / `--deep` to detect shared post-fork key sweeps.

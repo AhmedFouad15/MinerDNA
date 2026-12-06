@@ -2308,24 +2308,94 @@ def analyze_circadian_sleep(wa: WalletProfile, wb: WalletProfile) -> SignalResul
     )
 
 
+def _reconstruct_fwd_chain(fwd_map: dict[str, dict[str, Any]], root_addr: str, target_addr: str) -> list[str]:
+    chain = [target_addr]
+    cur = target_addr
+    seen = {target_addr}
+    for _ in range(6):
+        node = fwd_map.get(cur)
+        if not node:
+            break
+        parent = str(node.get("parent") or "")
+        if not parent or parent in seen:
+            break
+        chain.append(parent)
+        seen.add(parent)
+        if parent == root_addr:
+            break
+        cur = parent
+    chain.reverse()
+    return chain
+
+
+def _reconstruct_bwd_chain(bwd_map: dict[str, dict[str, Any]], start_addr: str, root_addr: str) -> list[str]:
+    chain = [start_addr]
+    cur = start_addr
+    seen = {start_addr}
+    for _ in range(6):
+        node = bwd_map.get(cur)
+        if not node:
+            break
+        child = str(node.get("child") or "")
+        if not child or child in seen:
+            break
+        chain.append(child)
+        seen.add(child)
+        if child == root_addr:
+            break
+        cur = child
+    return chain
+
+
 def analyze_peel_chain_2hop(wa: WalletProfile, wb: WalletProfile) -> SignalResult:
-    """Detect precision-guarded findNext2-style 2-hop peel-chain & low-degree sweep convergence (#11)."""
+    """Detect guarded 2-hop peel-chains plus bidirectional K-hop (3-4 hop) meet-in-the-middle links."""
     raw_a = wa.hop1_profiles or {}
     raw_b = wb.hop1_profiles or {}
-    if not raw_a and not raw_b:
+    graph_a = wa.hop_graph or {}
+    graph_b = wb.hop_graph or {}
+    if not raw_a and not raw_b and not graph_a and not graph_b:
         return SignalResult(
             name="peel_chain_2hop",
             category="onchain_graph",
             score=None,
             weight=0.0,
             confidence="low",
-            summary="Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.",
+            summary=(
+                "Skipped: multi-hop peel-chain/bidirectional tracing not enabled "
+                "(run with --trace-hops 2..4 / --deep) or no eligible outputs."
+            ),
         )
 
     non_hub_a = {k: v for k, v in raw_a.items() if not v.get("hub_blocked")}
     non_hub_b = {k: v for k, v in raw_b.items() if not v.get("hub_blocked")}
     hubs_blocked_a = [k for k, v in raw_a.items() if v.get("hub_blocked")]
     hubs_blocked_b = [k for k, v in raw_b.items() if v.get("hub_blocked")]
+
+    fwd_raw_a = graph_a.get("forward") or {}
+    fwd_raw_b = graph_b.get("forward") or {}
+    bwd_raw_a = graph_a.get("backward") or {}
+    bwd_raw_b = graph_b.get("backward") or {}
+
+    fwd_a = {k: v for k, v in fwd_raw_a.items() if not v.get("hub_blocked")}
+    fwd_b = {k: v for k, v in fwd_raw_b.items() if not v.get("hub_blocked")}
+    bwd_a = {k: v for k, v in bwd_raw_a.items() if not v.get("hub_blocked")}
+    bwd_b = {k: v for k, v in bwd_raw_b.items() if not v.get("hub_blocked")}
+
+    for k, v in list(fwd_raw_a.items()) + list(bwd_raw_a.items()):
+        if v.get("hub_blocked") and k not in hubs_blocked_a:
+            hubs_blocked_a.append(k)
+    for k, v in list(fwd_raw_b.items()) + list(bwd_raw_b.items()):
+        if v.get("hub_blocked") and k not in hubs_blocked_b:
+            hubs_blocked_b.append(k)
+
+    dust_rescued_hubs = sorted(
+        {
+            k
+            for mapping in (raw_a, raw_b, fwd_raw_a, fwd_raw_b, bwd_raw_a, bwd_raw_b)
+            for k, v in mapping.items()
+            if v.get("dust_rescued")
+        }
+    )
 
     txids_a = {tx["txid"] for info in non_hub_a.values() for tx in (info.get("outgoing_txs") or []) if tx.get("txid")}
     txids_b = {tx["txid"] for info in non_hub_b.values() for tx in (info.get("outgoing_txs") or []) if tx.get("txid")}
@@ -2381,16 +2451,72 @@ def analyze_peel_chain_2hop(wa: WalletProfile, wb: WalletProfile) -> SignalResul
         else:
             low_deg_sinks.append(sink)
 
+    # K-hop bidirectional meet-in-the-middle intersections across non-hub nodes
+    multihop_path_tuples: list[tuple[int, str]] = []
+    max_budget = max(int(graph_a.get("trace_hops") or 2), int(graph_b.get("trace_hops") or 2), 2)
+
+    if wb.target_id in fwd_a:
+        chain = _reconstruct_fwd_chain(fwd_a, wa.target_id, wb.target_id)
+        hops = len(chain) - 1
+        if 1 <= hops <= max_budget:
+            multihop_path_tuples.append((hops, " -> ".join(chain)))
+    if wa.target_id in fwd_b:
+        chain = _reconstruct_fwd_chain(fwd_b, wb.target_id, wa.target_id)
+        hops = len(chain) - 1
+        if 1 <= hops <= max_budget:
+            multihop_path_tuples.append((hops, " -> ".join(chain)))
+
+    for mid in sorted((set(fwd_a) & set(bwd_b)) - {wa.target_id, wb.target_id}):
+        hops = int(fwd_a[mid]["depth"]) + int(bwd_b[mid]["depth"])
+        if hops <= max_budget:
+            chain = (
+                _reconstruct_fwd_chain(fwd_a, wa.target_id, mid)
+                + _reconstruct_bwd_chain(bwd_b, mid, wb.target_id)[1:]
+            )
+            multihop_path_tuples.append((hops, " -> ".join(chain)))
+    for mid in sorted((set(fwd_b) & set(bwd_a)) - {wa.target_id, wb.target_id}):
+        hops = int(fwd_b[mid]["depth"]) + int(bwd_a[mid]["depth"])
+        if hops <= max_budget:
+            chain = (
+                _reconstruct_fwd_chain(fwd_b, wb.target_id, mid)
+                + _reconstruct_bwd_chain(bwd_a, mid, wa.target_id)[1:]
+            )
+            multihop_path_tuples.append((hops, " -> ".join(chain)))
+
+    multihop_path_tuples.sort(key=lambda item: (item[0], item[1]))
+    seen_path_strs: set[str] = set()
+    unique_paths: list[tuple[int, str]] = []
+    for h_cnt, p_str in multihop_path_tuples:
+        if p_str not in seen_path_strs:
+            seen_path_strs.add(p_str)
+            unique_paths.append((h_cnt, p_str))
+
+    multihop_fwd_conv: list[str] = []
+    for sink in sorted((set(fwd_a) & set(fwd_b)) - {wa.target_id, wb.target_id}):
+        hops = int(fwd_a[sink]["depth"]) + int(fwd_b[sink]["depth"])
+        if hops <= max_budget:
+            multihop_fwd_conv.append(f"{sink} ({hops} total hops)")
+
+    multihop_bwd_ancestors: list[str] = []
+    for root in sorted((set(bwd_a) & set(bwd_b)) - {wa.target_id, wb.target_id}):
+        hops = int(bwd_a[root]["depth"]) + int(bwd_b[root]["depth"])
+        if hops <= max_budget:
+            multihop_bwd_ancestors.append(f"{root} ({hops} total hops)")
+
     evidence: dict[str, Any] = {
         "hop1_traced_a": len(non_hub_a),
         "hop1_traced_b": len(non_hub_b),
         "hubs_blocked_a": hubs_blocked_a[:5],
         "hubs_blocked_b": hubs_blocked_b[:5],
+        "dust_rescued_hubs": dust_rescued_hubs[:5],
         "cioh_2hop_matches": cioh_matches[:5],
         "direct_hop1_transfers": direct_hop1[:5],
         "shared_2hop_sinks": low_deg_sinks[:5],
         "hub_sinks_excluded": hub_sinks_excluded[:5],
         "peel_steps": [peels_a, peels_b],
+        "multihop_paths": [f"{h}h: {p}" for h, p in unique_paths[:5]],
+        "multihop_forward_convergence": multihop_fwd_conv[:5],
+        "multihop_shared_ancestors": multihop_bwd_ancestors[:5],
     }
 
     cites = ["kappos_2022", "moser_2022", "meiklejohn_2013"]
@@ -2433,6 +2559,51 @@ def analyze_peel_chain_2hop(wa: WalletProfile, wb: WalletProfile) -> SignalResul
             citations=cites,
         )
 
+    if unique_paths:
+        min_hops, best_path = unique_paths[0]
+        score = 82.0 if min_hops <= 3 else 78.0
+        weight = 2.1 if min_hops <= 3 else 1.8
+        return SignalResult(
+            name="peel_chain_2hop",
+            category="onchain_graph",
+            score=score,
+            weight=weight,
+            confidence="medium",
+            summary=f"Bidirectional {min_hops}-hop meet-in-the-middle transfer path across non-hub addresses ({best_path}).",
+            evidence=evidence,
+            citations=cites,
+        )
+
+    if multihop_fwd_conv:
+        return SignalResult(
+            name="peel_chain_2hop",
+            category="onchain_graph",
+            score=80.0,
+            weight=1.9,
+            confidence="medium",
+            summary=(
+                f"Multi-hop forward trace converges into {len(multihop_fwd_conv)} shared low-degree "
+                f"sink(s): {multihop_fwd_conv[0]}."
+            ),
+            evidence=evidence,
+            citations=cites,
+        )
+
+    if multihop_bwd_ancestors:
+        return SignalResult(
+            name="peel_chain_2hop",
+            category="onchain_graph",
+            score=68.0,
+            weight=1.3,
+            confidence="low",
+            summary=(
+                f"Multi-hop backward trace found {len(multihop_bwd_ancestors)} shared funding ancestor(s) "
+                f"({multihop_bwd_ancestors[0]}; could be a shared pool or exchange payout source)."
+            ),
+            evidence=evidence,
+            citations=cites,
+        )
+
     if peels_a >= 1 and peels_b >= 1:
         if tpls_a & tpls_b:
             return SignalResult(
@@ -2468,7 +2639,7 @@ def analyze_peel_chain_2hop(wa: WalletProfile, wb: WalletProfile) -> SignalResul
         score=None,
         weight=0.0,
         confidence="low",
-        summary=f"Traced {len(non_hub_a)}/{len(non_hub_b)} non-hub Hop-1 addresses{hub_note}; no 2-hop convergence.",
+        summary=f"Traced {len(non_hub_a)}/{len(non_hub_b)} non-hub Hop-1 addresses{hub_note}; no multi-hop convergence.",
         evidence=evidence,
         citations=cites,
     )

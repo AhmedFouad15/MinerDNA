@@ -98,7 +98,7 @@ def score_pair(
         if s.score is not None
         and (
             s.name == "onchain_graph"
-            or (s.name == "peel_chain_2hop" and s.score >= 80.0)
+            or (s.name == "peel_chain_2hop" and s.score >= 75.0)
             or (s.name == "ecdsa_signatures" and s.score >= 90.0)
             or (s.name == "dormant_awakening" and s.score >= 75.0)
             or (s.name == "crosschain_fork_reuse" and s.score >= 75.0)

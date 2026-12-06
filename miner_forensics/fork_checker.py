@@ -9,6 +9,7 @@ from typing import Any
 import requests
 from requests.adapters import HTTPAdapter
 
+from miner_forensics.backends import HostRateLimiter, parse_retry_after
 from miner_forensics.cache import ForensicCache
 
 BCH_FORK_HEIGHT = 478_558
@@ -20,9 +21,15 @@ WOC_BSV_API = "https://api.whatsonchain.com/v1/bsv/main"
 class CrossChainForkFetcher:
     """Query public BCH (Haskoin) and BSV (WhatsOnChain) APIs for post-fork key reuse."""
 
-    def __init__(self, cache: ForensicCache, timeout: int = 12) -> None:
+    def __init__(
+        self,
+        cache: ForensicCache,
+        timeout: int = 12,
+        rate_limiter: HostRateLimiter | None = None,
+    ) -> None:
         self.cache = cache
         self.timeout = timeout
+        self.rate_limiter = rate_limiter or HostRateLimiter()
         self._thread_local = threading.local()
         self._sessions: list[requests.Session] = []
         self._sessions_lock = threading.Lock()
@@ -49,9 +56,17 @@ class CrossChainForkFetcher:
         last_err: Exception | None = None
         session = self._get_session()
         for attempt in range(2):
+            self.rate_limiter.acquire(url, sleep_fn=time.sleep)
             try:
                 resp = session.get(url, timeout=self.timeout)
-                if resp.status_code in (429, 500, 502, 503, 504):
+                if resp.status_code == 429:
+                    headers = getattr(resp, "headers", None)
+                    retry_after = parse_retry_after(headers.get("Retry-After")) if headers else None
+                    self.rate_limiter.record_rate_limit(url, retry_after)
+                    time.sleep(0.5 * (2**attempt))
+                    last_err = requests.HTTPError(f"HTTP 429 for {url}", response=resp)
+                    continue
+                if resp.status_code in (500, 502, 503, 504):
                     time.sleep(0.5 * (2**attempt))
                     last_err = requests.HTTPError(f"HTTP {resp.status_code} for {url}", response=resp)
                     continue

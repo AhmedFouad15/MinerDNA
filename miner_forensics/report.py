@@ -79,8 +79,8 @@ SIGNAL_EXPLANATIONS: dict[str, str] = {
         "shared consolidation sweep sinks, and shared non-dust funding sources (filtering <50k sat tribute dust)."
     ),
     "peel_chain_2hop": (
-        "Traces up to 5 non-hub Hop-1 guarded change/sweep outputs (Kappos et al. 2022 findNext2 purity & "
-        "Moser & Narayanan 2022 change consensus) to catch 2-hop CIOH merges and shared low-degree sinks."
+        "Traces dust-filtered non-hub Hop-1..4 change/sweep outputs forward and funding inputs backward "
+        "(Kappos et al. 2022 findNext2 purity & bidirectional meet-in-the-middle BFS) while blocking high-degree hubs."
     ),
     "ecdsa_signatures": (
         "Parses outgoing DER ECDSA (r, s) signatures to check High-S vs. Low-S (legacy OpenSSL vs. libsecp256k1), "
@@ -974,6 +974,10 @@ def _format_evidence_highlights(sig: SignalResult) -> str:
         ("sleep_gap_b_utc", "sleep_B"),
         ("shared_2hop_sinks", "2hop_sinks"),
         ("cioh_2hop_matches", "2hop_CIOH"),
+        ("multihop_paths", "multihop_paths"),
+        ("multihop_forward_convergence", "fwd_conv"),
+        ("multihop_shared_ancestors", "bwd_ancestors"),
+        ("dust_rescued_hubs", "dust_rescued"),
     ]
     for key, label in ordered_keys:
         if key in ev and ev[key] is not None and ev[key] != [] and ev[key] != {}:

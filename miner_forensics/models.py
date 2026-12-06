@@ -135,6 +135,7 @@ class WalletProfile:
     neighbor_blocks: list[BlockRecord] = field(default_factory=list)
     fork_activity: dict[str, Any] = field(default_factory=dict)
     hop1_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
+    hop_graph: dict[str, Any] = field(default_factory=dict)
     entity_attribution: EntityAttribution | None = None
 
 

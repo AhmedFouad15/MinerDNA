@@ -8,6 +8,7 @@ from pathlib import Path
 
 from miner_forensics.arkham import enrich_profiles_with_arkham
 from miner_forensics.cache import DEFAULT_CACHE_PATH, ForensicCache
+from miner_forensics.era_index import DEFAULT_ERA_INDEX_PATH, EraIndex
 from miner_forensics.fetcher import BitcoinFetcher, validate_target
 from miner_forensics.report import (
     export_html,
@@ -46,8 +47,18 @@ def _build_parser() -> argparse.ArgumentParser:
         p.add_argument("--max-txs", type=int, default=250, help="Max transactions fetched per wallet (default: 250)")
         p.add_argument("--neighbor-window", type=int, default=0, help="Pre-BIP34 +-N neighbor block cloud for RANSAC slopes (default: 0)")
         p.add_argument("--cross-chain", action="store_true", help="Check BCH/BSV post-fork key reuse on 1.../3... addresses")
-        p.add_argument("--trace-hops", type=int, choices=[1, 2], default=1, help="On-chain sweep/change peel depth (1 or 2; default: 1)")
-        p.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and --trace-hops 2")
+        p.add_argument(
+            "--trace-hops",
+            type=int,
+            choices=[1, 2, 3, 4],
+            default=1,
+            help="On-chain sweep/funding hop depth (1-4; >=3 uses bidirectional BFS; default: 1)",
+        )
+        p.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and >=2 hop tracing")
+        p.add_argument("--esplora-url", type=str, default=None, help="Custom Esplora/Mempool REST base URL (overrides public endpoints)")
+        p.add_argument("--electrum-url", type=str, default=None, help="Electrs/Fulcrum server URL (tcp://host:port or ssl://host:port)")
+        p.add_argument("--rpc-url", type=str, default=None, help="Bitcoin Core JSON-RPC URL (http://user:pass@host:port)")
+        p.add_argument("--era-index", type=str, default=None, help="Path to local pre-BIP34 SQLite era index")
         p.add_argument("--arkham", action="store_true", help="Fetch optional real-world entity names from Arkham API (uses ARKHAM_API_KEY or --arkham-api-key)")
         p.add_argument("--arkham-api-key", type=str, default=None, help="Arkham API key for entity naming (implies --arkham)")
         p.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
@@ -74,8 +85,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--max-blocks", type=int, default=5, help="Max blocks per demo wallet (default: 5)")
     p_demo.add_argument("--neighbor-window", type=int, default=0, help="Pre-BIP34 +-N neighbor block cloud for RANSAC slopes")
     p_demo.add_argument("--cross-chain", action="store_true", help="Check BCH/BSV post-fork key reuse")
-    p_demo.add_argument("--trace-hops", type=int, choices=[1, 2], default=1, help="On-chain sweep/change peel depth (1 or 2; default: 1)")
-    p_demo.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and --trace-hops 2")
+    p_demo.add_argument("--trace-hops", type=int, choices=[1, 2, 3, 4], default=1, help="On-chain sweep/funding hop depth (1-4; default: 1)")
+    p_demo.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and >=2 hop tracing")
+    p_demo.add_argument("--esplora-url", type=str, default=None, help="Custom Esplora/Mempool REST base URL")
+    p_demo.add_argument("--electrum-url", type=str, default=None, help="Electrs/Fulcrum server URL (tcp://host:port or ssl://host:port)")
+    p_demo.add_argument("--rpc-url", type=str, default=None, help="Bitcoin Core JSON-RPC URL (http://user:pass@host:port)")
+    p_demo.add_argument("--era-index", type=str, default=None, help="Path to local pre-BIP34 SQLite era index")
     p_demo.add_argument("--arkham", action="store_true", help="Fetch optional real-world entity names from Arkham API (uses ARKHAM_API_KEY or --arkham-api-key)")
     p_demo.add_argument("--arkham-api-key", type=str, default=None, help="Arkham API key for entity naming (implies --arkham)")
     p_demo.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
@@ -84,10 +99,33 @@ def _build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--json", type=str, help="Optional JSON output path")
     p_demo.add_argument("--pdf", type=str, help="Optional explanatory PDF output path")
 
+    p_idx = sub.add_parser("index-era", help="Build or query local pre-BIP34 (#0..#227,835) era SQLite index")
+    p_idx.add_argument("--era-index", type=str, default=str(DEFAULT_ERA_INDEX_PATH), help="Path to pre-BIP34 SQLite index")
+    p_idx.add_argument("--start", type=int, default=None, help="Start block height (default: 0 when --end is set)")
+    p_idx.add_argument("--end", type=int, default=None, help="End block height (max 227835)")
+    p_idx.add_argument("--status", action="store_true", help="Print local era index coverage statistics")
+    p_idx.add_argument("--find-slope", type=int, default=None, help="Run offline RANSAC slope discovery around block height")
+    p_idx.add_argument("--window", type=int, default=200, help="Height window around --find-slope target (default: 200)")
+    p_idx.add_argument("--workers", type=int, default=4, help="Parallel worker threads for indexing (default: 4)")
+    p_idx.add_argument("--batch-size", type=int, default=50, help="SQLite commit batch size (default: 50)")
+    p_idx.add_argument("--esplora-url", type=str, default=None, help="Custom Esplora/Mempool REST base URL")
+    p_idx.add_argument("--electrum-url", type=str, default=None, help="Electrs/Fulcrum server URL")
+    p_idx.add_argument("--rpc-url", type=str, default=None, help="Bitcoin Core JSON-RPC URL")
+    p_idx.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
+    p_idx.add_argument("--no-cache", action="store_true", help="Disable persistent SQLite cache")
+
     p_clear = sub.add_parser("cache-clear", help="Clear cached Bitcoin blocks and address responses")
     p_clear.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
 
     return parser
+
+
+def _open_era_index(era_index_path: str | None, no_cache: bool) -> EraIndex | None:
+    if era_index_path:
+        return EraIndex(era_index_path)
+    if (not no_cache) and DEFAULT_ERA_INDEX_PATH.exists():
+        return EraIndex(DEFAULT_ERA_INDEX_PATH)
+    return None
 
 
 def _run_analyze(
@@ -105,6 +143,10 @@ def _run_analyze(
     pdf_out: str | None,
     use_arkham: bool = False,
     arkham_api_key: str | None = None,
+    esplora_url: str | None = None,
+    electrum_url: str | None = None,
+    rpc_url: str | None = None,
+    era_index_path: str | None = None,
 ) -> int:
     if len(targets) < 2:
         print("Error: 'analyze' requires at least 2 targets (addresses or block:<height>).", file=sys.stderr)
@@ -118,31 +160,44 @@ def _run_analyze(
             return 2
 
     db_target = ":memory:" if no_cache else cache_path
-    with ForensicCache(db_target) as cache:
-        fetcher = BitcoinFetcher(cache=cache, max_blocks=max_blocks, max_txs=max_txs)
-        try:
-            profiles = [
-                fetcher.fetch_target(
-                    t,
-                    neighbor_window=neighbor_window,
-                    check_forks=check_forks,
-                    trace_hops=trace_hops,
-                )
-                for t in targets
-            ]
-        finally:
-            fetcher.close()
+    era_idx = _open_era_index(era_index_path, no_cache)
+    try:
+        with ForensicCache(db_target) as cache:
+            fetcher = BitcoinFetcher(
+                cache=cache,
+                max_blocks=max_blocks,
+                max_txs=max_txs,
+                esplora_url=esplora_url,
+                electrum_url=electrum_url,
+                rpc_url=rpc_url,
+                era_index=era_idx,
+            )
+            try:
+                profiles = [
+                    fetcher.fetch_target(
+                        t,
+                        neighbor_window=neighbor_window,
+                        check_forks=check_forks,
+                        trace_hops=trace_hops,
+                    )
+                    for t in targets
+                ]
+            finally:
+                fetcher.close()
 
-        if use_arkham:
-            arkham_meta = enrich_profiles_with_arkham(profiles, cache=cache, api_key=arkham_api_key)
-            if arkham_meta.get("status") == "skipped_no_api_key":
-                print(
-                    "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
-                    file=sys.stderr,
-                )
-            elif arkham_meta.get("errors"):
-                for err in arkham_meta["errors"]:
-                    print(f"Arkham lookup note: {err}", file=sys.stderr)
+            if use_arkham:
+                arkham_meta = enrich_profiles_with_arkham(profiles, cache=cache, api_key=arkham_api_key)
+                if arkham_meta.get("status") == "skipped_no_api_key":
+                    print(
+                        "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
+                        file=sys.stderr,
+                    )
+                elif arkham_meta.get("errors"):
+                    for err in arkham_meta["errors"]:
+                        print(f"Arkham lookup note: {err}", file=sys.stderr)
+    finally:
+        if era_idx is not None:
+            era_idx.close()
 
     report = analyze_wallets(profiles, cluster_threshold=threshold)
     print(render_terminal_report(report))
@@ -172,6 +227,55 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Cleared cache at {p} (removed {before}).")
         return 0
 
+    if args.command == "index-era":
+        import json
+
+        if not args.status and args.find_slope is None and args.end is None:
+            print(
+                "Error: 'index-era' requires --status, --find-slope <height>, or --end <height>.",
+                file=sys.stderr,
+            )
+            return 2
+
+        with EraIndex(args.era_index) as era_idx:
+            if args.status:
+                print(json.dumps(era_idx.stats(), indent=2))
+                if args.find_slope is None and args.end is None:
+                    return 0
+
+            if args.find_slope is not None:
+                res = era_idx.discover_same_slope_blocks(args.find_slope, window=args.window)
+                print(json.dumps(res, indent=2))
+                if args.end is None:
+                    return 0
+
+            if args.end is not None:
+                start_h = 0 if args.start is None else args.start
+                if args.end < start_h or start_h < 0:
+                    print(f"Validation error: invalid range {start_h}..{args.end}", file=sys.stderr)
+                    return 2
+                db_target = ":memory:" if args.no_cache else args.cache
+                with ForensicCache(db_target) as cache:
+                    fetcher = BitcoinFetcher(
+                        cache=cache,
+                        max_workers=args.workers,
+                        esplora_url=args.esplora_url,
+                        electrum_url=args.electrum_url,
+                        rpc_url=args.rpc_url,
+                        era_index=era_idx,
+                    )
+                    try:
+                        summary = era_idx.index_height_range(
+                            fetcher,
+                            start_h,
+                            args.end,
+                            batch_size=args.batch_size,
+                        )
+                    finally:
+                        fetcher.close()
+                print(json.dumps({"index_result": summary, "stats": era_idx.stats()}, indent=2))
+        return 0
+
     if args.command == "inspect":
         try:
             validate_target(args.target)
@@ -180,25 +284,38 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         nw = args.neighbor_window if args.neighbor_window > 0 else (50 if args.deep else 0)
         cf = bool(args.cross_chain or args.deep)
-        th = 2 if (args.deep or args.trace_hops >= 2) else 1
+        th = max(2, args.trace_hops) if args.deep else args.trace_hops
         use_arkham = bool(args.arkham or args.arkham_api_key)
         db_target = ":memory:" if args.no_cache else args.cache
-        with ForensicCache(db_target) as cache:
-            fetcher = BitcoinFetcher(cache=cache, max_blocks=args.max_blocks, max_txs=args.max_txs)
-            try:
-                profile = fetcher.fetch_target(args.target, neighbor_window=nw, check_forks=cf, trace_hops=th)
-            finally:
-                fetcher.close()
-            if use_arkham:
-                arkham_meta = enrich_profiles_with_arkham([profile], cache=cache, api_key=args.arkham_api_key)
-                if arkham_meta.get("status") == "skipped_no_api_key":
-                    print(
-                        "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
-                        file=sys.stderr,
-                    )
-                elif arkham_meta.get("errors"):
-                    for err in arkham_meta["errors"]:
-                        print(f"Arkham lookup note: {err}", file=sys.stderr)
+        era_idx = _open_era_index(args.era_index, args.no_cache)
+        try:
+            with ForensicCache(db_target) as cache:
+                fetcher = BitcoinFetcher(
+                    cache=cache,
+                    max_blocks=args.max_blocks,
+                    max_txs=args.max_txs,
+                    esplora_url=args.esplora_url,
+                    electrum_url=args.electrum_url,
+                    rpc_url=args.rpc_url,
+                    era_index=era_idx,
+                )
+                try:
+                    profile = fetcher.fetch_target(args.target, neighbor_window=nw, check_forks=cf, trace_hops=th)
+                finally:
+                    fetcher.close()
+                if use_arkham:
+                    arkham_meta = enrich_profiles_with_arkham([profile], cache=cache, api_key=args.arkham_api_key)
+                    if arkham_meta.get("status") == "skipped_no_api_key":
+                        print(
+                            "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
+                            file=sys.stderr,
+                        )
+                    elif arkham_meta.get("errors"):
+                        for err in arkham_meta["errors"]:
+                            print(f"Arkham lookup note: {err}", file=sys.stderr)
+        finally:
+            if era_idx is not None:
+                era_idx.close()
         print(render_inspect_report(profile))
         if args.json:
             import json
@@ -215,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "demo":
         nw = args.neighbor_window if args.neighbor_window > 0 else (50 if args.deep else 0)
         cf = bool(args.cross_chain or args.deep)
-        th = 2 if (args.deep or args.trace_hops >= 2) else 1
+        th = max(2, args.trace_hops) if args.deep else args.trace_hops
         return _run_analyze(
             targets=DEMO_TARGETS,
             max_blocks=args.max_blocks,
@@ -231,12 +348,16 @@ def main(argv: list[str] | None = None) -> int:
             pdf_out=args.pdf,
             use_arkham=bool(args.arkham or args.arkham_api_key),
             arkham_api_key=args.arkham_api_key,
+            esplora_url=args.esplora_url,
+            electrum_url=args.electrum_url,
+            rpc_url=args.rpc_url,
+            era_index_path=args.era_index,
         )
 
     if args.command == "analyze":
         nw = args.neighbor_window if args.neighbor_window > 0 else (50 if args.deep else 0)
         cf = bool(args.cross_chain or args.deep)
-        th = 2 if (args.deep or args.trace_hops >= 2) else 1
+        th = max(2, args.trace_hops) if args.deep else args.trace_hops
         return _run_analyze(
             targets=args.targets,
             max_blocks=args.max_blocks,
@@ -252,6 +373,10 @@ def main(argv: list[str] | None = None) -> int:
             pdf_out=args.pdf,
             use_arkham=bool(args.arkham or args.arkham_api_key),
             arkham_api_key=args.arkham_api_key,
+            esplora_url=args.esplora_url,
+            electrum_url=args.electrum_url,
+            rpc_url=args.rpc_url,
+            era_index_path=args.era_index,
         )
 
     parser.print_help()

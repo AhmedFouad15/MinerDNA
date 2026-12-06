@@ -1,9 +1,8 @@
-"""Bitcoin address validation and dual-provider on-chain fetcher with SQLite caching."""
+"""Bitcoin address validation and pluggable blockchain fetcher with rate limiting, era index, and 4-hop BFS."""
 
 from __future__ import annotations
 
-from collections import Counter
-import hashlib
+from collections import Counter, deque
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -12,12 +11,31 @@ from typing import Any
 import requests
 from requests.adapters import HTTPAdapter
 
+from miner_forensics.backends import (
+    _BASE58_ALPHABET,
+    _BECH32_CHARSET,
+    _BECH32_CONST,
+    _BECH32M_CONST,
+    BitcoinRpcClient,
+    ElectrumClient,
+    HostRateLimiter,
+    _bech32_hrp_expand,
+    _bech32_polymod,
+    _convert_bits,
+    decode_base58check as _decode_base58check,
+    decode_segwit_address as _decode_segwit_address,
+    double_sha256 as _double_sha256,
+    normalize_rpc_tx,
+    parse_retry_after,
+)
 from miner_forensics.cache import ForensicCache
+from miner_forensics.era_index import EraIndex
 from miner_forensics.extractor import (
     BIP34_ACTIVATION_HEIGHT,
     build_coinbase_info,
     classify_scriptpubkey_hex,
     detect_guarded_change_output,
+    is_dust_or_spam_tx,
 )
 from miner_forensics.fork_checker import CrossChainForkFetcher
 from miner_forensics.models import BlockRecord, TxInput, TxOutput, TxRecord, WalletProfile
@@ -26,115 +44,13 @@ BLOCKSTREAM_API = "https://blockstream.info/api"
 MEMPOOL_API = "https://mempool.space/api"
 BLOCKCHAIN_INFO_API = "https://blockchain.info"
 
-_BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
-_BASE58_MAP = {ch: idx for idx, ch in enumerate(_BASE58_ALPHABET)}
-_BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
-_BECH32_MAP = {ch: idx for idx, ch in enumerate(_BECH32_CHARSET)}
-_BECH32_CONST = 1
-_BECH32M_CONST = 0x2BC830A3
 
-
-def _double_sha256(data: bytes) -> bytes:
-    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
-
-
-def _decode_base58check(addr: str) -> tuple[int, bytes]:
-    num = 0
-    for ch in addr:
-        if ch not in _BASE58_MAP:
-            raise ValueError(f"Invalid Base58 character {ch!r} in address {addr!r}")
-        num = num * 58 + _BASE58_MAP[ch]
-
-    raw = num.to_bytes((num.bit_length() + 7) // 8, "big") if num else b""
-    leading_zeros = len(addr) - len(addr.lstrip("1"))
-    decoded = b"\x00" * leading_zeros + raw
-    if len(decoded) != 25:
-        raise ValueError(f"Invalid Base58Check length ({len(decoded)} bytes) for {addr!r}")
-
-    payload, checksum = decoded[:-4], decoded[-4:]
-    if _double_sha256(payload)[:4] != checksum:
-        raise ValueError(f"Invalid Base58Check checksum for {addr!r}")
-    return payload[0], payload[1:]
-
-
-def _bech32_polymod(values: list[int]) -> int:
-    generator = [0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3]
-    chk = 1
-    for value in values:
-        top = chk >> 25
-        chk = ((chk & 0x1FFFFFF) << 5) ^ value
-        for i in range(5):
-            chk ^= generator[i] if ((top >> i) & 1) else 0
-    return chk
-
-
-def _bech32_hrp_expand(hrp: str) -> list[int]:
-    return [ord(x) >> 5 for x in hrp] + [0] + [ord(x) & 31 for x in hrp]
-
-
-def _convert_bits(data: list[int], from_bits: int, to_bits: int, pad: bool = True) -> list[int] | None:
-    acc = 0
-    bits = 0
-    ret: list[int] = []
-    maxv = (1 << to_bits) - 1
-    max_acc = (1 << (from_bits + to_bits - 1)) - 1
-    for value in data:
-        if value < 0 or (value >> from_bits):
-            return None
-        acc = ((acc << from_bits) | value) & max_acc
-        bits += from_bits
-        while bits >= to_bits:
-            bits -= to_bits
-            ret.append((acc >> bits) & maxv)
-    if pad:
-        if bits:
-            ret.append((acc << (to_bits - bits)) & maxv)
-    elif bits >= from_bits or ((acc << (to_bits - bits)) & maxv):
-        return None
-    return ret
-
-
-def _decode_segwit_address(addr: str) -> tuple[int, bytes]:
-    if any(ord(x) < 33 or ord(x) > 126 for x in addr):
-        raise ValueError(f"Invalid characters in SegWit address {addr!r}")
-    if addr.lower() != addr and addr.upper() != addr:
-        raise ValueError(f"Mixed case in SegWit address {addr!r}")
-    lowered = addr.lower()
-    pos = lowered.rfind("1")
-    if pos < 1 or pos + 7 > len(lowered) or len(lowered) > 90:
-        raise ValueError(f"Malformed SegWit address {addr!r}")
-
-    hrp = lowered[:pos]
-    if hrp != "bc":
-        raise ValueError(f"Only Bitcoin mainnet ('bc1...') addresses are supported, got {addr!r}")
-
-    data_part = lowered[pos + 1 :]
-    if any(ch not in _BECH32_MAP for ch in data_part):
-        raise ValueError(f"Invalid Bech32 character in {addr!r}")
-
-    values = [_BECH32_MAP[ch] for ch in data_part]
-    polymod = _bech32_polymod(_bech32_hrp_expand(hrp) + values)
-    if polymod == _BECH32_CONST:
-        spec = "bech32"
-    elif polymod == _BECH32M_CONST:
-        spec = "bech32m"
-    else:
-        raise ValueError(f"Invalid Bech32/Bech32m checksum for {addr!r}")
-
-    witver = values[0]
-    program_bytes_list = _convert_bits(values[1:-6], 5, 8, False)
-    if program_bytes_list is None or not (2 <= len(program_bytes_list) <= 40):
-        raise ValueError(f"Invalid witness program length in {addr!r}")
-    if witver > 16:
-        raise ValueError(f"Unsupported witness version {witver} in {addr!r}")
-    if witver == 0 and len(program_bytes_list) not in (20, 32):
-        raise ValueError(f"Witness v0 must be 20 or 32 bytes in {addr!r}")
-    if witver == 0 and spec != "bech32":
-        raise ValueError(f"Witness v0 must use Bech32 (not Bech32m) in {addr!r}")
-    if witver != 0 and spec != "bech32m":
-        raise ValueError(f"Witness v{witver} must use Bech32m in {addr!r}")
-
-    return witver, bytes(program_bytes_list)
+def _is_coinjoin_tx(tx: TxRecord) -> bool:
+    in_addrs = {inp.address for inp in tx.inputs if inp.address}
+    if len(in_addrs) < 10:
+        return False
+    val_counts = Counter(out.value for out in tx.outputs if out.value > 0)
+    return bool(val_counts and max(val_counts.values()) >= 3)
 
 
 def validate_target(target: str) -> tuple[str, str]:
@@ -306,7 +222,7 @@ def _normalize_blockchain_info_tx(raw: dict[str, Any]) -> TxRecord:
 
 
 class BitcoinFetcher:
-    """Dual-provider Bitcoin blockchain fetcher backed by pooled HTTP and SQLite cache."""
+    """Pluggable Bitcoin blockchain fetcher backed by rate limiter, era index, and SQLite cache."""
 
     def __init__(
         self,
@@ -315,16 +231,30 @@ class BitcoinFetcher:
         max_txs: int = 100,
         timeout: int = 15,
         max_workers: int = 4,
+        esplora_url: str | None = None,
+        electrum_url: str | None = None,
+        rpc_url: str | None = None,
+        era_index: EraIndex | None = None,
+        rate_limiter: HostRateLimiter | None = None,
     ) -> None:
         self.cache = cache
         self.max_blocks = max_blocks
         self.max_txs = max_txs
         self.timeout = timeout
         self.max_workers = max_workers
+        self.esplora_url = esplora_url.rstrip("/") if esplora_url else None
+        self.electrum_client = ElectrumClient(electrum_url, timeout=timeout) if electrum_url else None
+        self.rpc_client = BitcoinRpcClient(rpc_url, timeout=timeout) if rpc_url else None
+        self.era_index = era_index
+        self.rate_limiter = rate_limiter or HostRateLimiter()
         self._thread_local = threading.local()
         self._sessions: list[requests.Session] = []
         self._sessions_lock = threading.Lock()
-        self._fork_fetcher = CrossChainForkFetcher(cache=cache, timeout=min(timeout, 12))
+        self._fork_fetcher = CrossChainForkFetcher(
+            cache=cache,
+            timeout=min(timeout, 12),
+            rate_limiter=self.rate_limiter,
+        )
 
     def _get_session(self) -> requests.Session:
         session = getattr(self._thread_local, "session", None)
@@ -333,7 +263,7 @@ class BitcoinFetcher:
             adapter = HTTPAdapter(pool_connections=8, pool_maxsize=8)
             session.mount("https://", adapter)
             session.mount("http://", adapter)
-            session.headers.update({"User-Agent": "MinerDNA/0.1"})
+            session.headers.update({"User-Agent": "MinerDNA/0.2"})
             self._thread_local.session = session
             with self._sessions_lock:
                 self._sessions.append(session)
@@ -341,6 +271,10 @@ class BitcoinFetcher:
 
     def close(self) -> None:
         self._fork_fetcher.close()
+        if self.electrum_client is not None:
+            self.electrum_client.close()
+        if self.rpc_client is not None:
+            self.rpc_client.close()
         with self._sessions_lock:
             for session in self._sessions:
                 session.close()
@@ -350,9 +284,17 @@ class BitcoinFetcher:
         last_err: Exception | None = None
         session = self._get_session()
         for attempt in range(3):
+            self.rate_limiter.acquire(url, sleep_fn=time.sleep)
             try:
                 resp = session.get(url, timeout=self.timeout)
-                if resp.status_code in (429, 500, 502, 503, 504):
+                if resp.status_code == 429:
+                    headers = getattr(resp, "headers", None)
+                    retry_after = parse_retry_after(headers.get("Retry-After")) if headers else None
+                    self.rate_limiter.record_rate_limit(url, retry_after)
+                    time.sleep(0.5 * (2**attempt))
+                    last_err = requests.HTTPError(f"HTTP 429 for {url}", response=resp)
+                    continue
+                if resp.status_code in (500, 502, 503, 504):
                     time.sleep(0.5 * (2**attempt))
                     last_err = requests.HTTPError(f"HTTP {resp.status_code} for {url}", response=resp)
                     continue
@@ -365,6 +307,8 @@ class BitcoinFetcher:
         raise RuntimeError(f"Failed to fetch {url}: {last_err}")
 
     def _get_esplora(self, path: str, expect_json: bool = True) -> Any:
+        if self.esplora_url:
+            return self._get(f"{self.esplora_url}{path}", expect_json=expect_json)
         try:
             return self._get(f"{BLOCKSTREAM_API}{path}", expect_json=expect_json)
         except Exception as primary_err:
@@ -379,7 +323,15 @@ class BitcoinFetcher:
         cached = self.cache.get_block_hash(height)
         if cached:
             return cached
-        block_hash = self._get_esplora(f"/block-height/{height}", expect_json=False)
+        if self.era_index is not None and height < BIP34_ACTIVATION_HEIGHT:
+            indexed = self.era_index.get_block(height)
+            if indexed is not None:
+                self.cache.set_block_hash(height, indexed.block_hash)
+                return indexed.block_hash
+        if self.rpc_client is not None:
+            block_hash = self.rpc_client.get_block_hash(height)
+        else:
+            block_hash = self._get_esplora(f"/block-height/{height}", expect_json=False)
         self.cache.set_block_hash(height, block_hash)
         return block_hash
 
@@ -387,7 +339,10 @@ class BitcoinFetcher:
         cached = self.cache.get_block(block_hash)
         if cached:
             return cached
-        data = self._get_esplora(f"/block/{block_hash}", expect_json=True)
+        if self.rpc_client is not None:
+            data = self.rpc_client.get_block_header(block_hash)
+        else:
+            data = self._get_esplora(f"/block/{block_hash}", expect_json=True)
         self.cache.set_block(block_hash, data)
         if "height" in data:
             self.cache.set_block_hash(int(data["height"]), block_hash)
@@ -397,6 +352,13 @@ class BitcoinFetcher:
         cached = self.cache.get_coinbase_tx(block_hash)
         if cached:
             return cached
+        if self.rpc_client is not None:
+            hdr, cb_tx = self.rpc_client.get_block_with_coinbase(block_hash)
+            self.cache.set_block(block_hash, hdr)
+            if "height" in hdr:
+                self.cache.set_block_hash(int(hdr["height"]), block_hash)
+            self.cache.set_coinbase_tx(block_hash, cb_tx)
+            return cb_tx
         if header is not None and int(header.get("tx_count") or 0) == 1 and header.get("merkle_root"):
             txid = str(header["merkle_root"])
         else:
@@ -421,24 +383,51 @@ class BitcoinFetcher:
         height: int | None = None,
         fetch_prev_timestamp: bool = True,
     ) -> BlockRecord:
+        if block_hash is None and height is None:
+            raise ValueError("Either block_hash or height must be provided")
+
+        if self.era_index is not None and height is not None and height < BIP34_ACTIVATION_HEIGHT:
+            indexed = self.era_index.get_block(height)
+            if indexed is not None:
+                if fetch_prev_timestamp and indexed.prev_block_timestamp is None and height > 0:
+                    prev_rec = self.era_index.get_block(height - 1)
+                    if prev_rec is not None:
+                        indexed.prev_block_timestamp = prev_rec.timestamp
+                return indexed
+
         if block_hash is None:
-            if height is None:
-                raise ValueError("Either block_hash or height must be provided")
+            assert height is not None
             block_hash = self.fetch_block_hash(height)
 
-        header = self.fetch_block_header(block_hash)
+        if self.rpc_client is not None:
+            header = self.cache.get_block(block_hash)
+            coinbase_tx = self.cache.get_coinbase_tx(block_hash)
+            if header is None or coinbase_tx is None:
+                header, coinbase_tx = self.rpc_client.get_block_with_coinbase(block_hash)
+                self.cache.set_block(block_hash, header)
+                self.cache.set_coinbase_tx(block_hash, coinbase_tx)
+                if "height" in header:
+                    self.cache.set_block_hash(int(header["height"]), block_hash)
+        else:
+            header = self.fetch_block_header(block_hash)
+            coinbase_tx = self.fetch_coinbase_tx(block_hash, header=header)
+
         blk_height = int(header["height"])
-        coinbase_tx = self.fetch_coinbase_tx(block_hash, header=header)
         coinbase_info = build_coinbase_info(coinbase_tx, blk_height)
 
         prev_hash = header.get("previousblockhash")
         prev_ts: int | None = None
         if fetch_prev_timestamp and prev_hash and blk_height > 0:
-            try:
-                prev_header = self.fetch_block_header(prev_hash)
-                prev_ts = int(prev_header["timestamp"])
-            except Exception:
-                prev_ts = None
+            if self.era_index is not None and (blk_height - 1) < BIP34_ACTIVATION_HEIGHT:
+                prev_rec = self.era_index.get_block(blk_height - 1)
+                if prev_rec is not None:
+                    prev_ts = prev_rec.timestamp
+            if prev_ts is None:
+                try:
+                    prev_header = self.fetch_block_header(prev_hash)
+                    prev_ts = int(prev_header["timestamp"])
+                except Exception:
+                    prev_ts = None
 
         payout_addresses: list[str] = []
         for out in coinbase_tx.get("vout") or []:
@@ -446,7 +435,7 @@ class BitcoinFetcher:
             if addr and addr not in payout_addresses:
                 payout_addresses.append(addr)
 
-        return BlockRecord(
+        rec = BlockRecord(
             block_hash=str(header["id"]),
             height=blk_height,
             version=int(header["version"]),
@@ -464,6 +453,9 @@ class BitcoinFetcher:
             coinbase=coinbase_info,
             payout_addresses=payout_addresses,
         )
+        if self.era_index is not None and rec.height < BIP34_ACTIVATION_HEIGHT:
+            self.era_index.put_block(rec)
+        return rec
 
     def _fetch_blockchain_info_page(self, address: str, limit: int, offset: int) -> dict[str, Any]:
         cache_key = f"bc_rawaddr:{address}:{limit}:{offset}"
@@ -565,8 +557,92 @@ class BitcoinFetcher:
             notes.append(f"Address has {total_tx} total txs; fetched newest {len(collected)} txs.")
         return total_tx, [_normalize_esplora_tx(t) for t in collected], notes
 
+    def _fetch_electrum_tx_cached(self, txid: str) -> dict[str, Any] | None:
+        if self.electrum_client is None:
+            return None
+        cache_key = f"electrum_tx:{txid}"
+        cached = self.cache.get_address_data(cache_key)
+        if isinstance(cached, dict):
+            return cached
+        raw = self.electrum_client.get_transaction(txid, verbose=True)
+        if isinstance(raw, dict):
+            self.cache.set_address_data(cache_key, raw)
+            return raw
+        return None
+
+    def _fetch_electrum_address_txs(self, address: str) -> tuple[int, list[TxRecord], list[str]]:
+        """Fetch oldest+newest history via Electrum/Fulcrum in one RPC history lookup."""
+        assert self.electrum_client is not None
+        notes: list[str] = []
+        history = self.electrum_client.get_address_history(address)
+        total_tx = len(history)
+
+        confirmed = [
+            (int(item.get("height") or 0), idx, item)
+            for idx, item in enumerate(history)
+            if int(item.get("height") or 0) > 0 and item.get("tx_hash")
+        ]
+        confirmed.sort(key=lambda t: (t[0], t[1]))
+        unconfirmed = [
+            (0, idx, item)
+            for idx, item in enumerate(history)
+            if int(item.get("height") or 0) <= 0 and item.get("tx_hash")
+        ]
+        ordered = [(h, it) for h, _, it in (confirmed + unconfirmed)]
+
+        if total_tx > self.max_txs:
+            half = max(1, self.max_txs // 2)
+            oldest_part = ordered[:half]
+            newest_part = ordered[-(self.max_txs - half) :]
+            selected: list[tuple[int, dict[str, Any]]] = []
+            seen_h: set[str] = set()
+            for h, it in oldest_part + newest_part:
+                txid = str(it["tx_hash"])
+                if txid not in seen_h:
+                    seen_h.add(txid)
+                    selected.append((h, it))
+            notes.append(
+                f"Address has {total_tx} total txs via Electrum; analyzed {len(selected)} "
+                "(preserved oldest and newest history)."
+            )
+        else:
+            selected = ordered
+
+        def _prevout_lookup(prev_txid: str, prev_vout: int) -> dict[str, Any] | None:
+            try:
+                prev_raw = self._fetch_electrum_tx_cached(prev_txid)
+                if not prev_raw:
+                    return None
+                vouts = prev_raw.get("vout") or []
+                if 0 <= prev_vout < len(vouts):
+                    return vouts[prev_vout]
+            except Exception:
+                return None
+            return None
+
+        records: list[TxRecord] = []
+        for h, it in selected:
+            txid = str(it["tx_hash"])
+            raw_tx = self._fetch_electrum_tx_cached(txid)
+            if raw_tx is None:
+                continue
+            blk_h = h if h > 0 else None
+            records.append(
+                normalize_rpc_tx(
+                    raw_tx,
+                    block_height=blk_h,
+                    prevout_lookup=_prevout_lookup,
+                )
+            )
+        return total_tx, records, notes
+
     def _fetch_address_tx_count(self, address: str) -> int | None:
         """Fetch lightweight address tx_count with SQLite caching for hub/freshness checks."""
+        if self.electrum_client is not None:
+            try:
+                return len(self.electrum_client.get_address_history(address))
+            except Exception:
+                return None
         summary_key = f"esplora_addr:{address}"
         summary = self.cache.get_address_data(summary_key)
         if summary is None:
@@ -579,21 +655,99 @@ class BitcoinFetcher:
         mempool_stats = summary.get("mempool_stats") or {}
         return int(chain_stats.get("tx_count") or 0) + int(mempool_stats.get("tx_count") or 0)
 
+    def _fetch_address_txs_for_hop(self, address: str) -> tuple[int | None, list[TxRecord]]:
+        if self.electrum_client is not None:
+            tot, txs, _ = self._fetch_electrum_address_txs(address)
+            return tot, txs
+        if self.esplora_url is not None or not address.startswith("1"):
+            tot, txs, _ = self._fetch_esplora_address_txs(address)
+            return tot, txs
+        try:
+            tot, txs, _ = self._fetch_legacy_address_txs(address)
+            return tot, txs
+        except Exception:
+            tot, txs, _ = self._fetch_esplora_address_txs(address)
+            return tot, txs
+
+    def _assess_hop_address(
+        self,
+        address: str,
+        max_hub_txs: int = 10,
+        hard_hub_txs: int = 200,
+    ) -> tuple[list[TxRecord], dict[str, Any]]:
+        """Assess whether an intermediate hop address is a real hub or merely dusted."""
+        raw_tx_count: int | None = None
+        if self.electrum_client is None:
+            raw_tx_count = self._fetch_address_tx_count(address)
+            if raw_tx_count is not None and raw_tx_count > hard_hub_txs:
+                return [], {
+                    "raw_tx_count": raw_tx_count,
+                    "non_dust_txs": None,
+                    "hub_blocked": True,
+                    "dust_rescued": False,
+                }
+
+        addr_txs: list[TxRecord] = []
+        fetched_total: int | None = None
+        try:
+            fetched_total, addr_txs = self._fetch_address_txs_for_hop(address)
+        except Exception:
+            addr_txs = []
+
+        if raw_tx_count is None:
+            raw_tx_count = fetched_total if fetched_total is not None else len(addr_txs)
+
+        non_dust_txs = sum(1 for tx in addr_txs if not is_dust_or_spam_tx(tx, address))
+        if raw_tx_count <= max_hub_txs:
+            hub_blocked = False
+            dust_rescued = False
+        elif raw_tx_count <= hard_hub_txs and non_dust_txs <= max_hub_txs and len(addr_txs) >= min(raw_tx_count, max_hub_txs):
+            hub_blocked = False
+            dust_rescued = True
+        else:
+            hub_blocked = True
+            dust_rescued = False
+
+        return addr_txs, {
+            "raw_tx_count": raw_tx_count,
+            "non_dust_txs": non_dust_txs,
+            "hub_blocked": hub_blocked,
+            "dust_rescued": dust_rescued,
+        }
+
     def fetch_hop1_profiles(
         self,
         wallet_addr: str,
         txs: list[TxRecord],
         max_candidates: int = 5,
         max_hub_txs: int = 10,
+        hard_hub_txs: int = 200,
     ) -> dict[str, dict[str, Any]]:
-        """Trace up to `max_candidates` low-degree Hop-1 change/sweep addresses for 2-hop peel analysis."""
+        """Trace up to `max_candidates` non-hub Hop-1 change/sweep addresses for 2-hop analysis."""
+        profiles, _ = self._compute_hop1_profiles(
+            wallet_addr,
+            txs,
+            max_candidates=max_candidates,
+            max_hub_txs=max_hub_txs,
+            hard_hub_txs=hard_hub_txs,
+        )
+        return profiles
+
+    def _compute_hop1_profiles(
+        self,
+        wallet_addr: str,
+        txs: list[TxRecord],
+        max_candidates: int = 5,
+        max_hub_txs: int = 10,
+        hard_hub_txs: int = 200,
+    ) -> tuple[dict[str, dict[str, Any]], dict[str, tuple[list[TxRecord], dict[str, Any]]]]:
+        """Build Hop-1 profiles alongside an internal memo of already-assessed addresses."""
         best_by_addr: dict[str, tuple[int, int, str, str]] = {}
+        assess_memo: dict[str, tuple[list[TxRecord], dict[str, Any]]] = {}
         for tx in txs:
             if tx.is_coinbase or not any(inp.address == wallet_addr for inp in tx.inputs):
                 continue
-            in_addrs = {inp.address for inp in tx.inputs if inp.address}
-            val_counts = Counter(out.value for out in tx.outputs if out.value > 0)
-            if len(in_addrs) >= 10 and val_counts and max(val_counts.values()) >= 3:
+            if _is_coinjoin_tx(tx):
                 continue
 
             chg = detect_guarded_change_output(tx)
@@ -620,34 +774,19 @@ class BitcoinFetcher:
         all_hop2_dests: list[str] = []
 
         for h1_addr, (_, _, h1_kind, src_txid) in ranked:
-            h1_total_tx = self._fetch_address_tx_count(h1_addr)
-            if h1_total_tx is not None and h1_total_tx > max_hub_txs:
+            h1_txs, assess = self._assess_hop_address(
+                h1_addr,
+                max_hub_txs=max_hub_txs,
+                hard_hub_txs=hard_hub_txs,
+            )
+            assess_memo[h1_addr] = (h1_txs, assess)
+            if assess["hub_blocked"]:
                 profiles[h1_addr] = {
                     "source_txid": src_txid,
                     "hop1_kind": h1_kind,
-                    "tx_count": h1_total_tx,
-                    "hub_blocked": True,
-                    "outgoing_txs": [],
-                    "dest_tx_counts": {},
-                }
-                continue
-
-            h1_txs: list[TxRecord] = []
-            try:
-                if h1_addr.startswith("1"):
-                    h1_total, h1_txs, _ = self._fetch_legacy_address_txs(h1_addr)
-                else:
-                    h1_total, h1_txs, _ = self._fetch_esplora_address_txs(h1_addr)
-                if h1_total_tx is None:
-                    h1_total_tx = h1_total
-            except Exception:
-                h1_txs = []
-
-            if h1_total_tx is not None and h1_total_tx > max_hub_txs:
-                profiles[h1_addr] = {
-                    "source_txid": src_txid,
-                    "hop1_kind": h1_kind,
-                    "tx_count": h1_total_tx,
+                    "tx_count": assess["raw_tx_count"],
+                    "non_dust_tx_count": assess["non_dust_txs"],
+                    "dust_rescued": False,
                     "hub_blocked": True,
                     "outgoing_txs": [],
                     "dest_tx_counts": {},
@@ -659,11 +798,10 @@ class BitcoinFetcher:
             for htx in h1_txs:
                 if htx.is_coinbase or not any(inp.address == h1_addr for inp in htx.inputs):
                     continue
-                hin = {inp.address for inp in htx.inputs if inp.address}
-                hvc = Counter(out.value for out in htx.outputs if out.value > 0)
-                if len(hin) >= 10 and hvc and max(hvc.values()) >= 3:
+                if _is_coinjoin_tx(htx):
                     continue
 
+                hin = {inp.address for inp in htx.inputs if inp.address}
                 co_inputs = sorted(hin - {h1_addr})
                 dests = sorted(
                     {
@@ -703,7 +841,9 @@ class BitcoinFetcher:
             profiles[h1_addr] = {
                 "source_txid": src_txid,
                 "hop1_kind": h1_kind,
-                "tx_count": h1_total_tx if h1_total_tx is not None else len(h1_txs),
+                "tx_count": assess["raw_tx_count"],
+                "non_dust_tx_count": assess["non_dust_txs"],
+                "dust_rescued": assess["dust_rescued"],
                 "hub_blocked": False,
                 "outgoing_txs": out_records,
                 "dest_tx_counts": {},
@@ -723,7 +863,196 @@ class BitcoinFetcher:
                     d: dest_count_cache[d] for d in local_dests if d in dest_count_cache
                 }
 
-        return profiles
+        return profiles, assess_memo
+
+    def fetch_bidirectional_hop_graph(
+        self,
+        wallet_addr: str,
+        txs: list[TxRecord],
+        trace_hops: int = 2,
+        hop1_profiles: dict[str, dict[str, Any]] | None = None,
+        max_per_level: int = 5,
+        max_hub_txs: int = 10,
+        hard_hub_txs: int = 200,
+        initial_memo: dict[str, tuple[list[TxRecord], dict[str, Any]]] | None = None,
+    ) -> dict[str, Any]:
+        """Expand a bounded K-hop bidirectional BFS graph (forward spends + backward funders)."""
+        side_depth = 1 if trace_hops <= 2 else 2
+        assess_memo: dict[str, tuple[list[TxRecord], dict[str, Any]]] = dict(initial_memo or {})
+
+        if hop1_profiles:
+            for h1_addr, info in hop1_profiles.items():
+                if h1_addr not in assess_memo and info.get("hub_blocked"):
+                    assess_memo[h1_addr] = (
+                        [],
+                        {
+                            "raw_tx_count": info.get("tx_count"),
+                            "non_dust_txs": info.get("non_dust_tx_count"),
+                            "hub_blocked": True,
+                            "dust_rescued": bool(info.get("dust_rescued")),
+                        },
+                    )
+
+        def _assess_cached(addr: str) -> tuple[list[TxRecord], dict[str, Any]]:
+            if addr not in assess_memo:
+                assess_memo[addr] = self._assess_hop_address(
+                    addr,
+                    max_hub_txs=max_hub_txs,
+                    hard_hub_txs=hard_hub_txs,
+                )
+            return assess_memo[addr]
+
+        forward_nodes: dict[str, dict[str, Any]] = {}
+        seen_fwd = {wallet_addr}
+        fwd_queue: deque[tuple[str, int, list[TxRecord]]] = deque([(wallet_addr, 0, txs)])
+
+        while fwd_queue:
+            cur_addr, depth, cur_txs = fwd_queue.popleft()
+            if depth >= side_depth:
+                continue
+
+            cand_map: dict[str, tuple[int, int, int, str, str]] = {}
+            for tx in cur_txs:
+                if tx.is_coinbase or not any(inp.address == cur_addr for inp in tx.inputs):
+                    continue
+                if _is_coinjoin_tx(tx):
+                    continue
+                chg = detect_guarded_change_output(tx)
+                special_idx: int | None = None
+                special_kind = "sweep_dest"
+                if chg["is_single_output_sweep"] and chg.get("sweep_address"):
+                    special_idx = 0
+                    special_kind = "single_sweep"
+                elif chg["change_index"] is not None:
+                    special_idx = int(chg["change_index"])
+                    special_kind = "guarded_change"
+
+                for out in tx.outputs:
+                    if not out.address or out.address == cur_addr or out.value < 50_000 or out.scriptpubkey_type == "op_return":
+                        continue
+                    is_spec = 1 if (special_idx is not None and out.n == special_idx) else 0
+                    kind = special_kind if is_spec else "sweep_dest"
+                    key = (is_spec, out.value, tx.block_height or 0)
+                    prev = cand_map.get(out.address)
+                    if prev is None or key > (prev[0], prev[1], prev[2]):
+                        cand_map[out.address] = (key[0], key[1], key[2], kind, tx.txid)
+
+            ranked_fwd = sorted(
+                cand_map.items(),
+                key=lambda kv: (kv[1][0], kv[1][1], kv[1][2]),
+                reverse=True,
+            )[:max_per_level]
+
+            for nxt_addr, (_, _, _, kind, src_txid) in ranked_fwd:
+                if nxt_addr in seen_fwd:
+                    continue
+                seen_fwd.add(nxt_addr)
+                nxt_txs, meta = _assess_cached(nxt_addr)
+
+                co_inputs: set[str] = set()
+                dests: set[str] = set()
+                if not meta["hub_blocked"]:
+                    for ntx in nxt_txs:
+                        if ntx.is_coinbase or not any(inp.address == nxt_addr for inp in ntx.inputs) or _is_coinjoin_tx(ntx):
+                            continue
+                        co_inputs.update(inp.address for inp in ntx.inputs if inp.address and inp.address != nxt_addr)
+                        dests.update(
+                            out.address
+                            for out in ntx.outputs
+                            if out.address and out.address != nxt_addr and out.value >= 50_000 and out.scriptpubkey_type != "op_return"
+                        )
+
+                forward_nodes[nxt_addr] = {
+                    "depth": depth + 1,
+                    "parent": cur_addr,
+                    "via_txid": src_txid,
+                    "kind": kind,
+                    "raw_tx_count": meta["raw_tx_count"],
+                    "non_dust_txs": meta["non_dust_txs"],
+                    "hub_blocked": meta["hub_blocked"],
+                    "dust_rescued": meta["dust_rescued"],
+                    "co_inputs": sorted(co_inputs),
+                    "destinations": sorted(dests),
+                }
+                if (depth + 1) < side_depth and not meta["hub_blocked"] and nxt_txs:
+                    fwd_queue.append((nxt_addr, depth + 1, nxt_txs))
+
+        backward_nodes: dict[str, dict[str, Any]] = {}
+        seen_bwd = {wallet_addr}
+        bwd_queue: deque[tuple[str, int, list[TxRecord]]] = deque([(wallet_addr, 0, txs)])
+
+        while bwd_queue:
+            cur_addr, depth, cur_txs = bwd_queue.popleft()
+            if depth >= side_depth:
+                continue
+
+            bwd_cands: dict[str, tuple[int, int, str]] = {}
+            for tx in cur_txs:
+                if tx.is_coinbase or _is_coinjoin_tx(tx):
+                    continue
+                recv_val = sum(out.value for out in tx.outputs if out.address == cur_addr)
+                if recv_val <= 0 or is_dust_or_spam_tx(tx, cur_addr):
+                    continue
+                if any(inp.address == cur_addr for inp in tx.inputs):
+                    # Self-change / self-spend input already shares cur_addr; only record external funders
+                    pass
+                for inp in tx.inputs:
+                    funder = inp.address
+                    if not funder or funder == cur_addr:
+                        continue
+                    key = (recv_val, tx.block_height or 0)
+                    prev = bwd_cands.get(funder)
+                    if prev is None or key > (prev[0], prev[1]):
+                        bwd_cands[funder] = (recv_val, tx.block_height or 0, tx.txid)
+
+            ranked_bwd = sorted(
+                bwd_cands.items(),
+                key=lambda kv: (kv[1][0], kv[1][1]),
+                reverse=True,
+            )[:max_per_level]
+
+            for prev_addr, (_, _, src_txid) in ranked_bwd:
+                if prev_addr in seen_bwd:
+                    continue
+                seen_bwd.add(prev_addr)
+                prev_txs, meta = _assess_cached(prev_addr)
+
+                upstream_funders: set[str] = set()
+                co_inputs: set[str] = set()
+                if not meta["hub_blocked"]:
+                    for ptx in prev_txs:
+                        if ptx.is_coinbase or _is_coinjoin_tx(ptx):
+                            continue
+                        if any(out.address == prev_addr for out in ptx.outputs) and not is_dust_or_spam_tx(ptx, prev_addr):
+                            upstream_funders.update(
+                                inp.address for inp in ptx.inputs if inp.address and inp.address != prev_addr
+                            )
+                        if any(inp.address == prev_addr for inp in ptx.inputs):
+                            co_inputs.update(
+                                inp.address for inp in ptx.inputs if inp.address and inp.address != prev_addr
+                            )
+
+                backward_nodes[prev_addr] = {
+                    "depth": depth + 1,
+                    "child": cur_addr,
+                    "via_txid": src_txid,
+                    "raw_tx_count": meta["raw_tx_count"],
+                    "non_dust_txs": meta["non_dust_txs"],
+                    "hub_blocked": meta["hub_blocked"],
+                    "dust_rescued": meta["dust_rescued"],
+                    "funders": sorted(upstream_funders),
+                    "co_inputs": sorted(co_inputs),
+                }
+                if (depth + 1) < side_depth and not meta["hub_blocked"] and prev_txs:
+                    bwd_queue.append((prev_addr, depth + 1, prev_txs))
+
+        return {
+            "root": wallet_addr,
+            "trace_hops": trace_hops,
+            "side_depth": side_depth,
+            "forward": forward_nodes,
+            "backward": backward_nodes,
+        }
 
     def fetch_neighbor_window(
         self,
@@ -731,7 +1060,7 @@ class BitcoinFetcher:
         window: int = 50,
         max_total: int = 150,
     ) -> list[BlockRecord]:
-        """Fetch surrounding pre-BIP34 blocks around `target_heights` for RANSAC slope context."""
+        """Fetch surrounding pre-BIP34 blocks around `target_heights`, checking `EraIndex` first."""
         early_targets = sorted({h for h in target_heights if 1 <= h < BIP34_ACTIVATION_HEIGHT})
         if not early_targets or window <= 0:
             return []
@@ -754,26 +1083,36 @@ class BitcoinFetcher:
             candidates.sort(key=lambda h: (min(abs(h - th) for th in early_targets), h))
             candidates = sorted(candidates[:max_total])
 
-        # Batch-fetch missing headers 10 at a time from descending top heights
-        missing = [
-            h
-            for h in candidates
-            if not (self.cache.get_block_hash(h) and self.cache.get_block(self.cache.get_block_hash(h) or ""))
-        ]
-        missing_set = set(missing)
-        while missing_set:
-            top_h = max(missing_set)
-            try:
-                batch = self.fetch_blocks_batch(top_h)
-                fetched_heights = {int(hdr["height"]) for hdr in batch if "height" in hdr}
-                if not fetched_heights:
-                    missing_set.discard(top_h)
-                else:
-                    missing_set -= fetched_heights
-            except Exception:
-                missing_set.discard(top_h)
+        indexed_map: dict[int, BlockRecord] = {}
+        if self.era_index is not None and candidates:
+            for rec in self.era_index.get_range(min(candidates), max(candidates)):
+                indexed_map[rec.height] = rec
 
-        neighbors: list[BlockRecord] = []
+        to_fetch = [h for h in candidates if h not in indexed_map]
+        if not to_fetch:
+            return [indexed_map[h] for h in candidates if h in indexed_map]
+
+        # Batch-fetch missing headers 10 at a time from descending top heights (Esplora path only)
+        if self.rpc_client is None and self.electrum_client is None:
+            missing = [
+                h
+                for h in to_fetch
+                if not (self.cache.get_block_hash(h) and self.cache.get_block(self.cache.get_block_hash(h) or ""))
+            ]
+            missing_set = set(missing)
+            while missing_set:
+                top_h = max(missing_set)
+                try:
+                    batch = self.fetch_blocks_batch(top_h)
+                    fetched_heights = {int(hdr["height"]) for hdr in batch if "height" in hdr}
+                    if not fetched_heights:
+                        missing_set.discard(top_h)
+                    else:
+                        missing_set -= fetched_heights
+                except Exception:
+                    missing_set.discard(top_h)
+
+        fetched_blocks: list[BlockRecord] = []
         with ThreadPoolExecutor(max_workers=max(self.max_workers, 6)) as pool:
             futures = [
                 pool.submit(
@@ -781,14 +1120,22 @@ class BitcoinFetcher:
                     height=h,
                     fetch_prev_timestamp=False,
                 )
-                for h in candidates
+                for h in to_fetch
             ]
             for fut in as_completed(futures):
                 try:
-                    neighbors.append(fut.result())
+                    fetched_blocks.append(fut.result())
                 except Exception:
                     continue
 
+        if self.era_index is not None and fetched_blocks:
+            self.era_index.put_blocks(fetched_blocks)
+
+        merged: dict[int, BlockRecord] = dict(indexed_map)
+        for b in fetched_blocks:
+            merged[b.height] = b
+
+        neighbors = [merged[h] for h in candidates if h in merged]
         neighbors.sort(key=lambda b: b.height)
         return neighbors
 
@@ -799,7 +1146,7 @@ class BitcoinFetcher:
         check_forks: bool = False,
         trace_hops: int = 1,
     ) -> WalletProfile:
-        """Fetch full wallet or block profile including mined blocks, neighbor context, fork activity, and 2-hop traces."""
+        """Fetch full wallet or block profile including mined blocks, neighbor context, fork activity, and K-hop traces."""
         kind, normalized = validate_target(target)
         if kind == "block":
             height = int(normalized)
@@ -825,7 +1172,13 @@ class BitcoinFetcher:
             )
 
         notes = []
-        if kind == "p2pkh_or_p2pk":
+        if self.electrum_client is not None:
+            total_tx, txs, addr_notes = self._fetch_electrum_address_txs(normalized)
+            notes.extend(addr_notes)
+        elif self.esplora_url is not None:
+            total_tx, txs, addr_notes = self._fetch_esplora_address_txs(normalized)
+            notes.extend(addr_notes)
+        elif kind == "p2pkh_or_p2pk":
             try:
                 total_tx, txs, addr_notes = self._fetch_legacy_address_txs(normalized)
                 notes.extend(addr_notes)
@@ -839,12 +1192,21 @@ class BitcoinFetcher:
 
         coinbase_refs: list[tuple[int | None, str | None]] = []
         seen_refs: set[tuple[int | None, str | None]] = set()
+        seen_heights: set[int] = set()
         for tx in txs:
             if tx.is_coinbase and tx.confirmed:
                 ref = (tx.block_height, tx.block_hash)
                 if ref not in seen_refs and (tx.block_height is not None or tx.block_hash is not None):
                     seen_refs.add(ref)
                     coinbase_refs.append(ref)
+                    if tx.block_height is not None:
+                        seen_heights.add(tx.block_height)
+
+        if self.era_index is not None and kind == "p2pkh_or_p2pk":
+            for ih in self.era_index.get_heights_by_payout(normalized):
+                if ih not in seen_heights:
+                    seen_heights.add(ih)
+                    coinbase_refs.append((ih, None))
 
         # Sort chronologically by block height before sampling
         coinbase_refs.sort(key=lambda r: (r[0] is None, r[0] or 0))
@@ -889,13 +1251,28 @@ class BitcoinFetcher:
                 notes.append("Cross-chain note: " + "; ".join(fork_activity["errors"]))
 
         hop1_profiles: dict[str, dict[str, Any]] = {}
+        hop_graph: dict[str, Any] = {}
         if trace_hops >= 2 and txs:
-            hop1_profiles = self.fetch_hop1_profiles(normalized, txs)
+            hop1_profiles, h1_memo = self._compute_hop1_profiles(normalized, txs)
+            hop_graph = self.fetch_bidirectional_hop_graph(
+                normalized,
+                txs,
+                trace_hops=trace_hops,
+                hop1_profiles=hop1_profiles,
+                initial_memo=h1_memo,
+            )
             if hop1_profiles:
                 blocked_cnt = sum(1 for v in hop1_profiles.values() if v.get("hub_blocked"))
+                rescued_cnt = sum(1 for v in hop1_profiles.values() if v.get("dust_rescued"))
+                rescue_txt = f", {rescued_cnt} dust-rescued" if rescued_cnt else ""
                 notes.append(
                     f"Traced {len(hop1_profiles)} Hop-1 sweep/change candidate(s) "
-                    f"({blocked_cnt} hub-blocked) for 2-hop peel-chain analysis."
+                    f"({blocked_cnt} hub-blocked{rescue_txt}) for {trace_hops}-hop bidirectional analysis."
+                )
+            elif trace_hops >= 3 and hop_graph and (hop_graph.get("backward") or hop_graph.get("forward")):
+                notes.append(
+                    f"Built {trace_hops}-hop bidirectional graph "
+                    f"(fwd={len(hop_graph.get('forward') or {})}, bwd={len(hop_graph.get('backward') or {})})."
                 )
 
         return WalletProfile(
@@ -909,4 +1286,5 @@ class BitcoinFetcher:
             neighbor_blocks=neighbors,
             fork_activity=fork_activity,
             hop1_profiles=hop1_profiles,
+            hop_graph=hop_graph,
         )
