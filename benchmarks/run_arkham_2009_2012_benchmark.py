@@ -3,18 +3,16 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
-import requests
-
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from miner_forensics.arkham import enrich_profiles_with_arkham
 from miner_forensics.cache import ForensicCache
 from miner_forensics.fetcher import BitcoinFetcher
 from miner_forensics.report import export_html, render_terminal_report
@@ -23,37 +21,6 @@ from miner_forensics.scorer import analyze_wallets
 BENCH_DIR = Path(__file__).resolve().parent
 REGISTRY_PATH = BENCH_DIR / "arkham_2009_2012_entities.json"
 RESULTS_DIR = BENCH_DIR / "results"
-
-
-def _query_arkham_labels(addresses: list[str]) -> dict[str, Any]:
-    """Query official api.arkm.com intelligence endpoint when ARKHAM_API_KEY is configured."""
-    api_key = os.environ.get("ARKHAM_API_KEY", "").strip()
-    if not api_key:
-        return {
-            "arkham_api_status": "skipped_no_api_key",
-            "note": (
-                "ARKHAM_API_KEY not set in environment; using verified public Arkham entity catalog "
-                "and live BTC/BCH/BSV blockchain APIs."
-            ),
-            "labels": {},
-        }
-
-    labels: dict[str, Any] = {}
-    session = requests.Session()
-    session.headers.update({"API-Key": api_key, "User-Agent": "MinerDNA-Benchmark/0.2"})
-    try:
-        for addr in addresses:
-            try:
-                resp = session.get(f"https://api.arkm.com/intelligence/address/{addr}", timeout=12)
-                if resp.status_code == 200:
-                    labels[addr] = resp.json()
-                else:
-                    labels[addr] = {"error": f"HTTP {resp.status_code}"}
-            except Exception as exc:
-                labels[addr] = {"error": str(exc)}
-    finally:
-        session.close()
-    return {"arkham_api_status": "queried", "labels": labels}
 
 
 def main() -> int:
@@ -67,8 +34,6 @@ def main() -> int:
     meta_by_addr = {w["address"]: w for w in wallet_entries}
 
     print(f"Loaded {len(addresses)} verified 2009-2012 wallets across 7 entities.")
-    arkham_res = _query_arkham_labels(addresses)
-    print(f"Arkham API status: {arkham_res['arkham_api_status']}")
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = ROOT / "cache.sqlite"
@@ -97,6 +62,12 @@ def main() -> int:
                 profiles.append(prof)
         finally:
             fetcher.close()
+
+        arkham_res = enrich_profiles_with_arkham(profiles, cache=cache)
+        print(
+            f"Arkham API status: {arkham_res['status']} "
+            f"(matched={arkham_res['matched']}/{arkham_res['queried']})"
+        )
 
     report = analyze_wallets(profiles, cluster_threshold=65.0)
     elapsed = time.time() - t_start

@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from miner_forensics.arkham import enrich_profiles_with_arkham
 from miner_forensics.cache import DEFAULT_CACHE_PATH, ForensicCache
 from miner_forensics.fetcher import BitcoinFetcher, validate_target
 from miner_forensics.report import (
@@ -47,6 +48,8 @@ def _build_parser() -> argparse.ArgumentParser:
         p.add_argument("--cross-chain", action="store_true", help="Check BCH/BSV post-fork key reuse on 1.../3... addresses")
         p.add_argument("--trace-hops", type=int, choices=[1, 2], default=1, help="On-chain sweep/change peel depth (1 or 2; default: 1)")
         p.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and --trace-hops 2")
+        p.add_argument("--arkham", action="store_true", help="Fetch optional real-world entity names from Arkham API (uses ARKHAM_API_KEY or --arkham-api-key)")
+        p.add_argument("--arkham-api-key", type=str, default=None, help="Arkham API key for entity naming (implies --arkham)")
         p.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
         p.add_argument("--no-cache", action="store_true", help="Disable SQLite cache (use in-memory only)")
 
@@ -73,6 +76,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--cross-chain", action="store_true", help="Check BCH/BSV post-fork key reuse")
     p_demo.add_argument("--trace-hops", type=int, choices=[1, 2], default=1, help="On-chain sweep/change peel depth (1 or 2; default: 1)")
     p_demo.add_argument("--deep", action="store_true", help="Preset enabling --neighbor-window 50, --cross-chain, and --trace-hops 2")
+    p_demo.add_argument("--arkham", action="store_true", help="Fetch optional real-world entity names from Arkham API (uses ARKHAM_API_KEY or --arkham-api-key)")
+    p_demo.add_argument("--arkham-api-key", type=str, default=None, help="Arkham API key for entity naming (implies --arkham)")
     p_demo.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
     p_demo.add_argument("--no-cache", action="store_true", help="Disable persistent SQLite cache")
     p_demo.add_argument("--html", type=str, help="Optional HTML output path")
@@ -98,6 +103,8 @@ def _run_analyze(
     html_out: str | None,
     json_out: str | None,
     pdf_out: str | None,
+    use_arkham: bool = False,
+    arkham_api_key: str | None = None,
 ) -> int:
     if len(targets) < 2:
         print("Error: 'analyze' requires at least 2 targets (addresses or block:<height>).", file=sys.stderr)
@@ -125,6 +132,17 @@ def _run_analyze(
             ]
         finally:
             fetcher.close()
+
+        if use_arkham:
+            arkham_meta = enrich_profiles_with_arkham(profiles, cache=cache, api_key=arkham_api_key)
+            if arkham_meta.get("status") == "skipped_no_api_key":
+                print(
+                    "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
+                    file=sys.stderr,
+                )
+            elif arkham_meta.get("errors"):
+                for err in arkham_meta["errors"]:
+                    print(f"Arkham lookup note: {err}", file=sys.stderr)
 
     report = analyze_wallets(profiles, cluster_threshold=threshold)
     print(render_terminal_report(report))
@@ -163,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         nw = args.neighbor_window if args.neighbor_window > 0 else (50 if args.deep else 0)
         cf = bool(args.cross_chain or args.deep)
         th = 2 if (args.deep or args.trace_hops >= 2) else 1
+        use_arkham = bool(args.arkham or args.arkham_api_key)
         db_target = ":memory:" if args.no_cache else args.cache
         with ForensicCache(db_target) as cache:
             fetcher = BitcoinFetcher(cache=cache, max_blocks=args.max_blocks, max_txs=args.max_txs)
@@ -170,6 +189,16 @@ def main(argv: list[str] | None = None) -> int:
                 profile = fetcher.fetch_target(args.target, neighbor_window=nw, check_forks=cf, trace_hops=th)
             finally:
                 fetcher.close()
+            if use_arkham:
+                arkham_meta = enrich_profiles_with_arkham([profile], cache=cache, api_key=args.arkham_api_key)
+                if arkham_meta.get("status") == "skipped_no_api_key":
+                    print(
+                        "Note: --arkham requested but ARKHAM_API_KEY is not set; continuing without Arkham labels.",
+                        file=sys.stderr,
+                    )
+                elif arkham_meta.get("errors"):
+                    for err in arkham_meta["errors"]:
+                        print(f"Arkham lookup note: {err}", file=sys.stderr)
         print(render_inspect_report(profile))
         if args.json:
             import json
@@ -200,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
             html_out=args.html,
             json_out=args.json,
             pdf_out=args.pdf,
+            use_arkham=bool(args.arkham or args.arkham_api_key),
+            arkham_api_key=args.arkham_api_key,
         )
 
     if args.command == "analyze":
@@ -219,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
             html_out=args.html,
             json_out=args.json,
             pdf_out=args.pdf,
+            use_arkham=bool(args.arkham or args.arkham_api_key),
+            arkham_api_key=args.arkham_api_key,
         )
 
     parser.print_help()

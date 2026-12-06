@@ -10,7 +10,9 @@ from miner_forensics.analyzer import ALL_ANALYZERS
 from miner_forensics.citations import resolve_citations
 from miner_forensics.models import (
     AnalysisReport,
+    ClusterEntityAttribution,
     ConfidenceLevel,
+    EntityAttribution,
     PairAnalysis,
     SatoshiAssessment,
     SignalResult,
@@ -239,6 +241,44 @@ def cluster_wallets(
     return clusters
 
 
+def build_cluster_attributions(
+    wallets: list[WalletProfile],
+    clusters: list[list[str]],
+) -> list[ClusterEntityAttribution]:
+    """Aggregate real-world OSINT attributions per detected cluster, preserving exact source wallets."""
+    wallet_by_id = {w.target_id: w for w in wallets}
+    results: list[ClusterEntityAttribution] = []
+
+    for idx, cluster in enumerate(clusters, start=1):
+        attrs: list[EntityAttribution] = []
+        seen: set[tuple[str, str, str]] = set()
+        for tid in cluster:
+            w = wallet_by_id.get(tid)
+            attr = w.entity_attribution if w is not None else None
+            if attr is None:
+                continue
+            dedup_key = (
+                attr.source or "Arkham",
+                attr.entity_name.strip().lower(),
+                attr.source_wallet.strip(),
+            )
+            if dedup_key not in seen:
+                seen.add(dedup_key)
+                attrs.append(attr)
+
+        distinct_names = {a.entity_name.strip().lower() for a in attrs if a.entity_name.strip()}
+        results.append(
+            ClusterEntityAttribution(
+                cluster_index=idx,
+                wallets=list(cluster),
+                attributions=attrs,
+                conflict=len(distinct_names) > 1,
+            )
+        )
+
+    return results
+
+
 def analyze_wallets(wallets: list[WalletProfile], cluster_threshold: float = 65.0) -> AnalysisReport:
     """Analyze all unique pairs across `wallets`, assess Patoshi attribution, and cite literature."""
     satoshi_assessments = [assess_satoshi_attribution(w) for w in wallets]
@@ -265,6 +305,7 @@ def analyze_wallets(wallets: list[WalletProfile], cluster_threshold: float = 65.
 
     references = [asdict(c) for c in resolve_citations(citation_keys)]
     clusters = cluster_wallets(wallets, pairs, threshold=cluster_threshold)
+    cluster_attributions = build_cluster_attributions(wallets, clusters)
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     return AnalysisReport(
         wallets=wallets,
@@ -273,4 +314,5 @@ def analyze_wallets(wallets: list[WalletProfile], cluster_threshold: float = 65.
         generated_at=generated_at,
         satoshi_assessments=satoshi_assessments,
         references=references,
+        cluster_attributions=cluster_attributions,
     )

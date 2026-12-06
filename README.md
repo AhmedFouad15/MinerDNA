@@ -10,6 +10,7 @@
 MinerDNA/
 ├── miner_forensics/           # Core extractors, analyzers, scorer, fetcher & PDF/HTML reporters
 │   ├── analyzer.py            # 18 pairwise forensic analyzers (hardware, extraNonce, timing, graph, forks)
+│   ├── arkham.py              # Optional Arkham OSINT entity naming with source-wallet provenance
 │   ├── cache.py               # Thread-safe SQLite block & address cache
 │   ├── citations.py           # 30 cited academic & primary forensics references
 │   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, cache-clear)
@@ -82,7 +83,7 @@ Run the built-in live demonstration (comparing Block 9 Patoshi, Block 10 Patoshi
 python -m miner_forensics demo --deep --pdf pdfs/MinerDNA_Demo_Report.pdf
 ```
 
-Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf](pdfs/ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf) for our live 10-wallet 2009-2012 benchmark results, [MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf](pdfs/MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf) for a complete breakdown of all 16 approaches (18 analyzers) and core concepts, plus [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for academic citations and specifications.
+Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). Pass `--arkham` (with `ARKHAM_API_KEY` set) or `--arkham-api-key <key>` on `analyze`, `inspect`, or `demo` to overlay real-world Arkham entity names alongside explicit source-wallet provenance (for example, `Owen Gunden (fetched from Arkham — wallet: 12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me)`), without altering any forensic cluster scores. See [ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf](pdfs/ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf) for our live 10-wallet 2009-2012 benchmark results, [MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf](pdfs/MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf) for a complete breakdown of all 16 approaches (18 analyzers) and core concepts, plus [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for academic citations and specifications.
 
 To reproduce the live 2009-2012 benchmark suite against public mainnet APIs (and optional `ARKHAM_API_KEY`):
 

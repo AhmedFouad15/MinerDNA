@@ -12,10 +12,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from miner_forensics.arkham import format_cluster_attribution, format_entity_attribution
 from miner_forensics.citations import format_short_cites, resolve_citations
 from miner_forensics.extractor import extract_tx_fingerprint, extract_version_rolling, is_patoshi_lsb
-from miner_forensics.models import AnalysisReport, SatoshiAssessment, SignalResult, WalletProfile
+from miner_forensics.models import (
+    AnalysisReport,
+    ClusterEntityAttribution,
+    EntityAttribution,
+    SatoshiAssessment,
+    SignalResult,
+    WalletProfile,
+)
 from miner_forensics.patoshi import assess_satoshi_attribution
+from miner_forensics.scorer import build_cluster_attributions
 
 PDF_GENERATOR_SCRIPT = Path.home() / ".gemini" / "config" / "skills" / "pdf-creator" / "scripts" / "generate_pdf.py"
 
@@ -134,6 +143,66 @@ def _score_bar(score: float | None, width: int = 16) -> str:
     return "[" + ("#" * filled) + ("-" * (width - filled)) + f"] {score:5.1f}"
 
 
+def _resolve_cluster_attributions(report: AnalysisReport) -> dict[int, ClusterEntityAttribution]:
+    cas = report.cluster_attributions or build_cluster_attributions(report.wallets, report.clusters)
+    return {ca.cluster_index: ca for ca in cas}
+
+
+def _format_html_entity(attr: EntityAttribution) -> str:
+    base = f"{attr.entity_name} \u2014 {attr.address_label}" if attr.address_label else attr.entity_name
+    wallet_ref = attr.source_wallet or "unknown"
+    return (
+        f"<strong>{html.escape(base)}</strong> "
+        f"<span class='muted'>(fetched from {html.escape(attr.source or 'Arkham')} &mdash; "
+        f"wallet: <code>{html.escape(wallet_ref)}</code>)</span>"
+    )
+
+
+def _format_html_cluster_entity(ca: ClusterEntityAttribution | None) -> str:
+    if ca is None or not ca.attributions:
+        return ""
+
+    grouped: dict[tuple[str, str], dict[str, Any]] = {}
+    for attr in ca.attributions:
+        key = (attr.source or "Arkham", attr.entity_name.strip().lower())
+        grp = grouped.get(key)
+        if grp is None:
+            grp = {
+                "display_name": attr.entity_name.strip(),
+                "source": attr.source or "Arkham",
+                "entries": [],
+                "seen_wallets": set(),
+            }
+            grouped[key] = grp
+        w_addr = attr.source_wallet.strip()
+        if w_addr and w_addr not in grp["seen_wallets"]:
+            grp["seen_wallets"].add(w_addr)
+            grp["entries"].append((w_addr, (attr.address_label or "").strip() or None))
+
+    parts: list[str] = []
+    for grp in grouped.values():
+        entries: list[tuple[str, str | None]] = grp["entries"]
+        wallets = [w for w, _ in entries]
+        labels = [lbl for _, lbl in entries if lbl]
+        display = grp["display_name"]
+        if labels and len(set(labels)) == 1 and all(lbl == labels[0] for _, lbl in entries):
+            display = f"{display} \u2014 {labels[0]}"
+
+        w_label = "wallet" if len(wallets) == 1 else "wallets"
+        w_html = ", ".join(f"<code>{html.escape(w)}</code>" for w in wallets)
+        parts.append(
+            f"<strong>{html.escape(display)}</strong> "
+            f"<span class='muted'>(fetched from {html.escape(grp['source'])} &mdash; {w_label}: {w_html})</span>"
+        )
+
+    if not parts:
+        return ""
+    body = " <span class='muted'>vs.</span> ".join(parts)
+    if ca.conflict:
+        body += " <span class='badge' style='background:#d97706'>CONFLICTING ENTITIES</span>"
+    return body
+
+
 def _wallet_summary_stats(w: WalletProfile) -> dict[str, Any]:
     blocks = w.mined_blocks
     pools = sorted({b.coinbase.detected_pool for b in blocks if b.coinbase.detected_pool})
@@ -168,6 +237,8 @@ def render_inspect_report(profile: WalletProfile) -> str:
     lines.append(f"MINERDNA - TARGET INSPECTION: {profile.target_id}")
     lines.append("=" * 84)
     lines.append(f"Type           : {profile.address_type}")
+    if profile.entity_attribution is not None:
+        lines.append(f"Entity (OSINT) : {format_entity_attribution(profile.entity_attribution)}")
     lines.append(f"Total On-Chain : {profile.total_tx_count} tx(s) (fetched {len(profile.txs)})")
     lines.append(f"Mined Blocks   : {len(profile.mined_blocks)} (heights: {stats['height_range']})")
     lines.append(f"Detected Pools : {', '.join(stats['pools']) if stats['pools'] else 'None / Solo / Legacy'}")
@@ -185,9 +256,14 @@ def render_inspect_report(profile: WalletProfile) -> str:
             f"BIP69={fp['bip69_rate'] if fp['bip69_rate'] is not None else 'n/a'}"
         )
 
-    if profile.notes:
+    filtered_notes = [
+        n
+        for n in profile.notes
+        if not (profile.entity_attribution is not None and n.startswith("Real-world entity:"))
+    ]
+    if filtered_notes:
         lines.append("Notes:")
-        for note in profile.notes:
+        for note in filtered_notes:
             lines.append(f"  * {note}")
 
     if profile.mined_blocks:
@@ -274,7 +350,11 @@ def render_terminal_report(report: AnalysisReport) -> str:
             f"  {_short_id(w.target_id, 24):<24} {w.address_type:<14} {len(w.mined_blocks):>6} "
             f"{st['height_range']:<15} {len(w.txs):>5}  {pool_label[:28]}"
         )
+        if w.entity_attribution is not None:
+            lines.append(f"     entity: {format_entity_attribution(w.entity_attribution)}")
         for note in w.notes:
+            if w.entity_attribution is not None and note.startswith("Real-world entity:"):
+                continue
             lines.append(f"     note: {note}")
 
     lines.append("")
@@ -328,9 +408,18 @@ def render_terminal_report(report: AnalysisReport) -> str:
 
     lines.append("4. DETECTED CLUSTERS (Threshold >= 65.0)")
     lines.append("-" * 94)
+    cluster_attr_map = _resolve_cluster_attributions(report)
     for idx, cluster in enumerate(report.clusters, start=1):
         label = "CLUSTER" if len(cluster) > 1 else "SINGLETON"
         lines.append(f"  [{label} {idx}] ({len(cluster)} target(s)): {', '.join(cluster)}")
+        ca = cluster_attr_map.get(idx)
+        ca_text = format_cluster_attribution(ca) if ca is not None else None
+        if ca_text:
+            lines.append(f"     Entity: {ca_text}")
+        if ca is not None and ca.conflict:
+            lines.append(
+                "     ! Warning: Conflicting Arkham entity names within this cluster - inspect pairwise caveats."
+            )
 
     all_cite_keys: list[str] = []
     for sa in assessments:
@@ -617,9 +706,11 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
         st = _wallet_summary_stats(w)
         color = _PALETTE[idx % len(_PALETTE)]
         pool_text = ", ".join(st["pools"]) if st["pools"] else (", ".join(st["tags"][:2]) or "-")
+        entity_cell = _format_html_entity(w.entity_attribution) if w.entity_attribution is not None else "-"
         inventory_rows.append(
             "<tr>"
             f'<td><span class="dot" style="background:{color}"></span><code>{html.escape(w.target_id)}</code></td>'
+            f"<td>{entity_cell}</td>"
             f"<td>{html.escape(w.address_type)}</td>"
             f"<td>{len(w.mined_blocks)}</td>"
             f"<td>{html.escape(st['height_range'])}</td>"
@@ -628,12 +719,26 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
             "</tr>"
         )
 
-    cluster_badges = "".join(
-        f'<div class="cluster-box"><strong>Cluster {i}</strong> ({len(c)}): '
-        + ", ".join(f"<code>{html.escape(t)}</code>" for t in c)
-        + "</div>"
-        for i, c in enumerate(report.clusters, start=1)
-    )
+    cluster_attr_map = _resolve_cluster_attributions(report)
+    cluster_box_parts: list[str] = []
+    for i, c in enumerate(report.clusters, start=1):
+        ca = cluster_attr_map.get(i)
+        entity_html = _format_html_cluster_entity(ca)
+        entity_block = f'<div style="margin-top:4px;"><strong>Entity:</strong> {entity_html}</div>' if entity_html else ""
+        conflict_block = (
+            '<div class="caveats" style="margin-top:4px;"><strong>Warning:</strong> '
+            "Conflicting Arkham entity names detected within this cluster; inspect pairwise evidence.</div>"
+            if (ca is not None and ca.conflict)
+            else ""
+        )
+        cluster_box_parts.append(
+            f'<div class="cluster-box"><strong>Cluster {i}</strong> ({len(c)}): '
+            + ", ".join(f"<code>{html.escape(t)}</code>" for t in c)
+            + entity_block
+            + conflict_block
+            + "</div>"
+        )
+    cluster_badges = "".join(cluster_box_parts)
 
     assessments = report.satoshi_assessments or [
         assess_satoshi_attribution(w) for w in report.wallets
@@ -775,7 +880,7 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
     <div class="card">
       <h2>Wallet &amp; Block Inventory</h2>
       <table>
-        <thead><tr><th>Target</th><th>Type</th><th>Mined Blocks</th><th>Heights</th><th>Fetched / Total Txs</th><th>Pool / Tags</th></tr></thead>
+        <thead><tr><th>Target</th><th>Entity (OSINT)</th><th>Type</th><th>Mined Blocks</th><th>Heights</th><th>Fetched / Total Txs</th><th>Pool / Tags</th></tr></thead>
         <tbody>{"".join(inventory_rows)}</tbody>
       </table>
     </div>
@@ -899,21 +1004,28 @@ def render_markdown_report(report: AnalysisReport) -> str:
     lines.append("")
     lines.append("## 1. Wallet & Block Inventory")
     lines.append("")
-    lines.append("| Target | Type | Mined Blocks | Heights | Fetched / Total Txs | Pool / Tags |")
-    lines.append("| :--- | :--- | :--- | :--- | :--- | :--- |")
+    lines.append("| Target | Entity (OSINT) | Type | Mined Blocks | Heights | Fetched / Total Txs | Pool / Tags |")
+    lines.append("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |")
     for w in report.wallets:
         st = _wallet_summary_stats(w)
         pool_label = ", ".join(st["pools"]) if st["pools"] else (
             ", ".join(st["tags"][:2]) if st["tags"] else ("Untagged / Legacy" if w.mined_blocks else "No mined blocks")
         )
+        entity_cell = (
+            html.escape(format_entity_attribution(w.entity_attribution), quote=False).replace("|", "\\|")
+            if w.entity_attribution is not None
+            else "-"
+        )
         lines.append(
-            f"| `{w.target_id}` | {w.address_type} | {len(w.mined_blocks)} | "
+            f"| `{w.target_id}` | {entity_cell} | {w.address_type} | {len(w.mined_blocks)} | "
             f"`{st['height_range']}` | {len(w.txs)} / {w.total_tx_count} | {pool_label} |"
         )
     lines.append("")
     for w in report.wallets:
         for note in w.notes:
-            lines.append(f"- **`{_short_id(w.target_id, 24)}` note:** {note}")
+            if w.entity_attribution is not None and note.startswith("Real-world entity:"):
+                continue
+            lines.append(f"- **`{_short_id(w.target_id, 24)}` note:** {html.escape(note, quote=False)}")
     lines.append("")
     lines.append("## 2. Per-Wallet Satoshi / Patoshi Attribution (Test-by-Test)")
     lines.append("")
@@ -998,10 +1110,28 @@ def render_markdown_report(report: AnalysisReport) -> str:
 
     lines.append("## 4. Detected Wallet Clusters")
     lines.append("")
+    cluster_attr_map = _resolve_cluster_attributions(report)
+    conflict_warnings: list[str] = []
     for idx, cluster in enumerate(report.clusters, start=1):
         kind_lbl = "Cluster" if len(cluster) > 1 else "Singleton"
         joined = ", ".join(f"`{t}`" for t in cluster)
-        lines.append(f"- **{kind_lbl} {idx}** ({len(cluster)} target(s)): {joined}")
+        ca = cluster_attr_map.get(idx)
+        ca_text = format_cluster_attribution(ca) if ca is not None else None
+        if ca_text:
+            lines.append(
+                f"- **{kind_lbl} {idx}** ({len(cluster)} target(s)): {joined} — **Entity:** {html.escape(ca_text, quote=False)}"
+            )
+        else:
+            lines.append(f"- **{kind_lbl} {idx}** ({len(cluster)} target(s)): {joined}")
+        if ca is not None and ca.conflict and ca_text:
+            conflict_warnings.append(
+                f"<strong>Conflicting Arkham Entity Attribution (Cluster {idx}):</strong> {html.escape(ca_text)}"
+            )
+    if conflict_warnings:
+        lines.append("")
+        lines.append("> [!WARNING]")
+        for cw in conflict_warnings:
+            lines.append(f"> - {cw}")
     lines.append("")
 
     all_cite_keys: list[str] = []
@@ -1041,12 +1171,19 @@ def render_inspect_markdown(profile: WalletProfile) -> str:
         f"**Type:** {profile.address_type} | **Total Txs:** {profile.total_tx_count} (fetched {len(profile.txs)}) | "
         f"**Mined Blocks:** {len(profile.mined_blocks)} (`{st['height_range']}`)",
         "",
+    ]
+    if profile.entity_attribution is not None:
+        lines.append(
+            f"**Real-World Entity (OSINT):** {html.escape(format_entity_attribution(profile.entity_attribution), quote=False)}"
+        )
+        lines.append("")
+    lines.extend([
         "> [!IMPORTANT]",
         f"> <strong>Satoshi / Patoshi Attribution: {s_str} — {sa.classification} (Confidence: {sa.confidence.upper()})</strong>",
         "",
         "## Check-by-Check Forensic Explanations",
         "",
-    ]
+    ])
     for chk in sa.checks:
         flag = "PASS" if chk.passed is True else ("FAIL" if chk.passed is False else "INFO")
         what_tests = PATOSHI_CHECK_EXPLANATIONS.get(chk.name, "Evaluates Patoshi attribution criterion.")
@@ -1066,10 +1203,15 @@ def render_inspect_markdown(profile: WalletProfile) -> str:
                 f"| {b.height} | {_format_ts(b.timestamp)} | `0x{b.nonce:08x}` | {b.nonce & 0xFF} | {dt_str} | `{en_str}` |"
             )
         lines.append("")
-    if sa.caveats or profile.notes:
+    filtered_notes = [
+        n
+        for n in profile.notes
+        if not (profile.entity_attribution is not None and n.startswith("Real-world entity:"))
+    ]
+    if sa.caveats or filtered_notes:
         lines.append("> [!WARNING]")
-        for item in sa.caveats + profile.notes:
-            lines.append(f"> - {item}")
+        for item in sa.caveats + filtered_notes:
+            lines.append(f"> - {html.escape(item)}")
         lines.append("")
     refs = resolve_citations(sa.citations)
     if refs:

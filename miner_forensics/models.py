@@ -99,6 +99,29 @@ class BlockRecord:
 
 
 @dataclass
+class EntityAttribution:
+    """Real-world OSINT entity attribution with explicit source-wallet provenance."""
+
+    entity_name: str
+    source: str = "Arkham"
+    source_wallet: str = ""
+    entity_id: str | None = None
+    entity_type: str | None = None
+    address_label: str | None = None
+    tags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ClusterEntityAttribution:
+    """Aggregated real-world entity naming across wallets in a detected cluster."""
+
+    cluster_index: int
+    wallets: list[str]
+    attributions: list[EntityAttribution] = field(default_factory=list)
+    conflict: bool = False
+
+
+@dataclass
 class WalletProfile:
     """Collected forensic profile for a target wallet or block."""
 
@@ -112,6 +135,7 @@ class WalletProfile:
     neighbor_blocks: list[BlockRecord] = field(default_factory=list)
     fork_activity: dict[str, Any] = field(default_factory=dict)
     hop1_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
+    entity_attribution: EntityAttribution | None = None
 
 
 @dataclass
@@ -181,6 +205,7 @@ class AnalysisReport:
     generated_at: str
     satoshi_assessments: list[SatoshiAssessment] = field(default_factory=list)
     references: list[dict[str, Any]] = field(default_factory=list)
+    cluster_attributions: list[ClusterEntityAttribution] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the complete report to JSON-compatible primitives."""

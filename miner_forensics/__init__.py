@@ -3,7 +3,9 @@
 from miner_forensics.models import (
     AnalysisReport,
     BlockRecord,
+    ClusterEntityAttribution,
     CoinbaseInfo,
+    EntityAttribution,
     PairAnalysis,
     SignalResult,
     TxInput,
@@ -15,7 +17,9 @@ from miner_forensics.models import (
 __all__ = [
     "AnalysisReport",
     "BlockRecord",
+    "ClusterEntityAttribution",
     "CoinbaseInfo",
+    "EntityAttribution",
     "PairAnalysis",
     "SignalResult",
     "TxInput",
