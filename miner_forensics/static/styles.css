@@ -576,6 +576,18 @@ html, body {
   color: var(--ink-secondary);
 }
 
+.scale-warning {
+  margin: -4px 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.82rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
 .scenarios-dropdown {
   position: relative;
   display: inline-block;
@@ -784,12 +796,84 @@ select:focus {
   margin-top: 5px;
 }
 
+.field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.field-label-row .field-label {
+  margin-bottom: 0;
+}
+
+.help-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-muted);
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.help-badge:hover,
+.help-badge:focus-visible {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.help-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: -6px;
+  width: min(230px, calc(100vw - 48px));
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.45;
+  box-shadow: 0 10px 26px rgba(10, 10, 10, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 40;
+}
+
+.help-badge:hover .help-tooltip,
+.help-badge:focus-visible .help-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 /* Advanced Drawer */
 .advanced-drawer {
   margin: 12px 0 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--surface);
+  overflow: visible;
 }
 
 .advanced-drawer summary {

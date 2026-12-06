@@ -154,6 +154,9 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "wallet-stack" in r_inv.text
             and "Quick Tests on Scenarios" in r_inv.text
             and "scenarios-toggle-btn" in r_inv.text
+            and "up to 200 wallets" in r_inv.text
+            and "wallet-scale-warning" in r_inv.text
+            and r_inv.text.count('class="help-tooltip"') == 8
         )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
         assert r_css.status_code == 200 and "--bg: #ffffff" in r_css.text
@@ -235,6 +238,17 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             timeout=5,
         )
         assert r_imp_bad.status_code == 400
+
+        # Import supports >20 targets (up to 200 limit)
+        r_imp_25 = requests.post(
+            f"{base_url}/api/import-wallets",
+            json={
+                "filename": "batch25.json",
+                "text": json.dumps([f"block:{i}" for i in range(1, 26)]),
+            },
+            timeout=5,
+        )
+        assert r_imp_25.status_code == 200 and len(r_imp_25.json()["wallets"]) == 25
 
         # 2. Health & Presets
         r_health = requests.get(f"{base_url}/api/health", timeout=5)

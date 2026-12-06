@@ -140,7 +140,7 @@
           <div class="import-left">
             <input type="file" id="wallet-file-input" class="hidden" accept=".xlsx,.json" />
             <button type="button" id="wallet-file-btn" class="btn-secondary">Import Excel (.xlsx) or JSON</button>
-            <span class="import-hint">or drag &amp; drop a file here (up to 20 wallets)</span>
+            <span class="import-hint">or drag &amp; drop a file here (up to 200 wallets &mdash; larger lists take longer to fetch and analyze)</span>
           </div>
           <div class="import-templates">
             <span class="template-label">Templates:</span>
@@ -152,6 +152,7 @@
           </div>
         </div>
         <div id="import-notice" class="import-notice hidden"></div>
+        <div id="wallet-scale-warning" class="scale-warning hidden" role="status"></div>
 
         <div class="scenarios-dropdown" id="scenarios-dropdown">
           <button type="button" id="scenarios-toggle-btn" class="btn-secondary scenarios-btn" aria-expanded="false" aria-haspopup="true">
@@ -191,35 +192,59 @@
           <summary>Advanced Options &amp; Local Nodes</summary>
           <div class="advanced-grid">
             <div>
-              <label class="field-label" for="compare-neighbor-window">Neighbor Window (&plusmn;N blocks)</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-neighbor-window">Neighbor Window (&plusmn;N blocks)</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Neighbor Window">?<span class="help-tooltip" role="tooltip">Pre-BIP34 blocks scanned before and after each mined block for RANSAC extraNonce CPU slopes. Higher values improve 2009–2012 linking but add API lookups unless a Local Era Index is set.</span></span>
+              </div>
               <input type="number" id="compare-neighbor-window" value="20" min="0" max="200" />
             </div>
             <div>
-              <label class="field-label" for="compare-max-blocks">Max Mined Blocks</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-max-blocks">Max Mined Blocks</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Max Mined Blocks">?<span class="help-tooltip" role="tooltip">Maximum coinbase blocks sampled evenly per wallet. Larger samples strengthen nonce and clock statistics, at the cost of slower blockchain fetching.</span></span>
+              </div>
               <input type="number" id="compare-max-blocks" value="10" min="1" max="100" />
             </div>
             <div>
-              <label class="field-label" for="compare-max-txs">Max Transactions</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-max-txs">Max Transactions</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Max Transactions">?<span class="help-tooltip" role="tooltip">Maximum transactions fetched per wallet while preserving oldest coinbases and newest spends. Higher values trace deeper history on active wallets but increase runtime.</span></span>
+              </div>
               <input type="number" id="compare-max-txs" value="250" min="10" max="1000" />
             </div>
             <div>
-              <label class="field-label" for="compare-threshold">Cluster Threshold</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-threshold">Cluster Threshold</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Cluster Threshold">?<span class="help-tooltip" role="tooltip">Minimum 0–100 correlation score required to connect two wallets with a solid edge and group them into a cluster (default 65; higher is stricter).</span></span>
+              </div>
               <input type="number" id="compare-threshold" value="65" min="0" max="100" step="0.5" />
             </div>
             <div>
-              <label class="field-label" for="compare-esplora">Custom Esplora URL</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-esplora">Custom Esplora URL</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Custom Esplora URL">?<span class="help-tooltip" role="tooltip">Optional self-hosted Esplora REST endpoint (e.g., local Mempool or Electrs HTTP API) to bypass public API rate limits on large wallet batches.</span></span>
+              </div>
               <input type="text" id="compare-esplora" placeholder="http://127.0.0.1:3002" />
             </div>
             <div>
-              <label class="field-label" for="compare-electrum">Electrum URL</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-electrum">Electrum URL</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Electrum URL">?<span class="help-tooltip" role="tooltip">Optional Electrum or Fulcrum server (tcp://host:50001 or ssl://host:50002) for fast full-history oldest+newest lookups without public API throttling.</span></span>
+              </div>
               <input type="text" id="compare-electrum" placeholder="tcp://127.0.0.1:50001" />
             </div>
             <div>
-              <label class="field-label" for="compare-rpc">Bitcoin Core RPC URL</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-rpc">Bitcoin Core RPC URL</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Bitcoin Core RPC URL">?<span class="help-tooltip" role="tooltip">Optional local or remote Bitcoin Core JSON-RPC node URL (http://user:pass@127.0.0.1:8332) for direct block header and coinbase queries.</span></span>
+              </div>
               <input type="text" id="compare-rpc" placeholder="http://user:pass@127.0.0.1:8332" />
             </div>
             <div>
-              <label class="field-label" for="compare-era-index">Local Era Index SQLite</label>
+              <div class="field-label-row">
+                <label class="field-label" for="compare-era-index">Local Era Index SQLite</label>
+                <span class="help-badge" tabindex="0" aria-label="Explain Local Era Index SQLite">?<span class="help-tooltip" role="tooltip">Path to a pre-BIP34 (#0–#227,835) local SQLite index built via the Era Index tab or CLI. Resolves neighbor RANSAC clouds in milliseconds with zero API calls.</span></span>
+              </div>
               <input type="text" id="compare-era-index" placeholder="era_index.sqlite" />
             </div>
           </div>

@@ -3,6 +3,7 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const MAX_WALLETS = 200;
 
   /* ── Shared DOM & Formatting Helpers ───────────────────────────────────── */
   function el(tag, className, text) {
@@ -270,6 +271,19 @@
     const badge = document.getElementById("wallet-count-badge");
     const n = countReadyWallets();
     badge.textContent = n === 1 ? "1 wallet" : n + " wallets";
+
+    const warnBox = document.getElementById("wallet-scale-warning");
+    if (!warnBox) return;
+    if (n > 10) {
+      const pairs = (n * (n - 1)) / 2;
+      warnBox.textContent = n >= 25
+        ? "Large batch warning: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, lookups and forensic checks become slower and may take longer than expected — consider disabling Deep Analysis or using a local node / Era Index."
+        : "Performance notice: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, fetching and analysis become slower and may take longer than expected.";
+      warnBox.classList.remove("hidden");
+    } else {
+      warnBox.classList.add("hidden");
+      warnBox.textContent = "";
+    }
   }
 
   function ensureTrailingActiveBox() {
@@ -306,6 +320,15 @@
     });
     if (dup) {
       showError("compare-error", "Target already in list: " + addr);
+      if (addrInp) addrInp.focus();
+      return;
+    }
+
+    const totalExisting = walletEntries.filter(function (w, idx) {
+      return idx !== activeIdx && Boolean(w.address.trim());
+    }).length;
+    if (totalExisting >= MAX_WALLETS) {
+      showError("compare-error", "Maximum " + MAX_WALLETS + " wallets per comparison reached.");
       if (addrInp) addrInp.focus();
       return;
     }
@@ -546,7 +569,7 @@
       mergedMap.forEach(function (lbl, addr) {
         mergedList.push({ address: addr, label: lbl });
       });
-      loadWalletsIntoStack(mergedList.slice(0, 20));
+      loadWalletsIntoStack(mergedList.slice(0, MAX_WALLETS));
       let msg = "Imported " + (res.wallets || []).length + " wallet(s) from " + file.name + " (" + String(res.format || "").toUpperCase() + ").";
       if (res.skipped && res.skipped.length) {
         msg += " Skipped " + res.skipped.length + " invalid/duplicate/overflow row(s).";
@@ -720,9 +743,10 @@
     const padX = 74;
     const padY = 64;
     const strongEdges = edges.filter(function (e) { return e.strong; });
+    const maxIters = n > 60 ? 55 : n > 25 ? 95 : 160;
 
-    for (let iter = 0; iter < 160; iter += 1) {
-      const cooling = 1 - iter / 170;
+    for (let iter = 0; iter < maxIters; iter += 1) {
+      const cooling = 1 - iter / (maxIters + 10);
 
       // Pairwise repulsion between every pair of bubbles
       for (let i = 0; i < n; i += 1) {
