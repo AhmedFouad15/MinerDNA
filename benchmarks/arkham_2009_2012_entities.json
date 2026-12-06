@@ -1,0 +1,150 @@
+{
+  "benchmark_name": "MinerDNA 2009-2012 Arkham-Tracked & Early-Miner Mainnet Benchmark",
+  "era": "2009-2012",
+  "arkham_reference_url": "https://arkm.com/",
+  "notes": "Verified mainnet Bitcoin addresses associated with publicly documented Arkham Intelligence entity labels and early mining archaeology (2009-2012).",
+  "wallets": [
+    {
+      "address": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "label": "Satoshi Block 9",
+      "entity_id": "satoshi-nakamoto",
+      "entity_name": "Satoshi Nakamoto",
+      "era_year": 2009,
+      "source": "Arkham Satoshi cluster + Block 9 (Jan 9, 2009)"
+    },
+    {
+      "address": "15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy",
+      "label": "Satoshi Block 10",
+      "entity_id": "satoshi-nakamoto",
+      "entity_name": "Satoshi Nakamoto",
+      "era_year": 2009,
+      "source": "Arkham Satoshi cluster + Block 10 (Jan 9, 2009)"
+    },
+    {
+      "address": "16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM",
+      "label": "Dec09 Awakening #1 (Blk 30178)",
+      "entity_id": "miner-dec2009-awakening",
+      "entity_name": "Arkham Dec 2009-2010 Awakening Early Miner",
+      "era_year": 2009,
+      "source": "Arkham Dec 2026 alert (Block 30,178 moved in Block #978,871)"
+    },
+    {
+      "address": "1NWSAnv355LZG9rv15eVezs8EPRKgK4dU",
+      "label": "Dec09 Awakening #2 (Sibling)",
+      "entity_id": "miner-dec2009-awakening",
+      "entity_name": "Arkham Dec 2009-2010 Awakening Early Miner",
+      "era_year": 2009,
+      "source": "Sibling 2009-2010 50 BTC P2PK coinbase moved in same Block #978,871"
+    },
+    {
+      "address": "1AiBYt8XbsdyPAELFpcSwRpu45eb2bArMf",
+      "label": "Hal Finney (Blk 78)",
+      "entity_id": "hal-finney",
+      "entity_name": "Hal Finney",
+      "era_year": 2009,
+      "source": "Hal Finney Block 78 (Jan 11, 2009 non-Patoshi coinbase)"
+    },
+    {
+      "address": "17XiVVooLcdCUCMf9s4t4jTExacxwFS5uh",
+      "label": "Feb09 Block 3654 Miner",
+      "entity_id": "miner-feb2009-block3654",
+      "entity_name": "Feb 2009 Dormant Miner (Block 3,654)",
+      "era_year": 2009,
+      "source": "Block 3,654 (Feb 9, 2009; moved May 2020; Le Calvez 2020)"
+    },
+    {
+      "address": "12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me",
+      "label": "2011 Whale #1 (10k BTC)",
+      "entity_id": "owen-gunden-2011",
+      "entity_name": "Arkham 2011 Early Whale (Owen Gunden)",
+      "era_year": 2011,
+      "source": "Arkham labeled Owen Gunden Apr-May 2011 10,000 BTC wallet"
+    },
+    {
+      "address": "1KbrSKrT3GeEruTuuYYUSQ35JwKbrAWJYm",
+      "label": "2011 Whale #2 (10k BTC)",
+      "entity_id": "owen-gunden-2011",
+      "entity_name": "Arkham 2011 Early Whale (Owen Gunden)",
+      "era_year": 2011,
+      "source": "Arkham labeled Owen Gunden Apr-May 2011 10,000 BTC wallet"
+    },
+    {
+      "address": "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL",
+      "label": "Slush Pool 2012",
+      "entity_id": "slush-pool-2012",
+      "entity_name": "Slush Pool (Braiins)",
+      "era_year": 2012,
+      "source": "2012 mainnet Block #200,009 coinbase payout (/slush/)"
+    },
+    {
+      "address": "19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB",
+      "label": "BitMinter 2012",
+      "entity_id": "bitminter-2012",
+      "entity_name": "BitMinter Pool",
+      "era_year": 2012,
+      "source": "2012 mainnet Blocks #200,008 & #200,014 coinbase payout (BitMinter)"
+    }
+  ],
+  "ground_truth_pairs": [
+    {
+      "a": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "b": "15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy",
+      "expected_same_entity": true,
+      "description": "Satoshi Nakamoto Block 9 vs Block 10"
+    },
+    {
+      "a": "16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM",
+      "b": "1NWSAnv355LZG9rv15eVezs8EPRKgK4dU",
+      "expected_same_entity": true,
+      "description": "Arkham Dec 2009 Awakening Block 30,178 vs Sibling moved in Block #978,871"
+    },
+    {
+      "a": "12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me",
+      "b": "1KbrSKrT3GeEruTuuYYUSQ35JwKbrAWJYm",
+      "expected_same_entity": true,
+      "description": "Arkham 2011 80,000 BTC Whale Pair (Owen Gunden #1 vs #2)"
+    },
+    {
+      "a": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "b": "1AiBYt8XbsdyPAELFpcSwRpu45eb2bArMf",
+      "expected_same_entity": false,
+      "description": "Satoshi Block 9 vs Hal Finney Block 78"
+    },
+    {
+      "a": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "b": "16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM",
+      "expected_same_entity": false,
+      "description": "Satoshi Block 9 vs Arkham Dec 2009 Block 30,178"
+    },
+    {
+      "a": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "b": "17XiVVooLcdCUCMf9s4t4jTExacxwFS5uh",
+      "expected_same_entity": false,
+      "description": "Satoshi Block 9 vs Feb 2009 Block 3,654"
+    },
+    {
+      "a": "16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM",
+      "b": "17XiVVooLcdCUCMf9s4t4jTExacxwFS5uh",
+      "expected_same_entity": false,
+      "description": "Arkham Dec 2009 Block 30,178 vs Feb 2009 Block 3,654"
+    },
+    {
+      "a": "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL",
+      "b": "19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB",
+      "expected_same_entity": false,
+      "description": "Slush Pool 2012 vs BitMinter 2012"
+    },
+    {
+      "a": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "b": "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL",
+      "expected_same_entity": false,
+      "description": "Satoshi Block 9 vs Slush Pool 2012"
+    },
+    {
+      "a": "12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me",
+      "b": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "expected_same_entity": false,
+      "description": "Arkham 2011 Whale #1 vs Satoshi Block 9"
+    }
+  ]
+}

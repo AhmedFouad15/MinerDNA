@@ -1,0 +1,1308 @@
+==============================================================================================
+MINERDNA - BITCOIN MINER FINGERPRINT & WALLET CORRELATION REPORT   (2026-12-06 15:26:18 UTC)
+==============================================================================================
+
+1. WALLET & BLOCK INVENTORY
+----------------------------------------------------------------------------------------------
+  Target                   Type           Blocks Heights           Txs  Pool / Tags
+  ------------------------------------------------------------------------------------------
+  12cbQLTFMX...eFtpTu3S    p2pkh_or_p2pk       1 9..9              141  Untagged/Legacy
+     note: Fetched 29 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+  15yN7NPEpu...oamiKeGy    p2pkh_or_p2pk       1 10..10             15  Untagged/Legacy
+     note: Fetched 30 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+  16pLdM4yWF...J8bUapjM    p2pkh_or_p2pk       1 30178..30178        6  Untagged/Legacy
+     note: Fetched 41 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+     note: Traced 1 Hop-1 sweep/change candidate(s) (0 hub-blocked) for 2-hop peel-chain analysis.
+  1NWSAnv355...PRKgK4dU    p2pkh_or_p2pk       1 30808..30808        5  Untagged/Legacy
+     note: Fetched 41 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+     note: Traced 1 Hop-1 sweep/change candidate(s) (0 hub-blocked) for 2-hop peel-chain analysis.
+  1AiBYt8Xbs...eb2bArMf    p2pkh_or_p2pk       1 78..78              5  Untagged/Legacy
+     note: Fetched 41 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+  17XiVVooLc...cxwFS5uh    p2pkh_or_p2pk       1 3654..3654         33  Untagged/Legacy
+     note: Fetched 41 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+     note: Cross-chain note: BSV check failed: Fork API request failed for https://api.whatsonchain.com/v1/bsv/main/tx/hash/df4cd38be6000b9d1f4d80f7bb5bd9f83876c14b22e672cdab8f4c1e22cd0e85: HTTP 429 for https://api.whatsonchain.com/v1/bsv/main/tx/hash/df4cd38be6000b9d1f4d80f7bb5bd9f83876c14b22e672cdab8f4c1e22cd0e85
+  12tLs9c9Rs...TSmxj2me    p2pkh_or_p2pk       0 none               92  No mined blocks
+     note: Traced 1 Hop-1 sweep/change candidate(s) (1 hub-blocked) for 2-hop peel-chain analysis.
+  1KbrSKrT3G...KbrAWJYm    p2pkh_or_p2pk       0 none              112  No mined blocks
+     note: blockchain.info failed (Failed to fetch https://blockchain.info/rawaddr/1KbrSKrT3GeEruTuuYYUSQ35JwKbrAWJYm?limit=50&offset=62: HTTP 429 for https://blockchain.info/rawaddr/1KbrSKrT3GeEruTuuYYUSQ35JwKbrAWJYm?limit=50&offset=62); fell back to Blockstream/Mempool.
+     note: Traced 1 Hop-1 sweep/change candidate(s) (1 hub-blocked) for 2-hop peel-chain analysis.
+  1NEU779yvL...TdWCbzqL    p2pkh_or_p2pk       4 222110..222383     50  Braiins Pool
+     note: Address has 5206 total txs; analyzed 50 (including newest and oldest pages to preserve early coinbases).
+     note: Found 16 mined blocks in fetched window; sampled 4 evenly.
+     note: Fetched 150 pre-BIP34 neighbor blocks (+-20) for RANSAC slope context.
+     note: Traced 3 Hop-1 sweep/change candidate(s) (1 hub-blocked) for 2-hop peel-chain analysis.
+  19PkHafEN1...CdPP5vYB    p2pkh_or_p2pk       4 408390..589801    250  BitMinter
+     note: blockchain.info failed (Failed to fetch https://blockchain.info/rawaddr/19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB?limit=50&offset=0: HTTP 429 for https://blockchain.info/rawaddr/19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB?limit=50&offset=0); fell back to Blockstream/Mempool.
+     note: Address has 12748 total txs; fetched newest 250 txs.
+     note: Found 89 mined blocks in fetched window; sampled 4 evenly.
+     note: Traced 5 Hop-1 sweep/change candidate(s) (1 hub-blocked) for 2-hop peel-chain analysis.
+
+2. SATOSHI / PATOSHI ATTRIBUTION (PER WALLET)
+----------------------------------------------------------------------------------------------
+  12cbQLTFMX...eFtpTu3S     85.4/100 | Likely Patoshi (Satoshi) (MEDIUM)
+     LSB=100.0% | MinDelta=536s | Inversions=0 | Spend=early_2009_test_spend [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  15yN7NPEpu...oamiKeGy     86.6/100 | Likely Patoshi (Satoshi) (MEDIUM)
+     LSB=100.0% | MinDelta=673s | Inversions=0 | Spend=unspent [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  16pLdM4yWF...J8bUapjM     35.0/100 | Satoshi-Era Non-Patoshi Miner (Other Early Miner) (LOW)
+     LSB=100.0% | MinDelta=121s | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Blocks above #20,000 fall outside BitMEX Research (2018) strictest early-2009 core.
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  1NWSAnv355...PRKgK4dU     20.9/100 | Satoshi-Era Non-Patoshi Miner (Other Early Miner) (HIGH)
+     LSB= 0.0% | MinDelta=538s | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Blocks above #20,000 fall outside BitMEX Research (2018) strictest early-2009 core.
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  1AiBYt8Xbs...eb2bArMf     15.5/100 | Satoshi-Era Non-Patoshi Miner (Other Early Miner) (HIGH)
+     LSB= 0.0% | MinDelta=2470s | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  17XiVVooLc...cxwFS5uh     47.1/100 | Satoshi-Era Non-Patoshi Miner (Other Early Miner) (LOW)
+     LSB=100.0% | MinDelta=1186s | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018; Lerner 2019; Lerner 2020 (Machine); Lerner 2020 (Timestamps); Whale Alert 2020; arXiv:2501.11091 (2025)]
+     ! Single-block Patoshi check (1 block analyzed): single-block LSB hit has 19.5% random chance.
+  12tLs9c9Rs...TSmxj2me      N/A     | No Direct Mined Blocks (LOW)
+     LSB= n/a  | MinDelta=n/a | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; Whale Alert 2020]
+     ! Target has 0 direct mined blocks; Patoshi header checks require mined blocks.
+  1KbrSKrT3G...KbrAWJYm      N/A     | No Direct Mined Blocks (LOW)
+     LSB= n/a  | MinDelta=n/a | Inversions=0 | Spend=spent_post_satoshi [Lerner 2013; Whale Alert 2020]
+     ! Target has 0 direct mined blocks; Patoshi header checks require mined blocks.
+  1NEU779yvL...TdWCbzqL      0.0/100 | Post-Satoshi Era (Not Patoshi) (HIGH)
+     LSB= 0.0% | MinDelta=n/a | Inversions=0 | Spend=spent_post_satoshi [Lerner 2019; Whale Alert 2020]
+  19PkHafEN1...CdPP5vYB      0.0/100 | Post-Satoshi Era (Not Patoshi) (HIGH)
+     LSB= 0.0% | MinDelta=n/a | Inversions=0 | Spend=spent_post_satoshi [Lerner 2019; Whale Alert 2020]
+
+3. PAIRWISE FORENSIC CORRELATION
+----------------------------------------------------------------------------------------------
+  [Pair 1] 12cbQLTFMX...eFtpTu3S  <-->  15yN7NPEpu...oamiKeGy
+    Overall Score :  78.9/100   |  Verdict: Probably Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=78.9/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/0%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##########--]  86.0 (w=1.90, medium)  Sequential extraNonce step 52 -> 54 over 673s (~12.76 MH/s implied device rate). [Lerner 2013; Lerner 2020 (Machine)]
+      - neighbor_ransac_cloud  [###########-]  92.0 (w=2.40, high  )  Both targets lie on the same RANSAC extraNonce track (#2..#13, 11 inliers, R^2=0.971, ~42.24 MH/s). [Lerner 2013; OrganOfCorti & TechMiX 2014; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (1851s vs 2524s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 131 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+
+  [Pair 2] 12cbQLTFMX...eFtpTu3S  <-->  16pLdM4yWF...J8bUapjM
+    Overall Score :  57.9/100   |  Verdict: Weakly / Ambiguously Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=57.0/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 342.9 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 8 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [#######-----]  60.0 (w=0.35, low   )  Co-temporal blocks with compatible clock offset (1851s vs 1750s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 122 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/1 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 3] 12cbQLTFMX...eFtpTu3S  <-->  1NWSAnv355...PRKgK4dU
+    Overall Score :  37.0/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=36.1/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 346.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (1851s vs 2203s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 121 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/1 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 4] 12cbQLTFMX...eFtpTu3S  <-->  1AiBYt8Xbs...eb2bArMf
+    Overall Score :  35.3/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=34.0/100   |  On-Chain Graph=58.1/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.70, medium)  Incompatible 2-block extraNonce transition (52 -> 15 over 162375s). [Lerner 2013; BitMEX Research 2018]
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 5 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [####--------]  32.0 (w=0.50, low   )  Co-temporal blocks with notably divergent clock offset (1851s vs 5366s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 120 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [#######-----]  59.2 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 59/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 5] 12cbQLTFMX...eFtpTu3S  <-->  17XiVVooLc...cxwFS5uh
+    Overall Score :  57.6/100   |  Verdict: Weakly / Ambiguously Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=56.7/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 31.6 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (1851s vs 3116s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 142 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 6] 12cbQLTFMX...eFtpTu3S  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 207 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (legacy_openssl_high_s vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 7] 12cbQLTFMX...eFtpTu3S  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 225 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (legacy_openssl_high_s vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 8] 12cbQLTFMX...eFtpTu3S  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  23.6/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=67.8/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1503.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 4 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 4.1 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 118 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#########---]  72.0 (w=0.90, medium)  Both wallets emit pre-BIP62 High-S signatures (legacy OpenSSL signer era). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [#######-----]  62.0 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 62/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 9] 12cbQLTFMX...eFtpTu3S  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  17.4/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=49.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (1B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 3 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 7.3 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 132 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [#####-------]  45.2 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 45/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! Mined blocks are 7.3 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 10] 15yN7NPEpu...oamiKeGy  <-->  16pLdM4yWF...J8bUapjM
+    Overall Score :  56.7/100   |  Verdict: Weakly / Ambiguously Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=56.7/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 342.9 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 8 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (2524s vs 1750s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 17 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/1 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 11] 15yN7NPEpu...oamiKeGy  <-->  1NWSAnv355...PRKgK4dU
+    Overall Score :  36.1/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=36.1/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 346.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (2524s vs 2203s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 16 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/1 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 12] 15yN7NPEpu...oamiKeGy  <-->  1AiBYt8Xbs...eb2bArMf
+    Overall Score :  34.0/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=34.0/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.70, medium)  Incompatible 2-block extraNonce transition (54 -> 15 over 161702s). [Lerner 2013; BitMEX Research 2018]
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 5 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [####--------]  32.0 (w=0.50, low   )  Co-temporal blocks with notably divergent clock offset (2524s vs 5366s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 15 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 13] 15yN7NPEpu...oamiKeGy  <-->  17XiVVooLc...cxwFS5uh
+    Overall Score :  56.7/100   |  Verdict: Weakly / Ambiguously Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=56.7/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 31.6 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (2524s vs 3116s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 37 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Both mined in the 2009-2010 era, but one exhibits the Patoshi fingerprint while the other does not (Lerner 2013/2019; OrganOfCorti & TechMiX 2014).
+
+  [Pair 14] 15yN7NPEpu...oamiKeGy  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :   0.0/100   |  Verdict: Insufficient / No Link Evidence (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 102 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! No mined blocks on at least one wallet and no direct/1-hop on-chain graph links in the fetched tx window.
+
+  [Pair 15] 15yN7NPEpu...oamiKeGy  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :   0.0/100   |  Verdict: Insufficient / No Link Evidence (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 120 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! No mined blocks on at least one wallet and no direct/1-hop on-chain graph links in the fetched tx window.
+
+  [Pair 16] 15yN7NPEpu...oamiKeGy  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  21.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1503.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 4 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 4.1 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 13 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 17] 15yN7NPEpu...oamiKeGy  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  17.5/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=N/A
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (1B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 3 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 7.3 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 27 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [............]  N/A  (w=0.00, low   )  Skipped: at least one wallet has 0 outgoing ECDSA spend signatures in window.
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Mined blocks are 7.3 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 18] 16pLdM4yWF...J8bUapjM  <-->  1NWSAnv355...PRKgK4dU
+    Overall Score :  82.0/100   |  Verdict: Strongly Linked (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=28.4/100   |  On-Chain Graph=85.3/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=100%/100%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.70, medium)  Incompatible 2-block extraNonce transition (123 -> 754 over 273759s). [Lerner 2013; BitMEX Research 2018]
+      - neighbor_ransac_cloud  [##----------]  14.0 (w=2.00, high  )  Targets sit on separate concurrent RANSAC tracks ([30163, 30827] vs [30170, 30821]). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (1750s vs 2203s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [###---------]  24.0 (w=1.10, medium)  Mismatch on Patoshi >=300s inter-block rule (0% vs 100%). [Lerner 2020 (Timestamps)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 7 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/1 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###########-]  90.0 (w=2.20, high  )  Synchronized awakening within 0 blocks after 17.0+ years dormant. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Blocks above height #20,000 fall outside BitMEX Research (2018) strictest early-2009 core window.
+
+  [Pair 19] 16pLdM4yWF...J8bUapjM  <-->  1AiBYt8Xbs...eb2bArMf
+    Overall Score :  32.9/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=35.1/100   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=100%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 341.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 8 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [####--------]  32.0 (w=0.50, low   )  Co-temporal blocks with notably divergent clock offset (1750s vs 5366s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 6 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 848,204 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Blocks above height #20,000 fall outside BitMEX Research (2018) strictest early-2009 core window.
+
+  [Pair 20] 16pLdM4yWF...J8bUapjM  <-->  17XiVVooLc...cxwFS5uh
+    Overall Score :  49.0/100   |  Verdict: Weakly / Ambiguously Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=51.2/100   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [##########--]  82.0 (w=1.70, medium)  Both targets hit the Patoshi LSB band (100% & 100%; random coincidence p=0.03815). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=100%/100%, P-nibble=100%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 311.3 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 9 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (1750s vs 3116s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [###---------]  24.0 (w=1.10, medium)  Mismatch on Patoshi >=300s inter-block rule (0% vs 100%). [Lerner 2020 (Timestamps)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 28 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 347,813 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Blocks above height #20,000 fall outside BitMEX Research (2018) strictest early-2009 core window.
+
+  [Pair 21] 16pLdM4yWF...J8bUapjM  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=21.9/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 93 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (standard_low_s_non_grinding vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 74,955 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 22] 16pLdM4yWF...J8bUapjM  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=21.9/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 111 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (standard_low_s_non_grinding vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 74,950 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 23] 16pLdM4yWF...J8bUapjM  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1160.2 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 6 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 3.2 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 4 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs legacy_openssl_high_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 24] 16pLdM4yWF...J8bUapjM  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  18.4/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (1B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 5 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 6.3 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 18 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Mined blocks are 6.3 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 25] 1NWSAnv355...PRKgK4dU  <-->  1AiBYt8Xbs...eb2bArMf
+    Overall Score :  41.7/100   |  Verdict: Unlikely Linked (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=43.9/100   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 1) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=100%/0%, P-nibble=0%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 344.2 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [####--------]  32.0 (w=0.50, low   )  Co-temporal blocks with notably divergent clock offset (2203s vs 5366s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 5 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 848,204 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Blocks above height #20,000 fall outside BitMEX Research (2018) strictest early-2009 core window.
+
+  [Pair 26] 1NWSAnv355...PRKgK4dU  <-->  17XiVVooLc...cxwFS5uh
+    Overall Score :  39.7/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=41.9/100   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=100%/100%, P-nibble=0%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 314.4 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 8 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [######------]  54.0 (w=0.20, low   )  Co-temporal small-sample offset (2203s vs 3116s) within normal Poisson block-spacing variance. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#########---]  74.0 (w=1.10, medium)  Both satisfy Patoshi >=300s inter-block floor (100% & 100%) with 0 cross-wallet timestamp inversions. [Lerner 2020 (Timestamps)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 27 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses; no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 347,813 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Blocks above height #20,000 fall outside BitMEX Research (2018) strictest early-2009 core window.
+
+  [Pair 27] 1NWSAnv355...PRKgK4dU  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=21.9/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 92 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (standard_low_s_non_grinding vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 74,955 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 28] 1NWSAnv355...PRKgK4dU  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=21.9/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 110 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (standard_low_s_non_grinding vs modern_low_r_grinder). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 74,950 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 29] 1NWSAnv355...PRKgK4dU  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=0%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (uniform_or_small_sample vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1157.0 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 5 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 3.2 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 3 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs legacy_openssl_high_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 30] 1NWSAnv355...PRKgK4dU  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  18.4/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=0%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (uniform_or_small_sample vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (2B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 4 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 6.3 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 17 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 1/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (standard_low_s_non_grinding vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Mined blocks are 6.3 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 31] 1AiBYt8Xbs...eb2bArMf  <-->  17XiVVooLc...cxwFS5uh
+    Overall Score :  32.9/100   |  Verdict: Unlikely Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=35.1/100   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [##----------]  14.0 (w=1.70, medium)  Early-block nonce mismatch: one matches Patoshi LSB band (100%) while the other does not (0%). [Lerner 2013; OrganOfCorti & TechMiX 2014; Lerner 2019]
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 1 blocks): Z-zero=0%/100%, P-nibble=0%/100%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Small block sample (<4 blocks); hardware byte-order classification requires >=4 blocks per wallet. [2010 GPU Pioneers]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 29.7 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 7 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [#######-----]  56.0 (w=0.35, low   )  Both use matching legacy block version (['0x1']).
+      - coinbase_structure     [########----]  64.0 (w=0.75, medium)  Matching untagged coinbase tx version/sequence and push-token layout.
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pk']).
+      - clock_skew_and_era     [####--------]  32.0 (w=0.50, low   )  Co-temporal blocks with notably divergent clock offset (5366s vs 3116s). [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [#######-----]  62.0 (w=0.50, low   )  Similar block fullness & empty-block rate (0.0% vs 0.0%).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 26 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Skipped: 2-hop peel-chain/sweep tracing not enabled (run with --trace-hops 2 / --deep) or no eligible Hop-1 outputs.
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs small_sample_low_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 500,391 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+
+  [Pair 32] 1AiBYt8Xbs...eb2bArMf  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :  35.3/100   |  Verdict: Unlikely Linked (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 91 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs modern_low_r_grinder; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 773,249 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 33] 1AiBYt8Xbs...eb2bArMf  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  35.3/100   |  Verdict: Unlikely Linked (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 109 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs modern_low_r_grinder; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 773,254 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 34] 1AiBYt8Xbs...eb2bArMf  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  21.5/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=53.3/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=0%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (uniform_or_small_sample vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1501.1 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 4 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 4.1 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 2 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs legacy_openssl_high_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [######------]  51.8 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 52/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 35] 1AiBYt8Xbs...eb2bArMf  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  19.0/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=59.8/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=0%/0%, P-nibble=0%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (uniform_or_small_sample vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (1B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 3 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 7.3 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 16 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [#######-----]  61.9 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 62/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! Mined blocks are 7.3 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 36] 17XiVVooLc...cxwFS5uh  <-->  12tLs9c9Rs...TSmxj2me
+    Overall Score :  35.3/100   |  Verdict: Unlikely Linked (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 113 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs modern_low_r_grinder; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 272,858 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 37] 17XiVVooLc...cxwFS5uh  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  35.3/100   |  Verdict: Unlikely Linked (Confidence: LOW)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=35.3/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 131 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs modern_low_r_grinder; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###---------]  25.0 (w=0.70, low   )  Woke 272,863 blocks (>1 year) apart. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+
+  [Pair 38] 17XiVVooLc...cxwFS5uh  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  21.9/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=21.0/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [##----------]  18.0 (w=1.30, medium)  Pre-BIP34 blocks separated by 1471.4 days; cannot verify continuous extraNonce counter.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 5 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 4.0 years with no temporal overlap.
+      - block_time_differences [#######-----]  55.0 (w=0.20, low   )  0 cross-wallet timestamp inversions observed across small co-temporal sample. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 24 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs legacy_openssl_high_s; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 39] 17XiVVooLc...cxwFS5uh  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  18.4/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=17.5/100   |  On-Chain Graph=56.0/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (1 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.15, low   )  Small sample (1 vs 4 blocks): Z-zero=100%/0%, P-nibble=100%/0%. [Lerner 2013; Oskarsdottir & Mallett 2021]
+      - hardware_generation    [##----------]  16.0 (w=1.00, medium)  Incompatible mining hardware eras (patoshi_custom_cpu vs modern_asic_or_pool). [2010 GPU Pioneers; Lerner 2020 (Machine)]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (2B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 4 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [##----------]  14.0 (w=1.70, high  )  One wallet mines through a tagged public pool while the other does not.
+      - coinbase_outputs       [##----------]  20.0 (w=1.00, medium)  Distinct coinbase payout script types (['p2pk'] vs ['p2pkh']).
+      - clock_skew_and_era     [#-----------]   8.0 (w=1.70, high  )  Blocks mined 7.2 years apart (implausible for one physical device).
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: >5 year gap between mined blocks (scored by era check).
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 38 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 1 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (small_sample_low_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Mined blocks are 7.2 years apart — same physical mining device is implausible.
+      ! At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 40] 12tLs9c9Rs...TSmxj2me  <-->  1KbrSKrT3G...KbrAWJYm
+    Overall Score :  85.0/100   |  Verdict: Strongly Linked (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=78.8/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [########----]  65.0 (w=1.20, low   )  Both wallets received funds from 2 shared source address(es) (could be same pool/exchange payout wallet). [Meiklejohn et al. 2013; Romiti et al. 2019]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/0 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (modern_low_r_grinder vs modern_low_r_grinder; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [###########-]  90.0 (w=2.20, high  )  Synchronized awakening within 5 blocks after 14.3+ years dormant. [Le Calvez / Coin Metrics 2020; Whale Alert 2020]
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=1/0, B=1/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+
+  [Pair 41] 12tLs9c9Rs...TSmxj2me  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 89 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (modern_low_r_grinder vs legacy_openssl_high_s). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=1/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 42] 12tLs9c9Rs...TSmxj2me  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 105 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (modern_low_r_grinder vs standard_low_s_non_grinding). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=1/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 43] 1KbrSKrT3G...KbrAWJYm  <-->  1NEU779yvL...TdWCbzqL
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 107 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/2 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (modern_low_r_grinder vs legacy_openssl_high_s). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=1/0, B=0/0); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 44] 1KbrSKrT3G...KbrAWJYm  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  20.0/100   |  Verdict: Independent / Unrelated (Confidence: MEDIUM)
+    Sub-Scores    : Miner Fingerprint=N/A   |  On-Chain Graph=20.0/100
+    Signals:
+      - nonce_patterns         [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - nonce_nibbles          [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - hardware_generation    [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - extranonce_continuity  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - version_rolling        [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_structure     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - coinbase_outputs       [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - clock_skew_and_era     [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_time_differences [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - block_policy           [............]  N/A  (w=0.00, low   )  Skipped: at least one target has 0 mined blocks.
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 123 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 0/4 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [##----------]  20.0 (w=1.15, medium)  Incompatible ECDSA signer profiles (modern_low_r_grinder vs standard_low_s_non_grinding). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=1/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [............]  N/A  (w=0.00, low   )  Skipped: requires >=6 outgoing spends or >=8 mined blocks per target for circular circadian tests. [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Karaivanov 2020]
+      - tx_behavior            [............]  N/A  (w=0.00, low   )  Insufficient outgoing txs (need >= 2 each) for wallet spending fingerprint.
+    Caveats:
+      ! Neither wallet shows shared mined blocks or direct on-chain graph links; score reflects weak spending/signing habits only.
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+  [Pair 45] 1NEU779yvL...TdWCbzqL  <-->  19PkHafEN1...CdPP5vYB
+    Overall Score :  23.8/100   |  Verdict: Independent / Unrelated (Confidence: HIGH)
+    Sub-Scores    : Miner Fingerprint=24.4/100   |  On-Chain Graph=46.5/100
+    Signals:
+      - nonce_patterns         [######------]  50.0 (w=0.15, low   )  Small block sample (4 vs 4) with no distinctive nonce bias.
+      - nonce_nibbles          [######------]  50.0 (w=0.20, low   )  No abnormal Z/P nibble concentration detected (Z=0%/0%). [Oskarsdottir & Mallett 2021]
+      - hardware_generation    [######------]  52.0 (w=0.25, low   )  Compatible uniform/generic hardware scan tiers (modern_asic_or_pool vs modern_asic_or_pool). [2010 GPU Pioneers]
+      - extranonce_continuity  [###---------]  22.0 (w=1.10, medium)  Different Stratum extraNonce slot lengths (6B vs 9B).
+      - neighbor_ransac_cloud  [............]  N/A  (w=0.00, low   )  Insufficient RANSAC track overlap across 1 recovered neighbor slope(s). [Lerner 2013; BitMEX Research 2018]
+      - version_rolling        [##----------]  20.0 (w=1.20, medium)  Different legacy block version numbers.
+      - coinbase_structure     [#-----------]   8.0 (w=2.10, high  )  Different mining pools identified (Braiins Pool vs BitMinter). [Romiti et al. 2019]
+      - coinbase_outputs       [#######-----]  60.0 (w=0.45, low   )  Compatible coinbase output structure (['p2pkh']).
+      - clock_skew_and_era     [###---------]  25.0 (w=1.10, medium)  Blocks separated by 3.2 years with no temporal overlap.
+      - block_time_differences [#####-------]  39.2 (w=0.50, low   )  0 cross-wallet inversions; mined-block UTC hour schedule cosine=0.20. [Lerner 2020 (Timestamps); arXiv:2501.11091 (2025)]
+      - block_policy           [####--------]  35.0 (w=0.20, low   )  Block fullness differs across separate network eras (low weight).
+      - onchain_graph          [............]  N/A  (w=0.00, low   )  No direct or 1-hop on-chain transaction links found in fetched tx window (filtered 14 unsolicited dust tx(s)). [Meiklejohn et al. 2013]
+      - peel_chain_2hop        [............]  N/A  (w=0.00, low   )  Traced 2/4 non-hub Hop-1 addresses (blocked 2 Hop-1 hub(s), 0 Hop-2 hub sink(s)); no 2-hop convergence. [Meiklejohn et al. 2013; Kappos et al. 2022; Moser & Narayanan 2022]
+      - ecdsa_signatures       [#######-----]  56.0 (w=0.35, low   )  Compatible ECDSA signer traits (legacy_openssl_high_s vs standard_low_s_non_grinding; non-unique). [Breitner & Heninger 2019; Kalodner et al. 2020 (BlockSci)]
+      - dormant_awakening      [............]  N/A  (w=0.00, low   )  Skipped: requires both wallets to exhibit >=1 year dormancy prior to first spend.
+      - crosschain_fork_reuse  [............]  N/A  (w=0.00, low   )  Checked BCH/BSV post-fork activity (spends A=0/0, B=6/1); no shared fork consolidation found. [Kalodner et al. 2020 (BlockSci); Cross-Chain Fork Reuse Studies]
+      - circadian_sleep        [#####-------]  45.0 (w=0.30, low   )  Ambiguous circular circadian alignment on outgoing_spends (MWW p=0.095, delta=8.1h). [Mardia & Batschelet 1972; Berens 2009 / Zar 1999; Androulaki et al. 2013; Monaco 2015; Karaivanov 2020]
+      - tx_behavior            [#####-------]  42.1 (w=0.65, low   )  Outgoing tx construction & pubkey-era similarity 42/100 (supporting indicator; excludes circular time handled by circadian_sleep). [Kalodner et al. 2020 (BlockSci); Kappos et al. 2022; Moser & Narayanan 2022]
+    Caveats:
+      ! Partial transaction history window analyzed; deeper un-fetched txs could exist.
+
+4. DETECTED CLUSTERS (Threshold >= 65.0)
+----------------------------------------------------------------------------------------------
+  [CLUSTER 1] (2 target(s)): 12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S, 15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy
+  [CLUSTER 2] (2 target(s)): 12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me, 1KbrSKrT3GeEruTuuYYUSQ35JwKbrAWJYm
+  [CLUSTER 3] (2 target(s)): 16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM, 1NWSAnv355LZG9rv15eVezs8EPRKgK4dU
+  [SINGLETON 4] (1 target(s)): 17XiVVooLcdCUCMf9s4t4jTExacxwFS5uh
+  [SINGLETON 5] (1 target(s)): 19PkHafEN18mquJ9ChwZt5YEFoCdPP5vYB
+  [SINGLETON 6] (1 target(s)): 1AiBYt8XbsdyPAELFpcSwRpu45eb2bArMf
+  [SINGLETON 7] (1 target(s)): 1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL
+
+5. RESEARCH REFERENCES
+----------------------------------------------------------------------------------------------
+  [1] Kanti V. Mardia, Edward Batschelet (1972). "Statistics of Directional Data (Mardia-Watson-Wheeler Uniform Scores Test)". Academic Press. (https://www.sciencedirect.com/)
+      -> Formalized the non-parametric uniform scores test (W ~ chi-squared) for comparing two independent circular phase distributions such as 24-hour clock activity.
+  [2] Philipp Berens (implementing Greenwood & Durand 1955 and Jerrold H. Zar 1999 Eq. 27.4) (2009). "CircStat: A MATLAB Toolbox for Circular Statistics". Journal of Statistical Software 31(10), 1-21. (https://www.jstatsoft.org/article/view/v031i10)
+      -> Standardized the finite-sample Rayleigh p-value approximation for circular uniformity testing on 24-hour temporal data down to small event counts.
+  [3] Laszlo Hanyecz, ArtForz, puddinpop, m0mchil, tcatm, Jeff Garzik, Marek Palatinus (Slush) (2010). "Early Bitcoin 2010 OpenCL/CUDA GPU Mining, ByteReverse/SSE2 & getwork Protocol Transitions". Bitcoin Historical Source Archives & Bitcointalk. (https://en.bitcoin.it/wiki/)
+      -> Marked the 2010 hardware transition from host little-endian stock CPUs (MSB < 16) to ByteReverse/getwork GPU kernels (LSB < 16) and high-turnover multi-GPU farms.
+  [4] Elli Androulaki, Ghassan O. Karame, Marc Roeschlin, Tobias Scherer, Srdjan Capkun (2013). "Evaluating User Privacy in Bitcoin". Financial Cryptography and Data Security (FC 2013). (https://eprint.iacr.org/2012/596)
+      -> Demonstrated behavioral clustering using time-of-day patterns, transaction values, and I/O structures even when users avoid overt address reuse.
+  [5] Sergio Demian Lerner (2013). "The Well Deserved Fortune of Satoshi Nakamoto, Bitcoin creator, Visionary and Genius". Bitslog. (https://bitslog.com/)
+      -> First identified the Patoshi extraNonce linear slopes and restricted nonce LSB signature across early blocks (0..36,288), attributing ~1M BTC to a single miner.
+  [6] Sarah Meiklejohn, Marjori Pomarole, Grant Jordan, Kirill Levchenko, Damon McCoy, Geoffrey M. Voelker, Stefan Savage (2013). "A Fistful of Bitcoins: Characterizing Payments Among Men with No Names". ACM Internet Measurement Conference (IMC 2013). (https://cseweb.ucsd.edu/~smeiklejohn/files/imc13.pdf)
+      -> Formalized Common-Input-Ownership (CIOH) co-spending and change-address heuristics for clustering Bitcoin wallets controlled by the same entity.
+  [7] OrganOfCorti & TechMiX (2014). "Satoshi's Hashrate / Neighborhood Pool Watch (Patoshi Nonce Subrange Analyses)". Neighborhood Pool Watch. (https://organofcorti.blogspot.com/)
+      -> Mapped Patoshi nonce LSB subranges ([0..9], [19..28], [29..38], [39..48], [49..58] with the 10..18 gap) and documented Satoshi's staged hashrate step-downs in 2009-2010.
+  [8] John Vinnie Monaco (2015). "Identifying Bitcoin Users by Transaction Behavior". SPIE Defense + Security (Proc. SPIE 9497). (https://vmonaco.com/)
+      -> Treated Bitcoin transaction timestamps, circadian activity windows, and I/O value flows as behavioral biometrics capable of linking pseudonymous wallet activity.
+  [9] BitMEX Research (2018). "Satoshi's 1 Million Bitcoin". BitMEX Research Blog. (https://blog.bitmex.com/satoshis-1-million-bitcoin/)
+      -> Critically re-evaluated Patoshi extraNonce slopes and noise in late 2009-2010, revising the conservative high-confidence Satoshi tally to ~600k-700k BTC.
+  [10] Joachim Breitner, Nadia Heninger (2019). "Biased Nonce Sense: Lattice Attacks against Weak ECDSA Signatures in Cryptocurrencies". Financial Cryptography and Data Security (FC 2019). (https://eprint.iacr.org/2019/023)
+      -> Demonstrated that custom ECDSA nonce generators leak structural biases and shared implementation bugs across separate public keys and transactions.
+  [11] Sergio Demian Lerner (2019). "The Return of the Deniers and the Revenge of Patoshi". Bitslog. (https://bitslog.com/2019/04/16/the-return-of-the-deniers-and-the-revenge-of-patoshi/)
+      -> Strengthened Patoshi attribution up to block 54,316 using statistical nonce-band clustering and extraNonce trajectory continuity against skeptic critiques.
+  [12] Matteo Romiti, Aljosha Judmayer, Alexei Zamyatin, Bernhard Haslhofer (2019). "A Deep Dive into Bitcoin Mining Pools: An Empirical Analysis of Mining Shares". Workshop on the Economics of Information Security (WEIS 2019). (https://arxiv.org/abs/1905.05999)
+      -> Combined coinbase scriptSig pool markers with payout output clustering to map miners across pools and quantify multi-address pool reward concentration.
+  [13] Harry Kalodner, Malte Moser, Kevin Lee, Steven Goldfeder, Martin Plattner, Alishah Chator, Arvind Narayanan (2020). "BlockSci: Design and applications of a blockchain analysis platform". USENIX Security Symposium 2020. (https://arxiv.org/abs/1709.02489)
+      -> Introduced composable change-output heuristics, script-type matching, locktime fingerprinting, and multi-chain clustering across UTXO ledgers.
+  [14] Doncho Karaivanov (building on Stefan Thomas) (2020). "Where Was Satoshi Nakamoto?". The Chain Bulletin. (https://chainbulletin.com/)
+      -> Analyzed circadian sleep gaps (05:00-11:00 UTC) across 742 Satoshi timestamps (2008-2010), building on Stefan Thomas's early timeline visualizations.
+  [15] Antoine Le Calvez (Coin Metrics) (2020). "Block 3,654 / February 2009 50 BTC Coinbase Movement Analysis". Coin Metrics. (https://coinmetrics.io/)
+      -> Demonstrated how Patoshi non-membership distinguishes an independent February 2009 miner moving dormant 50 BTC rewards from Satoshi Nakamoto's reserve.
+  [16] Sergio Demian Lerner (2020). "The Patoshi Mining Machine". Bitslog. (https://bitslog.com/)
+      -> Modeled Patoshi's multi-threaded CPU nonce partitioning and implied hash rate (~5-10 MH/s class) relative to standard Bitcoin v0.1.x miners.
+  [17] Sergio Demian Lerner (2020). "A New Mystery in Patoshi Timestamps". Bitslog. (https://bitslog.com/2020/06/22/a-new-mystery-in-patoshi-timestamps/)
+      -> Documented zero timestamp inversions across Patoshi blocks (single PC clock) and the >=300-second minimum inter-block timestamp delta observed after bootstrap blocks.
+  [18] Whale Alert (2020). "The Satoshi Fortune". Whale Alert Research. (https://whale-alert.io/)
+      -> Audited 22,503 Patoshi blocks (0..54,316, ~1,125,150 BTC), establishing that nearly all core Patoshi coinbases remain unspent aside from documented early 2009 test sends.
+  [19] Martin Harrigan et al. / TU Wien Cross-Chain Research (2021). "Reuse of Public Keys and Hard-Fork Clustering Across UTXO Cryptocurrencies". arXiv / Blockchain Security Literature. (https://arxiv.org/)
+      -> Showed that claiming or consolidating pre-2017 UTXOs on Bitcoin Cash (BCH) or BSV exposes shared private-key control linking otherwise separate BTC addresses.
+  [20] Maria Oskarsdottir, Jacky Mallett (2021). "Strangely mined bitcoins: Empirical analysis of anomalies in the bitcoin blockchain transaction network". PLOS ONE (16(9): e0258001). (https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0258001)
+      -> Identified nonce nibble anomalies in early Bitcoin blocks: the Penultimate Zero (Z-Anomaly) and Extended Patoshi first-nibble distribution (P-Anomaly).
+  [21] George Kappos, Haaroon Yousaf, Rainer Stutz, Sofia Rollet, Bernhard Haslhofer, Sarah Meiklejohn (2022). "How to Peel a Million: Validating and Expanding Bitcoin Clusters". 31st USENIX Security Symposium (USENIX Security 2022). (https://www.usenix.org/conference/usenixsecurity22/presentation/kappos)
+      -> Formalized findNext2 peel-chain clustering with strict input-cluster purity (FDR=0.02%) and positional/template heuristics (version, RBF, locktime, script consistency).
+  [22] Malte Moser, Arvind Narayanan (2022). "Resurrecting Address Clustering in Bitcoin". Financial Cryptography and Data Security (FC 2022). (https://arxiv.org/abs/2107.05749)
+      -> Evaluated universal and wallet-fingerprint change heuristics against ground truth, preventing cluster collapse caused by false-positive heuristics.
+  [23] arXiv:2501.11091 Authors (2025). "Bitcoin: A Non-Continuous Time System". arXiv preprint. (https://arxiv.org/abs/2501.11091)
+      -> Analyzed discrepancies between miner-declared block-header timestamps, Median Time Past, clock drift, and negative inter-block time intervals across the blockchain.
+==============================================================================================
+Disclaimer: Block-header & coinbase fingerprints are probabilistic behavioral cues (hardware class / firmware / pool template / extraNonce counters), not cryptographic proof.
+
+==============================================================================================
+GROUND-TRUTH ENTITY BENCHMARK SCORECARD (Threshold >= 65.0)
+==============================================================================================
+[PASS] Satoshi Nakamoto Block 9 vs Block 10                       exp=True  score= 78.9 (miner=78.9, onchain=N/A) | Probably Linked
+[PASS] Arkham Dec 2009 Awakening Block 30,178 vs Sibling moved in Block #978,871 exp=True  score= 82.0 (miner=28.4, onchain=85.3) | Strongly Linked
+[PASS] Arkham 2011 80,000 BTC Whale Pair (Owen Gunden #1 vs #2)   exp=True  score= 85.0 (miner=N/A, onchain=78.8) | Strongly Linked
+[PASS] Satoshi Block 9 vs Hal Finney Block 78                     exp=False score= 35.3 (miner=34.0, onchain=58.1) | Unlikely Linked
+[PASS] Satoshi Block 9 vs Arkham Dec 2009 Block 30,178            exp=False score= 57.9 (miner=57.0, onchain=56.0) | Weakly / Ambiguously Linked
+[PASS] Satoshi Block 9 vs Feb 2009 Block 3,654                    exp=False score= 57.6 (miner=56.7, onchain=56.0) | Weakly / Ambiguously Linked
+[PASS] Arkham Dec 2009 Block 30,178 vs Feb 2009 Block 3,654       exp=False score= 49.0 (miner=51.2, onchain=35.3) | Weakly / Ambiguously Linked
+[PASS] Slush Pool 2012 vs BitMinter 2012                          exp=False score= 23.8 (miner=24.4, onchain=46.5) | Independent / Unrelated
+[PASS] Satoshi Block 9 vs Slush Pool 2012                         exp=False score= 23.6 (miner=21.0, onchain=67.8) | Independent / Unrelated
+[PASS] Arkham 2011 Whale #1 vs Satoshi Block 9                    exp=False score= 20.0 (miner=N/A, onchain=20.0) | Independent / Unrelated
+
+Confusion Matrix: TP=3, FP=0, TN=7, FN=0 | Accuracy=10/10
