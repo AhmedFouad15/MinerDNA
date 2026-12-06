@@ -137,7 +137,10 @@
               Enter a wallet address and click <strong>Add More</strong> to lock it in and open the next row, or import Excel / JSON.
             </p>
           </div>
-          <span id="wallet-count-badge" class="pill pill-outline">0 wallets</span>
+          <div class="wallet-head-meta">
+            <span id="wallet-count-badge" class="pill pill-outline">0 wallets</span>
+            <button type="button" id="wallet-clear-all" class="btn-tiny" style="margin-left:0;">Clear</button>
+          </div>
         </div>
 
         <div id="wallet-stack" class="wallet-stack"></div>
@@ -153,8 +156,6 @@
             <a href="/api/sample-import?format=xlsx" class="template-link" download>Sample Excel (.xlsx)</a>
             <span class="sep">&middot;</span>
             <a href="/api/sample-import?format=json" class="template-link" download>Sample JSON (.json)</a>
-            <span class="sep">&middot;</span>
-            <button type="button" id="wallet-clear-all" class="btn-tiny" style="margin-left:0;">Clear</button>
           </div>
         </div>
         <div id="import-notice" class="import-notice hidden"></div>
