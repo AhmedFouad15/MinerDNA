@@ -80,6 +80,52 @@
     return base + " (fetched from " + src + " \u2014 wallet: " + w + ")";
   }
 
+  function buildArkhamEntityUrl(attr) {
+    if (!attr) return null;
+    if (attr.entity_id && String(attr.entity_id).trim()) {
+      return "https://intel.arkm.com/explorer/entity/" + encodeURIComponent(String(attr.entity_id).trim());
+    }
+    const rawName = String(attr.entity_name || "").trim();
+    if (rawName) {
+      const slug = rawName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (slug) {
+        return "https://intel.arkm.com/explorer/entity/" + encodeURIComponent(slug);
+      }
+    }
+    const sw = String(attr.source_wallet || "").trim();
+    if (sw && !sw.startsWith("block:")) {
+      return "https://intel.arkm.com/explorer/address/" + encodeURIComponent(sw);
+    }
+    return null;
+  }
+
+  function buildArkhamAddressUrl(targetId, wallet) {
+    const tid = String(targetId || "").trim();
+    if (tid && !tid.startsWith("block:")) {
+      return "https://intel.arkm.com/explorer/address/" + encodeURIComponent(tid);
+    }
+    const blocks = wallet && wallet.mined_blocks ? wallet.mined_blocks : [];
+    if (blocks.length && blocks[0].payout_addresses && blocks[0].payout_addresses.length) {
+      return "https://intel.arkm.com/explorer/address/" + encodeURIComponent(String(blocks[0].payout_addresses[0]).trim());
+    }
+    return null;
+  }
+
+  function dedupEntityAttributions(list) {
+    const seen = new Map();
+    (list || []).forEach(function (attr) {
+      if (!attr || !attr.entity_name) return;
+      const key = String(attr.entity_id || attr.entity_name).trim().toLowerCase();
+      if (!seen.has(key)) {
+        seen.set(key, attr);
+      }
+    });
+    return Array.from(seen.values());
+  }
+
   function formatClusterAttribution(ca) {
     if (!ca || !ca.attributions || !ca.attributions.length) return null;
     const grouped = new Map();
@@ -166,10 +212,14 @@
     try {
       data = text ? JSON.parse(text) : {};
     } catch (_e) {
-      throw new Error("Invalid server response (" + resp.status + ")");
+      const parseErr = new Error("Invalid server response (" + resp.status + ")");
+      parseErr.status = resp.status;
+      throw parseErr;
     }
     if (!resp.ok) {
-      throw new Error(data.error || "Request failed with HTTP " + resp.status);
+      const httpErr = new Error(data.error || "Request failed with HTTP " + resp.status);
+      httpErr.status = resp.status;
+      throw httpErr;
     }
     return data;
   }
@@ -801,7 +851,7 @@
     return nodes;
   }
 
-  function renderBubbleGraph(parentContainer, rep, labelMap, saByTarget, threshold) {
+  function renderBubbleGraph(parentContainer, rep, labelMap, saByTarget, caByIndex, threshold, onOpenPairEvidence) {
     const wallets = rep.wallets || [];
     const pairs = rep.pairs || [];
     const clusters = rep.clusters || [];
@@ -844,7 +894,7 @@
     const clusterMap = new Map();
     clusters.forEach(function (cl, idx) {
       cl.forEach(function (addr) {
-        clusterMap.set(addr, { index: idx + 1, size: cl.length });
+        clusterMap.set(addr, { index: idx + 1, size: cl.length, members: cl });
       });
     });
 
@@ -898,7 +948,13 @@
 
     let nodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
     const nodeById = new Map();
-    nodes.forEach(function (nd) { nodeById.set(nd.id, nd); });
+    nodes.forEach(function (nd) {
+      nd.vx = 0;
+      nd.vy = 0;
+      nd.renderX = nd.x;
+      nd.renderY = nd.y;
+      nodeById.set(nd.id, nd);
+    });
 
     const walletById = new Map();
     wallets.forEach(function (w) { walletById.set(w.target_id, w); });
@@ -909,6 +965,36 @@
     const edgeVisuals = [];
     const nodeVisuals = new Map();
 
+    function computeClusterStats(members) {
+      const mSet = new Set(members || []);
+      let pairCount = 0;
+      let scoreSum = 0;
+      let maxScore = 0;
+      pairs.forEach(function (p) {
+        if (mSet.has(p.wallet_a) && mSet.has(p.wallet_b)) {
+          const sc = Number(p.overall_score || 0);
+          pairCount += 1;
+          scoreSum += sc;
+          if (sc > maxScore) maxScore = sc;
+        }
+      });
+      let totalBlocks = 0;
+      let totalTxs = 0;
+      (members || []).forEach(function (mAddr) {
+        const mw = walletById.get(mAddr);
+        if (!mw) return;
+        totalBlocks += (mw.mined_blocks || []).length;
+        totalTxs += Number(mw.total_tx_count || (mw.txs || []).length || 0);
+      });
+      return {
+        pairCount: pairCount,
+        avgScore: pairCount ? scoreSum / pairCount : null,
+        maxScore: pairCount ? maxScore : null,
+        totalBlocks: totalBlocks,
+        totalTxs: totalTxs,
+      };
+    }
+
     function renderInspectorDefault() {
       clearNode(inspector);
       inspector.appendChild(el("h3", "section-title", "Graph Inspector"));
@@ -916,7 +1002,7 @@
         el(
           "p",
           "section-desc",
-          "Drag any wallet bubble to arrange the map. Click a bubble or scored edge to inspect Patoshi checks, Arkham naming, and evidence."
+          "Drag any wallet bubble smoothly to arrange the map. Click a bubble or scored edge to inspect cluster members, Patoshi checks, and Arkham profile links."
         )
       );
     }
@@ -929,14 +1015,19 @@
       const w = walletById.get(addr);
       if (!w) return;
       const sa = saByTarget.get(addr) || {};
-      const clInfo = clusterMap.get(addr) || { index: 1, size: 1 };
+      const clInfo = clusterMap.get(addr) || { index: 1, size: 1, members: [addr] };
+      const clusterMembers = clInfo.members && clInfo.members.length ? clInfo.members : [addr];
       const customLbl = labelMap[addr] || "";
 
       clearNode(inspector);
       const headRow = el("div", "cluster-head");
-      headRow.appendChild(el("strong", "", customLbl || "Wallet Details"));
+      headRow.appendChild(el("strong", "", customLbl || shortAddr(addr, 18)));
       headRow.appendChild(
-        el("span", clInfo.size > 1 ? "pill pill-solid" : "pill pill-muted", clInfo.size > 1 ? "Cluster " + clInfo.index : "Singleton")
+        el(
+          "span",
+          clInfo.size > 1 ? "pill pill-solid" : "pill pill-muted",
+          clInfo.size > 1 ? "Cluster " + clInfo.index + " \u00b7 " + clInfo.size + " wallets" : "Singleton"
+        )
       );
       inspector.appendChild(headRow);
 
@@ -944,32 +1035,131 @@
       chip.appendChild(makeCopyBtn(addr));
       inspector.appendChild(chip);
 
+      /* Cluster Details & Sibling Switcher */
+      const clStats = computeClusterStats(clusterMembers);
+      const clBox = el("div", "inspector-section-box");
+      const clHead = el("div", "cluster-head");
+      clHead.style.marginBottom = "2px";
+      clHead.appendChild(el("strong", "", clInfo.size > 1 ? "Cluster " + clInfo.index + " Details" : "Singleton Cluster"));
+      clHead.appendChild(el("span", "status-note", clStats.totalBlocks + " blk(s) \u00b7 " + clStats.totalTxs + " txs"));
+      clBox.appendChild(clHead);
+
+      if (clStats.pairCount > 0 && clStats.avgScore !== null) {
+        const coh = el("div", "status-note");
+        coh.textContent =
+          "Intra-cluster linkage (" + clStats.pairCount + " pair" + (clStats.pairCount > 1 ? "s" : "") + "): Avg " +
+          clStats.avgScore.toFixed(1) + " \u00b7 Max " + clStats.maxScore.toFixed(1) + "/100";
+        clBox.appendChild(coh);
+      }
+
+      const memWrap = el("div", "inspector-cluster-members");
+      clusterMembers.forEach(function (mAddr) {
+        const mLbl = labelMap[mAddr] || shortAddr(mAddr, 13);
+        const mBtn = el(
+          "button",
+          "inspector-member-btn" + (mAddr === addr ? " is-current" : ""),
+          mLbl
+        );
+        mBtn.type = "button";
+        mBtn.title = mAddr;
+        mBtn.addEventListener("click", function () {
+          showBubbleInspector(mAddr);
+        });
+        memWrap.appendChild(mBtn);
+      });
+      clBox.appendChild(memWrap);
+      inspector.appendChild(clBox);
+
+      /* Arkham Entity Intelligence Profile & Hyperlink */
+      const ca = caByIndex ? caByIndex.get(clInfo.index) : null;
+      const directAttr = w.entity_attribution ? [w.entity_attribution] : [];
+      const clusterAttrs = ca && ca.attributions ? ca.attributions : [];
+      const combinedAttrs = dedupEntityAttributions(directAttr.concat(clusterAttrs));
+      const directKey = w.entity_attribution
+        ? String(w.entity_attribution.entity_id || w.entity_attribution.entity_name || "").trim().toLowerCase()
+        : null;
+
+      const arkCard = el("div", "arkham-entity-card");
+      const arkHead = el("div", "cluster-head");
+      arkHead.style.marginBottom = "0";
+      arkHead.appendChild(el("strong", "", "Arkham Entity Profile"));
+      arkHead.appendChild(
+        el("span", combinedAttrs.length ? "pill pill-solid" : "pill pill-muted", combinedAttrs.length ? "Linked" : "Unlabeled")
+      );
+      arkCard.appendChild(arkHead);
+
+      if (combinedAttrs.length) {
+        combinedAttrs.forEach(function (attr) {
+          const aKey = String(attr.entity_id || attr.entity_name || "").trim().toLowerCase();
+          const isDirect = Boolean(directKey && aKey === directKey);
+          const nameLine = el("div");
+          nameLine.style.fontSize = "0.86rem";
+          nameLine.style.fontWeight = "600";
+          const labelPart = attr.address_label ? " \u2014 " + attr.address_label : "";
+          const typePart = attr.entity_type ? " (" + attr.entity_type + ")" : "";
+          nameLine.textContent = attr.entity_name + labelPart + typePart;
+          arkCard.appendChild(nameLine);
+
+          const srcNote = el("div", "status-note");
+          srcNote.textContent = isDirect
+            ? "Direct match on wallet " + shortAddr(attr.source_wallet || addr, 16)
+            : "Linked via Cluster " + clInfo.index + " (source: " + shortAddr(attr.source_wallet || "", 16) + ")";
+          arkCard.appendChild(srcNote);
+
+          const entUrl = buildArkhamEntityUrl(attr);
+          if (entUrl) {
+            const link = el("a", "arkham-profile-link", "Open " + attr.entity_name + " on Arkham \u2197");
+            link.href = entUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            arkCard.appendChild(link);
+          }
+        });
+        if (ca && ca.conflict) {
+          arkCard.appendChild(el("div", "status-note", "Note: Multiple distinct entity names appear in this cluster."));
+        }
+      } else {
+        arkCard.appendChild(el("div", "status-note", "No Arkham entity linked to this wallet or cluster."));
+      }
+
+      const addrUrl = buildArkhamAddressUrl(addr, w);
+      if (addrUrl) {
+        const addrLink = el("a", "arkham-secondary-link", "View address on Arkham Explorer \u2197");
+        addrLink.href = addrUrl;
+        addrLink.target = "_blank";
+        addrLink.rel = "noopener noreferrer";
+        arkCard.appendChild(addrLink);
+      }
+      inspector.appendChild(arkCard);
+
       const heights = (w.mined_blocks || []).map(function (b) { return b.height; });
       const blkStr = heights.length
         ? heights.length + " (#" + Math.min.apply(null, heights) + (heights.length > 1 ? "..#" + Math.max.apply(null, heights) : "") + ")"
         : "0 mined";
+      const pools = Array.from(
+        new Set(
+          (w.mined_blocks || [])
+            .map(function (b) { return b.coinbase && b.coinbase.detected_pool ? b.coinbase.detected_pool : null; })
+            .filter(Boolean)
+        )
+      );
 
-      [
+      const kvRows = [
         { k: "Patoshi Score", v: sa.satoshi_score !== null && sa.satoshi_score !== undefined ? Number(sa.satoshi_score).toFixed(1) + "/100" : "N/A" },
         { k: "Classification", v: sa.classification || "-" },
         { k: "Mined Blocks", v: blkStr },
         { k: "Fetched / Total Txs", v: (w.txs || []).length + " / " + (w.total_tx_count || 0) },
         { k: "Coinbase Status", v: sa.coinbase_spend_status || "-" },
-      ].forEach(function (kv) {
+      ];
+      if (pools.length) {
+        kvRows.push({ k: "Coinbase Pool", v: pools.join(", ") });
+      }
+      kvRows.forEach(function (kv) {
         const r = el("div", "inspector-kv");
         r.appendChild(el("span", "inspector-k", kv.k));
         r.appendChild(el("span", "inspector-v", kv.v));
         inspector.appendChild(r);
       });
-
-      const entTxt = formatEntityAttribution(w.entity_attribution);
-      if (entTxt) {
-        const entBox = el("div", "import-notice");
-        entBox.style.margin = "4px 0";
-        entBox.appendChild(el("strong", "", "Entity (OSINT): "));
-        entBox.appendChild(document.createTextNode(entTxt));
-        inspector.appendChild(entBox);
-      }
 
       const relEdges = edges.filter(function (e) {
         return (e.a === addr || e.b === addr) && (e.strong || weakChk.checked);
@@ -1045,19 +1235,21 @@
       jumpBtn.type = "button";
       jumpBtn.style.marginTop = "6px";
       jumpBtn.addEventListener("click", function () {
-        const cardNode = document.getElementById("pair-card-" + edge.idx);
-        if (cardNode) {
-          cardNode.open = true;
-          cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (onOpenPairEvidence) {
+          onOpenPairEvidence("pair-card-" + edge.idx);
         }
       });
       inspector.appendChild(jumpBtn);
     }
 
     function refreshSelectionRings() {
+      const selCluster = selectedBubbleId ? (clusterMap.get(selectedBubbleId) || { index: -1 }).index : -1;
       nodeVisuals.forEach(function (nv, id) {
-        nv.ring.setAttribute("stroke-opacity", id === selectedBubbleId ? "0.9" : nv.nd.isClustered ? "0.14" : "0");
-        nv.ring.setAttribute("stroke-width", id === selectedBubbleId ? "2.6" : "2");
+        const isSel = id === selectedBubbleId;
+        const myCluster = (clusterMap.get(id) || { index: -2 }).index;
+        const isSibling = Boolean(selectedBubbleId && !isSel && selCluster > 0 && myCluster === selCluster && (clusterMap.get(id) || { size: 1 }).size > 1);
+        nv.ring.setAttribute("stroke-opacity", isSel ? "0.92" : isSibling ? "0.42" : nv.nd.isClustered ? "0.14" : "0");
+        nv.ring.setAttribute("stroke-width", isSel ? "2.8" : isSibling ? "2.0" : "2");
       });
       edgeVisuals.forEach(function (ev) {
         const isSel = ev.edge.idx === selectedEdgeIdx;
@@ -1150,17 +1342,181 @@
       });
     });
 
-    /* Build Draggable SVG Bubbles */
-    function clientToSvg(clientX, clientY) {
-      const ctm = svg.getScreenCTM();
-      if (!ctm) return { x: VB_W / 2, y: VB_H / 2 };
+    /* Smooth rAF Physics, Grab-Offset Drag & Elastic Neighbor Separation */
+    function clientToSvgWithCtm(clientX, clientY, invCtm) {
+      if (!invCtm) return { x: VB_W / 2, y: VB_H / 2 };
       const pt = svg.createSVGPoint();
       pt.x = clientX;
       pt.y = clientY;
-      const res = pt.matrixTransform(ctm.inverse());
+      const res = pt.matrixTransform(invCtm);
       return { x: res.x, y: res.y };
     }
 
+    const strongAdjacency = new Map();
+    nodes.forEach(function (n) { strongAdjacency.set(n.id, []); });
+    edges.forEach(function (e) {
+      if (!e.strong) return;
+      if (strongAdjacency.has(e.a)) strongAdjacency.get(e.a).push(e.b);
+      if (strongAdjacency.has(e.b)) strongAdjacency.get(e.b).push(e.a);
+    });
+
+    let dragState = null;
+    let animRafId = null;
+    let resetTargets = null;
+    let lastFrameMs = 0;
+
+    function clampNode(nd) {
+      nd.x = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, nd.x));
+      nd.y = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, nd.y));
+    }
+
+    function stepPhysics(now) {
+      if (!svg.isConnected) {
+        animRafId = null;
+        return;
+      }
+      const dt = lastFrameMs ? Math.min(2.0, Math.max(0.25, (now - lastFrameMs) / 16.67)) : 1.0;
+      lastFrameMs = now;
+
+      let maxSpeed = 0;
+      if (resetTargets) {
+        const lerp = 1 - Math.pow(0.76, dt);
+        let anyLeft = false;
+        nodes.forEach(function (nd) {
+          const tgt = resetTargets.get(nd.id);
+          if (!tgt) return;
+          const dx = tgt.x - nd.x;
+          const dy = tgt.y - nd.y;
+          if (Math.hypot(dx, dy) > 0.35) {
+            nd.x += dx * lerp;
+            nd.y += dy * lerp;
+            anyLeft = true;
+          } else {
+            nd.x = tgt.x;
+            nd.y = tgt.y;
+          }
+          nd.vx = 0;
+          nd.vy = 0;
+        });
+        if (!anyLeft) {
+          resetTargets = null;
+        }
+      } else {
+        const draggedNode = dragState ? dragState.nd : null;
+        if (dragState && draggedNode) {
+          const prevX = draggedNode.x;
+          const prevY = draggedNode.y;
+          const follow = 1 - Math.pow(0.35, dt);
+          draggedNode.x += (dragState.targetX - draggedNode.x) * follow;
+          draggedNode.y += (dragState.targetY - draggedNode.y) * follow;
+          clampNode(draggedNode);
+          dragState.velX = (draggedNode.x - prevX) / dt;
+          dragState.velY = (draggedNode.y - prevY) / dt;
+          draggedNode.vx = 0;
+          draggedNode.vy = 0;
+
+          /* Gently pull strongly linked neighbors along like elastic springs */
+          const nbrIds = strongAdjacency.get(draggedNode.id) || [];
+          nbrIds.forEach(function (nid) {
+            const nbr = nodeById.get(nid);
+            if (!nbr) return;
+            const dx = draggedNode.x - nbr.x;
+            const dy = draggedNode.y - nbr.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const restDist = draggedNode.r + nbr.r + 86;
+            if (dist > restDist) {
+              const pull = Math.min(1.6, (dist - restDist) * 0.014) * dt;
+              nbr.vx += (dx / dist) * pull;
+              nbr.vy += (dy / dist) * pull;
+            }
+          });
+        }
+
+        const damp = Math.pow(0.84, dt);
+        nodes.forEach(function (nd) {
+          if (nd === draggedNode) return;
+          nd.x += nd.vx * dt;
+          nd.y += nd.vy * dt;
+          nd.vx *= damp;
+          nd.vy *= damp;
+          if (Math.abs(nd.vx) < 0.03) nd.vx = 0;
+          if (Math.abs(nd.vy) < 0.03) nd.vy = 0;
+          clampNode(nd);
+          maxSpeed = Math.max(maxSpeed, Math.hypot(nd.vx, nd.vy));
+        });
+
+        /* Soft overlap separation while dragging or settling */
+        if (dragState || maxSpeed > 0.1) {
+          for (let i = 0; i < nodes.length; i += 1) {
+            for (let j = i + 1; j < nodes.length; j += 1) {
+              const a = nodes[i];
+              const b = nodes[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const dist = Math.hypot(dx, dy) || 0.01;
+              const minSep = a.r + b.r + 20;
+              if (dist < minSep) {
+                const overlap = (minSep - dist) * 0.22;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                if (a === draggedNode) {
+                  b.x += nx * overlap;
+                  b.y += ny * overlap;
+                  b.vx += nx * overlap * 0.25;
+                  b.vy += ny * overlap * 0.25;
+                  clampNode(b);
+                } else if (b === draggedNode) {
+                  a.x -= nx * overlap;
+                  a.y -= ny * overlap;
+                  a.vx -= nx * overlap * 0.25;
+                  a.vy -= ny * overlap * 0.25;
+                  clampNode(a);
+                } else {
+                  a.x -= nx * overlap * 0.5;
+                  a.y -= ny * overlap * 0.5;
+                  b.x += nx * overlap * 0.5;
+                  b.y += ny * overlap * 0.5;
+                  clampNode(a);
+                  clampNode(b);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      let anyTransformChanged = false;
+      nodes.forEach(function (nd) {
+        if (Math.abs(nd.x - nd.renderX) > 0.03 || Math.abs(nd.y - nd.renderY) > 0.03) {
+          nd.renderX = nd.x;
+          nd.renderY = nd.y;
+          const nv = nodeVisuals.get(nd.id);
+          if (nv) {
+            nv.group.setAttribute("transform", "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")");
+          }
+          anyTransformChanged = true;
+        }
+      });
+
+      if (anyTransformChanged) {
+        updateEdgePositions();
+      }
+
+      if (dragState || resetTargets || maxSpeed > 0.08) {
+        animRafId = window.requestAnimationFrame(stepPhysics);
+      } else {
+        animRafId = null;
+        lastFrameMs = 0;
+      }
+    }
+
+    function ensureAnimLoop() {
+      if (animRafId !== null) return;
+      lastFrameMs = 0;
+      animRafId = window.requestAnimationFrame(stepPhysics);
+    }
+
+    /* Build Draggable SVG Bubbles */
     nodes.forEach(function (nd) {
       const g = svgEl("g", {
         class: "bubble-node",
@@ -1178,6 +1534,7 @@
       });
 
       const circle = svgEl("circle", {
+        class: "bubble-main-circle",
         cx: 0,
         cy: 0,
         r: nd.r,
@@ -1236,34 +1593,72 @@
       g.appendChild(insideText);
       g.appendChild(subText);
 
-      let dragging = false;
-      let startClient = null;
-      let movedDist = 0;
-
       g.addEventListener("pointerdown", function (ev) {
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
         ev.stopPropagation();
-        dragging = true;
-        movedDist = 0;
-        startClient = { x: ev.clientX, y: ev.clientY };
-        if (g.setPointerCapture) g.setPointerCapture(ev.pointerId);
+        ev.preventDefault();
+        const ctm = svg.getScreenCTM();
+        const invCtm = ctm ? ctm.inverse() : null;
+        const pos = invCtm ? clientToSvgWithCtm(ev.clientX, ev.clientY, invCtm) : { x: nd.x, y: nd.y };
+        nd.vx = 0;
+        nd.vy = 0;
+        resetTargets = null;
+        dragState = {
+          nd: nd,
+          group: g,
+          pointerId: ev.pointerId,
+          invCtm: invCtm,
+          grabOffset: { x: nd.x - pos.x, y: nd.y - pos.y },
+          targetX: nd.x,
+          targetY: nd.y,
+          startClientX: ev.clientX,
+          startClientY: ev.clientY,
+          movedDist: 0,
+          velX: 0,
+          velY: 0,
+        };
+        nodeLayer.appendChild(g);
+        g.classList.add("is-dragging");
+        if (g.setPointerCapture) {
+          try { g.setPointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        ensureAnimLoop();
       });
 
       g.addEventListener("pointermove", function (ev) {
-        if (!dragging) return;
-        movedDist = Math.max(movedDist, Math.hypot(ev.clientX - startClient.x, ev.clientY - startClient.y));
-        const pos = clientToSvg(ev.clientX, ev.clientY);
-        nd.x = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, pos.x));
-        nd.y = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, pos.y));
-        g.setAttribute("transform", "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")");
-        updateEdgePositions();
+        if (!dragState || dragState.nd !== nd) return;
+        dragState.movedDist = Math.max(
+          dragState.movedDist,
+          Math.hypot(ev.clientX - dragState.startClientX, ev.clientY - dragState.startClientY)
+        );
+        const inv = dragState.invCtm || (svg.getScreenCTM() ? svg.getScreenCTM().inverse() : null);
+        const pos = clientToSvgWithCtm(ev.clientX, ev.clientY, inv);
+        dragState.targetX = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, pos.x + dragState.grabOffset.x));
+        dragState.targetY = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, pos.y + dragState.grabOffset.y));
       });
 
-      g.addEventListener("pointerup", function () {
-        if (!dragging) return;
-        dragging = false;
-        if (movedDist < 6) {
+      function finishBubbleDrag(ev) {
+        if (!dragState || dragState.nd !== nd) return;
+        g.classList.remove("is-dragging");
+        if (g.releasePointerCapture) {
+          try { g.releasePointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        nd.vx = Math.max(-14, Math.min(14, dragState.velX * 0.55));
+        nd.vy = Math.max(-14, Math.min(14, dragState.velY * 0.55));
+        const wasClick = ev.type === "pointerup" && dragState.movedDist < 6;
+        dragState = null;
+        if (wasClick) {
+          nd.vx = 0;
+          nd.vy = 0;
           showBubbleInspector(nd.id);
         }
+        ensureAnimLoop();
+      }
+
+      g.addEventListener("pointerup", finishBubbleDrag);
+      g.addEventListener("pointercancel", finishBubbleDrag);
+      g.addEventListener("click", function (ev) {
+        ev.stopPropagation();
       });
 
       nodeLayer.appendChild(g);
@@ -1283,16 +1678,12 @@
     });
 
     resetBtn.addEventListener("click", function () {
-      nodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
-      nodes.forEach(function (fresh) {
-        const nv = nodeVisuals.get(fresh.id);
-        if (nv) {
-          nv.nd.x = fresh.x;
-          nv.nd.y = fresh.y;
-          nv.group.setAttribute("transform", "translate(" + fresh.x.toFixed(1) + "," + fresh.y.toFixed(1) + ")");
-        }
+      const freshNodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
+      resetTargets = new Map();
+      freshNodes.forEach(function (fresh) {
+        resetTargets.set(fresh.id, { x: fresh.x, y: fresh.y });
       });
-      updateEdgePositions();
+      ensureAnimLoop();
     });
 
     updateEdgePositions();
@@ -1327,7 +1718,18 @@
     });
 
     /* Interactive Bubble & Edge Network Graph FIRST */
-    renderBubbleGraph(container, rep, labelMap || {}, saByTarget, threshold);
+    let openMoreDetailsCategory = function () {};
+    renderBubbleGraph(
+      container,
+      rep,
+      labelMap || {},
+      saByTarget,
+      caByIndex,
+      threshold,
+      function (pairCardId) {
+        openMoreDetailsCategory("evidence", pairCardId);
+      }
+    );
 
     const topScore = pairs.length
       ? Math.max.apply(null, pairs.map(function (p) { return Number(p.overall_score || 0); })).toFixed(1)
@@ -1407,15 +1809,80 @@
         const line = el("div", "entity-line");
         line.appendChild(el("strong", "", "Entity (OSINT): "));
         line.appendChild(document.createTextNode(caTxt));
+        dedupEntityAttributions(ca.attributions).forEach(function (attr) {
+          const url = buildArkhamEntityUrl(attr);
+          if (url) {
+            line.appendChild(document.createTextNode(" "));
+            const link = el("a", "arkham-profile-link", "View " + attr.entity_name + " on Arkham \u2197");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            line.appendChild(link);
+          }
+        });
         box.appendChild(line);
       }
       clCard.appendChild(box);
     });
     container.appendChild(clCard);
 
-    /* Inventory & Patoshi Attribution Table */
-    const invCard = el("div", "card");
-    invCard.appendChild(el("h2", "section-title", "Wallet Inventory & Satoshi / Patoshi Attribution"));
+    /* Categorized "More Details" Collapsible Drawer */
+    const moreDetails = el("details", "card more-details-card");
+    moreDetails.id = "more-details-drawer";
+
+    const moreSummary = el("summary", "more-details-summary");
+    const sumLeft = el("div", "more-details-summary-left");
+    sumLeft.appendChild(el("h2", "section-title", "More Details"));
+    sumLeft.appendChild(
+      el("div", "status-note", "Explore Wallet Inventory, Pairwise Correlation Matrix, and full 18-Signal Forensic Evidence by category.")
+    );
+    moreSummary.appendChild(sumLeft);
+
+    const sumRight = el("div", "more-details-summary-right");
+    sumRight.appendChild(el("span", "pill pill-muted", wallets.length + " wallets \u00b7 " + pairs.length + " pairs"));
+    sumRight.appendChild(el("span", "more-details-chevron", "\u25be"));
+    moreSummary.appendChild(sumRight);
+    moreDetails.appendChild(moreSummary);
+
+    const moreBody = el("div", "more-details-body");
+    const catBar = el("div", "details-category-bar");
+    catBar.setAttribute("role", "tablist");
+    catBar.setAttribute("aria-label", "Forensic detail categories");
+
+    const catDefs = [
+      { key: "inventory", label: "Wallet Inventory", count: String(wallets.length) },
+      { key: "matrix", label: "Correlation Matrix", count: wallets.length + "x" + wallets.length },
+      { key: "evidence", label: "18-Signal Evidence", count: String(pairs.length) },
+    ];
+    const catBtns = new Map();
+    catDefs.forEach(function (cDef, cIdx) {
+      const cBtn = el("button", "details-cat-btn" + (cIdx === 0 ? " active" : ""));
+      cBtn.type = "button";
+      cBtn.setAttribute("role", "tab");
+      cBtn.setAttribute("data-detail-cat", cDef.key);
+      cBtn.setAttribute("aria-selected", cIdx === 0 ? "true" : "false");
+      cBtn.appendChild(el("span", "", cDef.label));
+      cBtn.appendChild(el("span", "details-cat-count", cDef.count));
+      catBtns.set(cDef.key, cBtn);
+      catBar.appendChild(cBtn);
+    });
+    moreBody.appendChild(catBar);
+
+    const invPanel = el("div", "details-cat-panel");
+    invPanel.id = "details-panel-inventory";
+    const matPanel = el("div", "details-cat-panel hidden");
+    matPanel.id = "details-panel-matrix";
+    const evPanel = el("div", "details-cat-panel hidden");
+    evPanel.id = "details-panel-evidence";
+
+    const panelByCat = {
+      inventory: invPanel,
+      matrix: matPanel,
+      evidence: evPanel,
+    };
+
+    /* 1) Wallet Inventory & Satoshi / Patoshi Attribution */
+    invPanel.appendChild(el("h3", "section-title", "Wallet Inventory & Satoshi / Patoshi Attribution"));
     const invWrap = el("div", "table-wrap");
     const invTbl = el("table");
     const thead = el("thead");
@@ -1441,8 +1908,22 @@
       tdAddr.appendChild(makeCopyBtn(w.target_id));
       tr.appendChild(tdAddr);
 
+      const tdEnt = el("td");
       const entTxt = formatEntityAttribution(w.entity_attribution);
-      tr.appendChild(el("td", "", entTxt || "-"));
+      if (entTxt) {
+        tdEnt.appendChild(el("div", "", entTxt));
+        const entUrl = buildArkhamEntityUrl(w.entity_attribution);
+        if (entUrl) {
+          const eLink = el("a", "arkham-profile-link", "View on Arkham \u2197");
+          eLink.href = entUrl;
+          eLink.target = "_blank";
+          eLink.rel = "noopener noreferrer";
+          tdEnt.appendChild(eLink);
+        }
+      } else {
+        tdEnt.textContent = "-";
+      }
+      tr.appendChild(tdEnt);
 
       const heights = (w.mined_blocks || []).map(function (b) { return b.height; });
       const blkTxt = heights.length
@@ -1462,10 +1943,9 @@
     });
     invTbl.appendChild(tbody);
     invWrap.appendChild(invTbl);
-    invCard.appendChild(invWrap);
-    container.appendChild(invCard);
+    invPanel.appendChild(invWrap);
 
-    /* Monochrome Pairwise Matrix */
+    /* 2) Monochrome Pairwise Correlation Matrix */
     const pairScoreMap = new Map();
     const pairCardIdMap = new Map();
     pairs.forEach(function (p, i) {
@@ -1475,10 +1955,9 @@
       pairCardIdMap.set(p.wallet_b + "::" + p.wallet_a, "pair-card-" + i);
     });
 
+    matPanel.appendChild(el("h3", "section-title", "Pairwise Correlation Matrix"));
+    matPanel.appendChild(el("p", "section-desc", "Click any cell to jump directly to its full 18-signal forensic evidence breakdown."));
     if (wallets.length >= 2) {
-      const matCard = el("div", "card");
-      matCard.appendChild(el("h2", "section-title", "Pairwise Correlation Matrix"));
-      matCard.appendChild(el("p", "section-desc", "Click any cell to jump directly to the full 18-test breakdown below."));
       const matWrap = el("div", "table-wrap");
       const matTbl = el("table", "matrix");
 
@@ -1509,11 +1988,7 @@
             td.style.color = sc >= 52 ? "#ffffff" : "#0a0a0a";
             td.addEventListener("click", function () {
               const targetId = pairCardIdMap.get(wa.target_id + "::" + wb.target_id);
-              const node = targetId ? document.getElementById(targetId) : null;
-              if (node) {
-                node.open = true;
-                node.scrollIntoView({ behavior: "smooth", block: "start" });
-              }
+              openMoreDetailsCategory("evidence", targetId);
             });
             r.appendChild(td);
           }
@@ -1522,13 +1997,51 @@
       });
       matTbl.appendChild(mBody);
       matWrap.appendChild(matTbl);
-      matCard.appendChild(matWrap);
-      container.appendChild(matCard);
+      matPanel.appendChild(matWrap);
     }
 
-    /* Detailed Pairwise Breakdown Cards */
-    const pairsCard = el("div", "card");
-    pairsCard.appendChild(el("h2", "section-title", "Pairwise Forensic Evidence (18 Signals)"));
+    /* 3) Detailed Pairwise Forensic Evidence (18 Signals) + Verdict Filter */
+    evPanel.appendChild(el("h3", "section-title", "Pairwise Forensic Evidence (18 Signals)"));
+    let applyEvidenceFilter = function () {};
+    const pairCards = [];
+
+    if (pairs.length > 4) {
+      const fBar = el("div", "evidence-filter-bar");
+      fBar.appendChild(el("span", "status-note", "Filter pairs by score threshold (" + threshold + "):"));
+      const fPills = el("div", "evidence-filter-pills");
+      const linkedCount = pairs.filter(function (p) { return Number(p.overall_score || 0) >= threshold; }).length;
+      const belowCount = pairs.length - linkedCount;
+      const filterDefs = [
+        { key: "all", label: "All (" + pairs.length + ")" },
+        { key: "linked", label: "Linked (" + linkedCount + ")" },
+        { key: "below", label: "Below Threshold (" + belowCount + ")" },
+      ];
+      const filterBtns = new Map();
+      applyEvidenceFilter = function (mode) {
+        filterBtns.forEach(function (fb, fk) {
+          fb.classList.toggle("active", fk === mode);
+        });
+        pairCards.forEach(function (entry) {
+          const show =
+            mode === "all" ||
+            (mode === "linked" && entry.score >= threshold) ||
+            (mode === "below" && entry.score < threshold);
+          entry.node.classList.toggle("hidden", !show);
+        });
+      };
+      filterDefs.forEach(function (fDef, fIdx) {
+        const fb = el("button", "evidence-filter-btn" + (fIdx === 0 ? " active" : ""), fDef.label);
+        fb.type = "button";
+        fb.addEventListener("click", function () {
+          applyEvidenceFilter(fDef.key);
+        });
+        filterBtns.set(fDef.key, fb);
+        fPills.appendChild(fb);
+      });
+      fBar.appendChild(fPills);
+      evPanel.appendChild(fBar);
+    }
+
     pairs.forEach(function (p, idx) {
       const det = el("details", "pair-card");
       det.id = "pair-card-" + idx;
@@ -1595,9 +2108,42 @@
         body.appendChild(ul);
       }
       det.appendChild(body);
-      pairsCard.appendChild(det);
+      pairCards.push({ node: det, score: Number(p.overall_score || 0) });
+      evPanel.appendChild(det);
     });
-    container.appendChild(pairsCard);
+
+    openMoreDetailsCategory = function (catKey, targetCardId) {
+      moreDetails.open = true;
+      Object.keys(panelByCat).forEach(function (k) {
+        const active = k === catKey;
+        panelByCat[k].classList.toggle("hidden", !active);
+        const btnNode = catBtns.get(k);
+        if (btnNode) {
+          btnNode.classList.toggle("active", active);
+          btnNode.setAttribute("aria-selected", active ? "true" : "false");
+        }
+      });
+      if (targetCardId) {
+        applyEvidenceFilter("all");
+        const targetNode = document.getElementById(targetCardId);
+        if (targetNode) {
+          targetNode.open = true;
+          targetNode.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    };
+
+    catBtns.forEach(function (cBtn, cKey) {
+      cBtn.addEventListener("click", function () {
+        openMoreDetailsCategory(cKey, null);
+      });
+    });
+
+    moreBody.appendChild(invPanel);
+    moreBody.appendChild(matPanel);
+    moreBody.appendChild(evPanel);
+    moreDetails.appendChild(moreBody);
+    container.appendChild(moreDetails);
   }
 
   /* ── Render Single Inspect Report ──────────────────────────────────────── */
@@ -1721,8 +2267,151 @@
     }
   }
 
+  /* ── Analysis Progress Popup Modal Controller ──────────────────────────── */
+  let progressElapsedTimer = null;
+  let progressStartMs = 0;
+  let displayedProgressPct = 0;
+  let activeCancelHandler = null;
+
+  function sleepMs(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
+  }
+
+  function applyStepStates(stage, status) {
+    const stepList = document.querySelectorAll("#analyze-progress-steps .progress-step");
+    const stepWallets = document.getElementById("progress-step-wallets");
+    const stepPairs = document.getElementById("progress-step-pairs");
+    const stepFinal = document.getElementById("progress-step-final");
+    const isCompleted = status === "completed" || stage === "completed";
+
+    const states = {
+      fetching: isCompleted || stage === "arkham" || stage === "scoring" || stage === "finalizing" ? "done" : "active",
+      scoring: isCompleted || stage === "finalizing" ? "done" : (stage === "arkham" || stage === "scoring" ? "active" : "pending"),
+      finalizing: isCompleted ? "done" : (stage === "finalizing" ? "active" : "pending"),
+    };
+
+    stepList.forEach(function (node, idx) {
+      const key = node.getAttribute("data-step");
+      const mode = states[key] || "pending";
+      node.classList.toggle("is-done", mode === "done");
+      node.classList.toggle("is-active", mode === "active");
+      const badge = node.querySelector(".progress-step-badge");
+      if (badge) {
+        badge.textContent = mode === "done" ? "\u2713" : String(idx + 1);
+      }
+    });
+
+    if (stepFinal) {
+      stepFinal.textContent = isCompleted ? "Done" : (stage === "finalizing" ? "Building" : "Pending");
+    }
+    return { stepWallets: stepWallets, stepPairs: stepPairs };
+  }
+
+  function openAnalysisProgressModal(totalWallets, totalPairs, onCancel) {
+    if (progressElapsedTimer) {
+      clearInterval(progressElapsedTimer);
+      progressElapsedTimer = null;
+    }
+    const modal = document.getElementById("analyze-progress-modal");
+    const dot = document.getElementById("analyze-progress-dot");
+    const pctEl = document.getElementById("analyze-progress-pct");
+    const track = document.getElementById("analyze-progress-track");
+    const fill = document.getElementById("analyze-progress-fill");
+    const stageEl = document.getElementById("analyze-progress-stage");
+    const detailEl = document.getElementById("analyze-progress-detail");
+    const elapsedEl = document.getElementById("analyze-progress-elapsed");
+    const cancelBtn = document.getElementById("analyze-progress-cancel");
+    const stepWallets = document.getElementById("progress-step-wallets");
+    const stepPairs = document.getElementById("progress-step-pairs");
+
+    displayedProgressPct = 2;
+    progressStartMs = Date.now();
+    activeCancelHandler = onCancel;
+
+    dot.classList.remove("done");
+    fill.classList.remove("is-complete");
+    pctEl.textContent = "2%";
+    track.setAttribute("aria-valuenow", "2");
+    fill.style.width = "2%";
+    stageEl.textContent = "Preparing forensic pipeline...";
+    detailEl.textContent = "Initializing " + totalWallets + " wallet(s)...";
+    elapsedEl.textContent = "Elapsed: 0.0s";
+    stepWallets.textContent = "0/" + totalWallets;
+    stepPairs.textContent = "0/" + totalPairs;
+    applyStepStates("initializing", "running");
+
+    cancelBtn.disabled = false;
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.onclick = function () {
+      if (activeCancelHandler) {
+        activeCancelHandler();
+      }
+    };
+
+    document.body.style.overflow = "hidden";
+    modal.classList.remove("hidden");
+
+    progressElapsedTimer = setInterval(function () {
+      const secs = ((Date.now() - progressStartMs) / 1000).toFixed(1);
+      elapsedEl.textContent = "Elapsed: " + secs + "s";
+    }, 200);
+  }
+
+  function updateAnalysisProgressModal(snap) {
+    if (!snap) return;
+    const pctEl = document.getElementById("analyze-progress-pct");
+    const track = document.getElementById("analyze-progress-track");
+    const fill = document.getElementById("analyze-progress-fill");
+    const dot = document.getElementById("analyze-progress-dot");
+    const stageEl = document.getElementById("analyze-progress-stage");
+    const detailEl = document.getElementById("analyze-progress-detail");
+    const stepWallets = document.getElementById("progress-step-wallets");
+    const stepPairs = document.getElementById("progress-step-pairs");
+
+    const nextPct = Math.max(0, Math.min(100, Number(snap.progress || 0)));
+    displayedProgressPct = Math.max(displayedProgressPct, nextPct);
+
+    pctEl.textContent = displayedProgressPct + "%";
+    track.setAttribute("aria-valuenow", String(displayedProgressPct));
+    fill.style.width = displayedProgressPct + "%";
+
+    if (snap.stage_label) stageEl.textContent = snap.stage_label;
+    if (snap.detail) detailEl.textContent = snap.detail;
+    if (snap.wallets_total !== undefined && snap.wallets_total !== null) {
+      stepWallets.textContent = Number(snap.wallets_done || 0) + "/" + Number(snap.wallets_total);
+    }
+    if (snap.pairs_total !== undefined && snap.pairs_total !== null) {
+      stepPairs.textContent = Number(snap.pairs_done || 0) + "/" + Number(snap.pairs_total);
+    }
+
+    const st = String(snap.status || "running");
+    const stage = String(snap.stage || "initializing");
+    applyStepStates(stage, st);
+
+    if (displayedProgressPct >= 100 || st === "completed") {
+      fill.classList.add("is-complete");
+      dot.classList.add("done");
+    }
+  }
+
+  function closeAnalysisProgressModal() {
+    if (progressElapsedTimer) {
+      clearInterval(progressElapsedTimer);
+      progressElapsedTimer = null;
+    }
+    activeCancelHandler = null;
+    const cancelBtn = document.getElementById("analyze-progress-cancel");
+    if (cancelBtn) cancelBtn.onclick = null;
+    document.body.style.overflow = "";
+    const modal = document.getElementById("analyze-progress-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
   /* ── Start Analyzing Action ────────────────────────────────────────────── */
   document.getElementById("compare-run").addEventListener("click", async function () {
+    hideError("compare-error");
     const collected = collectTargetsAndLabels();
     const targets = collected.targets;
     const labelMap = collected.labelMap;
@@ -1735,6 +2424,7 @@
     const btn = document.getElementById("compare-run");
     const status = document.getElementById("compare-status");
     const threshold = Number(document.getElementById("compare-threshold").value || 65);
+    const totalPairs = (targets.length * (targets.length - 1)) / 2;
 
     const body = {
       targets: targets,
@@ -1752,18 +2442,150 @@
       era_index: document.getElementById("compare-era-index").value || null,
     };
 
+    let jobId = null;
+    let cancelRequested = false;
+    let cancelInFlight = false;
+    let fallbackTimer = null;
+
+    openAnalysisProgressModal(targets.length, totalPairs, async function () {
+      if (cancelInFlight) return;
+      cancelInFlight = true;
+      cancelRequested = true;
+      const cancelBtn = document.getElementById("analyze-progress-cancel");
+      const stageEl = document.getElementById("analyze-progress-stage");
+      cancelBtn.disabled = true;
+      cancelBtn.textContent = "Cancelling...";
+      stageEl.textContent = "Cancelling analysis...";
+      if (jobId) {
+        try {
+          await apiJson("/api/analyze/cancel/" + encodeURIComponent(jobId), { method: "POST" });
+        } catch (_e) {}
+      }
+    });
+
     setButtonLoading(btn, status, true, "Start Analyzing", "Analyzing wallets...");
     try {
-      const res = await apiJson("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      renderCompareReport(res, labelMap, threshold);
+      let startSnap = null;
+      let useFallbackSync = false;
+      try {
+        startSnap = await apiJson("/api/analyze/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      } catch (startErr) {
+        if (startErr && startErr.status === 404) {
+          useFallbackSync = true;
+        } else {
+          throw startErr;
+        }
+      }
+
+      if (useFallbackSync) {
+        let estPct = 8;
+        fallbackTimer = setInterval(function () {
+          estPct = Math.min(88, estPct + (estPct < 55 ? 6 : 2));
+          const fakeStage = estPct < 65 ? "fetching" : "scoring";
+          updateAnalysisProgressModal({
+            progress: estPct,
+            status: "running",
+            stage: fakeStage,
+            stage_label: fakeStage === "fetching" ? "Fetching wallet blockchain data" : "Running 18 forensic checks",
+            detail: "Processing " + targets.length + " wallet(s)...",
+            wallets_done: fakeStage === "fetching" ? Math.min(targets.length, Math.max(0, Math.floor((estPct / 65) * targets.length))) : targets.length,
+            wallets_total: targets.length,
+            pairs_done: fakeStage === "scoring" ? Math.min(totalPairs, Math.floor(((estPct - 65) / 25) * totalPairs)) : 0,
+            pairs_total: totalPairs,
+          });
+        }, 350);
+
+        const syncRes = await apiJson("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+
+        if (!cancelRequested) {
+          updateAnalysisProgressModal({
+            progress: 100,
+            status: "completed",
+            stage: "completed",
+            stage_label: "Analysis complete",
+            detail: "Rendering forensic report...",
+            wallets_done: targets.length,
+            wallets_total: targets.length,
+            pairs_done: totalPairs,
+            pairs_total: totalPairs,
+          });
+          await sleepMs(240);
+          closeAnalysisProgressModal();
+          renderCompareReport(syncRes, labelMap, threshold);
+          const resBox = document.getElementById("compare-results");
+          if (resBox && resBox.scrollIntoView) {
+            resBox.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      } else {
+        jobId = startSnap.job_id;
+        updateAnalysisProgressModal(startSnap);
+
+        if (cancelRequested && jobId) {
+          try {
+            await apiJson("/api/analyze/cancel/" + encodeURIComponent(jobId), { method: "POST" });
+          } catch (_e) {}
+        }
+
+        while (!cancelRequested) {
+          await sleepMs(250);
+          if (cancelRequested) break;
+          const snap = await apiJson("/api/analyze/status/" + encodeURIComponent(jobId));
+          updateAnalysisProgressModal(snap);
+          if (snap.status === "completed") {
+            updateAnalysisProgressModal({
+              progress: 100,
+              status: "completed",
+              stage: "completed",
+              stage_label: "Analysis complete",
+              detail: "Rendering forensic report...",
+              wallets_done: targets.length,
+              wallets_total: targets.length,
+              pairs_done: totalPairs,
+              pairs_total: totalPairs,
+            });
+            await sleepMs(240);
+            closeAnalysisProgressModal();
+            renderCompareReport(snap.result, labelMap, threshold);
+            const resBox = document.getElementById("compare-results");
+            if (resBox && resBox.scrollIntoView) {
+              resBox.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+            break;
+          }
+          if (snap.status === "cancelled") {
+            cancelRequested = true;
+            break;
+          }
+          if (snap.status === "failed") {
+            throw new Error(snap.error || snap.detail || "Analysis failed.");
+          }
+        }
+      }
     } catch (err) {
-      showError("compare-error", err.message);
+      if (!cancelRequested) {
+        showError("compare-error", err.message);
+      }
     } finally {
+      if (fallbackTimer) {
+        clearInterval(fallbackTimer);
+        fallbackTimer = null;
+      }
+      closeAnalysisProgressModal();
       setButtonLoading(btn, status, false, "Start Analyzing", "");
+      if (cancelRequested && status) {
+        status.textContent = "Analysis cancelled.";
+      }
     }
   });
 

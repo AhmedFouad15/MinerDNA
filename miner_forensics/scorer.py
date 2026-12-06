@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
 
@@ -279,12 +280,27 @@ def build_cluster_attributions(
     return results
 
 
-def analyze_wallets(wallets: list[WalletProfile], cluster_threshold: float = 65.0) -> AnalysisReport:
+def analyze_wallets(
+    wallets: list[WalletProfile],
+    cluster_threshold: float = 65.0,
+    progress_callback: Callable[[int, int, str], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+) -> AnalysisReport:
     """Analyze all unique pairs across `wallets`, assess Patoshi attribution, and cite literature."""
+    if cancel_check is not None and cancel_check():
+        raise InterruptedError("Analysis cancelled")
     satoshi_assessments = [assess_satoshi_attribution(w) for w in wallets]
     pairs: list[PairAnalysis] = []
+    total_pairs = len(wallets) * (len(wallets) - 1) // 2
+    if progress_callback is not None:
+        progress_callback(0, total_pairs, "scoring")
+
+    completed_pairs = 0
+    step = max(1, total_pairs // 40)
     for i in range(len(wallets)):
         for j in range(i + 1, len(wallets)):
+            if cancel_check is not None and cancel_check():
+                raise InterruptedError("Analysis cancelled")
             pairs.append(
                 score_pair(
                     wallets[i],
@@ -293,6 +309,16 @@ def analyze_wallets(wallets: list[WalletProfile], cluster_threshold: float = 65.
                     satoshi_b=satoshi_assessments[j],
                 )
             )
+            completed_pairs += 1
+            if progress_callback is not None and (
+                completed_pairs % step == 0 or completed_pairs == total_pairs
+            ):
+                progress_callback(completed_pairs, total_pairs, "scoring")
+
+    if cancel_check is not None and cancel_check():
+        raise InterruptedError("Analysis cancelled")
+    if progress_callback is not None:
+        progress_callback(total_pairs, total_pairs, "finalizing")
 
     citation_keys: list[str] = []
     for sa in satoshi_assessments:

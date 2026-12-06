@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import threading
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -158,16 +159,37 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "scenarios-toggle-btn" in r_inv.text
             and "up to 200 wallets" in r_inv.text
             and "wallet-scale-warning" in r_inv.text
-            and "Confidentiality &amp; Non-Disclosure Notice" in r_inv.text
+            and "Disclaimer:" in r_inv.text
+            and "not 100% confirmed" in r_inv.text
+            and "financial decisions" in r_inv.text
+            and "Confidentiality &amp; Non-Disclosure Notice" not in r_inv.text
             and ">Ready<" not in r_inv.text
+            and "analyze-progress-modal" in r_inv.text
+            and "analyze-progress-fill" in r_inv.text
+            and "analyze-progress-pct" in r_inv.text
+            and 'role="progressbar"' in r_inv.text
             and r_inv.text.count('class="help-tooltip"') == 11
         )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
-        assert r_css.status_code == 200 and "--bg: #ffffff" in r_css.text
+        assert (
+            r_css.status_code == 200
+            and "--bg: #ffffff" in r_css.text
+            and ".progress-modal-backdrop" in r_css.text
+            and ".progress-fill" in r_css.text
+            and ".more-details-card" in r_css.text
+            and ".details-category-bar" in r_css.text
+            and ".arkham-profile-link" in r_css.text
+        )
         r_js = requests.get(f"{base_url}/static/app.js", timeout=5)
         assert (
             r_js.status_code == 200
             and "/api/analyze" in r_js.text
+            and "/api/analyze/start" in r_js.text
+            and "/api/analyze/status/" in r_js.text
+            and "more-details-drawer" in r_js.text
+            and "https://intel.arkm.com/explorer/entity/" in r_js.text
+            and "requestAnimationFrame" in r_js.text
+            and "buildArkhamEntityUrl" in r_js.text
             and "renderBubbleGraph" in r_js.text
             and "createElementNS" in r_js.text
             and "commitActiveBoxAndAddMore" in r_js.text
@@ -365,3 +387,161 @@ def test_cli_serve_subcommand_invokes_web_server(monkeypatch: pytest.MonkeyPatch
     assert called["port"] == 8123
     assert called["open_browser"] is False
     assert called["era_index_path"].endswith("era.sqlite")
+
+
+def test_web_frontend_async_analyze_progress_and_cancel(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("ARKHAM_API_KEY", raising=False)
+    monkeypatch.setattr("miner_forensics.arkham.time.sleep", lambda _: None)
+
+    base_ts = 1_231_470_000
+    cache_db = tmp_path / "async_cache.sqlite"
+    era_db = tmp_path / "async_era.sqlite"
+    with EraIndex(era_db) as idx:
+        idx.put_blocks(
+            [
+                _sample_block(h, base_ts + h * 600, 25, 10 + (h - 2) * 2, f"1Pat_{h}")
+                for h in range(2, 14)
+            ]
+        )
+
+    fetched_targets: list[str] = []
+    gate_first = threading.Event()
+    entered_first = threading.Event()
+    allow_first_finish = threading.Event()
+
+    def fake_fetch_target(
+        self: Any,
+        target: str,
+        neighbor_window: int = 0,
+        check_forks: bool = False,
+        trace_hops: int = 1,
+    ) -> WalletProfile:
+        fetched_targets.append(target)
+        if gate_first.is_set() and target == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S":
+            entered_first.set()
+            assert allow_first_finish.wait(timeout=5.0)
+        if target == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S":
+            return WalletProfile(
+                target_id=target,
+                address_type="p2pkh_or_p2pk",
+                total_tx_count=1,
+                mined_blocks=[_sample_block(9, base_ts + 9 * 600, 40, 52, target)],
+                txs=[],
+            )
+        return WalletProfile(
+            target_id=target,
+            address_type="p2pkh_or_p2pk",
+            total_tx_count=1,
+            mined_blocks=[_sample_block(10, base_ts + 10 * 600, 30, 54, target)],
+            txs=[],
+        )
+
+    orig_session_get = requests.Session.get
+
+    def fake_session_get(self: Any, url: str, *args: Any, **kwargs: Any) -> Any:
+        if url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:"):
+            return orig_session_get(self, url, *args, **kwargs)
+        if url.endswith("/12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"):
+            return _FakeHttpResponse(200, {"arkhamEntity": {"name": "Satoshi Nakamoto"}})
+        if "/intelligence/address/" in url:
+            return _FakeHttpResponse(404, None, "unlabeled")
+        return _FakeHttpResponse(404, None, "not found")
+
+    monkeypatch.setattr(BitcoinFetcher, "fetch_target", fake_fetch_target)
+    monkeypatch.setattr(requests.Session, "get", fake_session_get)
+
+    server = create_server(host="127.0.0.1", port=0, cache_path=cache_db, era_index_path=era_db)
+    port = int(server.server_address[1])
+    base_url = f"http://127.0.0.1:{port}"
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+
+    try:
+        # 1. Invalid inputs / unknown job IDs
+        r_bad = requests.post(
+            f"{base_url}/api/analyze/start",
+            json={"targets": ["bad_addr", "block:10"]},
+            timeout=5,
+        )
+        assert r_bad.status_code == 400 and "error" in r_bad.json()
+
+        r_miss = requests.get(f"{base_url}/api/analyze/status/unknown-job-id", timeout=5)
+        assert r_miss.status_code == 404
+
+        r_cmiss = requests.post(f"{base_url}/api/analyze/cancel/unknown-job-id", timeout=5)
+        assert r_cmiss.status_code == 404
+
+        # 2. Full async start -> poll -> complete lifecycle (with Arkham provenance & secret protection)
+        secret_tok = "arkham-async-secret-xyz"
+        r_start = requests.post(
+            f"{base_url}/api/analyze/start",
+            json={
+                "targets": ["12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S", "15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy"],
+                "deep": True,
+                "use_arkham": True,
+                "arkham_api_key": secret_tok,
+            },
+            timeout=5,
+        )
+        assert r_start.status_code == 202
+        assert secret_tok not in r_start.text
+        job_id = r_start.json()["job_id"]
+
+        snap: dict[str, Any] = r_start.json()
+        prev_pct = int(snap.get("progress", 0))
+        deadline = time.monotonic() + 5.0
+        while snap.get("status") == "running" and time.monotonic() < deadline:
+            time.sleep(0.05)
+            r_poll = requests.get(f"{base_url}/api/analyze/status/{job_id}", timeout=5)
+            assert r_poll.status_code == 200
+            assert secret_tok not in r_poll.text
+            snap = r_poll.json()
+            cur_pct = int(snap["progress"])
+            assert prev_pct <= cur_pct <= 100
+            prev_pct = cur_pct
+
+        assert snap["status"] == "completed"
+        assert snap["progress"] == 100
+        assert snap["wallets_done"] == 2 and snap["wallets_total"] == 2
+        assert snap["pairs_done"] == 1 and snap["pairs_total"] == 1
+        result = snap["result"]
+        assert result is not None
+        assert result["arkham_status"]["matched"] == 1
+        ca = result["report"]["cluster_attributions"][0]
+        assert ca["attributions"][0]["entity_name"] == "Satoshi Nakamoto"
+        assert ca["attributions"][0]["source_wallet"] == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+
+        rid = result["report_id"]
+        r_exp = requests.get(f"{base_url}/api/export/{rid}?format=json", timeout=5)
+        assert r_exp.status_code == 200 and r_exp.json()["clusters"]
+
+        # 3. Cancellation stops before fetching second target
+        fetched_targets.clear()
+        gate_first.set()
+        r_cstart = requests.post(
+            f"{base_url}/api/analyze/start",
+            json={
+                "targets": ["12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S", "block:10"],
+            },
+            timeout=5,
+        )
+        assert r_cstart.status_code == 202
+        c_job_id = r_cstart.json()["job_id"]
+        assert entered_first.wait(timeout=5.0)
+
+        r_cancel = requests.post(f"{base_url}/api/analyze/cancel/{c_job_id}", timeout=5)
+        assert r_cancel.status_code == 200
+        assert r_cancel.json()["status"] == "cancelled"
+
+        allow_first_finish.set()
+        time.sleep(0.1)
+        r_after = requests.get(f"{base_url}/api/analyze/status/{c_job_id}", timeout=5)
+        assert r_after.status_code == 200 and r_after.json()["status"] == "cancelled"
+        assert fetched_targets == ["12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"]
+    finally:
+        allow_first_finish.set()
+        server.shutdown()
+        server.server_close()
+        srv_thread.join(timeout=2.0)

@@ -104,7 +104,7 @@
     </main>
 
     <footer class="footer-note">
-      Confidentiality &amp; Non-Disclosure Notice: All MinerDNA analyses, wallet data, graphs, and exported reports are strictly confidential; unauthorized sharing or external disclosure without written permission is prohibited.
+      Disclaimer: MinerDNA is an analytical tool whose probabilistic findings are not 100% confirmed — use these results with caution and do not base financial decisions upon them.
     </footer>
   </div>
 
@@ -375,8 +375,58 @@
     </section>
 
     <footer class="footer-note">
-      Confidentiality &amp; Non-Disclosure Notice: All MinerDNA analyses, wallet data, graphs, and exported reports are strictly confidential; unauthorized sharing or external disclosure without written permission is prohibited.
+      Disclaimer: MinerDNA is an analytical tool whose probabilistic findings are not 100% confirmed — use these results with caution and do not base financial decisions upon them.
     </footer>
+  </div>
+
+  <!-- ANALYSIS PROGRESS MODAL -->
+  <div id="analyze-progress-modal" class="progress-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="analyze-progress-title">
+    <div class="progress-modal-card">
+      <div class="progress-modal-header">
+        <div class="progress-modal-title-row">
+          <span id="analyze-progress-dot" class="progress-pulse-dot" aria-hidden="true"></span>
+          <h3 id="analyze-progress-title" class="progress-modal-title">Analyzing Wallets</h3>
+        </div>
+        <span id="analyze-progress-pct" class="progress-modal-pct">0%</span>
+      </div>
+
+      <p id="analyze-progress-stage" class="progress-modal-stage">Preparing forensic pipeline...</p>
+
+      <div id="analyze-progress-track" class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Wallet analysis progress">
+        <div id="analyze-progress-fill" class="progress-fill" style="width: 0%;"></div>
+      </div>
+
+      <div id="analyze-progress-detail" class="progress-modal-detail">Starting analysis...</div>
+
+      <div id="analyze-progress-steps" class="progress-steps">
+        <div class="progress-step" data-step="fetching">
+          <span class="progress-step-badge">1</span>
+          <div class="progress-step-copy">
+            <span class="progress-step-name">Fetch Wallets</span>
+            <span id="progress-step-wallets" class="progress-step-meta">0/0</span>
+          </div>
+        </div>
+        <div class="progress-step" data-step="scoring">
+          <span class="progress-step-badge">2</span>
+          <div class="progress-step-copy">
+            <span class="progress-step-name">18 Forensic Checks</span>
+            <span id="progress-step-pairs" class="progress-step-meta">0/0</span>
+          </div>
+        </div>
+        <div class="progress-step" data-step="finalizing">
+          <span class="progress-step-badge">3</span>
+          <div class="progress-step-copy">
+            <span class="progress-step-name">Build Report</span>
+            <span id="progress-step-final" class="progress-step-meta">Pending</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-modal-footer">
+        <span id="analyze-progress-elapsed" class="progress-modal-elapsed">Elapsed: 0.0s</span>
+        <button type="button" id="analyze-progress-cancel" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <script src="/static/app.js"></script>

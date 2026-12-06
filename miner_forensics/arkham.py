@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import threading
 import time
+from collections.abc import Callable
 from typing import Any
 
 import requests
@@ -241,6 +242,8 @@ def enrich_profiles_with_arkham(
     api_key: str | None = None,
     base_url: str = ARKHAM_API_BASE,
     timeout: int = 12,
+    progress_callback: Callable[[int, int, str], None] | None = None,
+    cancel_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """Attach optional Arkham entity names + source-wallet provenance to WalletProfile targets."""
     effective_key = (api_key if api_key is not None else os.environ.get("ARKHAM_API_KEY", "")).strip()
@@ -257,31 +260,37 @@ def enrich_profiles_with_arkham(
     matched = 0
     errors: list[str] = []
     auth_failed = False
+    total_profiles = len(profiles)
 
     with ArkhamClient(api_key=effective_key, cache=cache, base_url=base_url, timeout=timeout) as client:
-        for profile in profiles:
+        for idx, profile in enumerate(profiles, start=1):
+            if cancel_check is not None and cancel_check():
+                raise InterruptedError("Analysis cancelled")
             addr = _resolve_lookup_address(profile)
-            if not addr:
-                continue
+            if addr:
+                if addr not in lookup_memo:
+                    queried += 1
+                    attr, err = client.lookup_address(addr)
+                    lookup_memo[addr] = (attr, err)
+                    if err:
+                        errors.append(err)
+                        if "authentication failed" in err.lower():
+                            auth_failed = True
+                            if progress_callback is not None:
+                                progress_callback(idx, total_profiles, addr or profile.target_id)
+                            break
+                else:
+                    attr, _ = lookup_memo[addr]
 
-            if addr not in lookup_memo:
-                queried += 1
-                attr, err = client.lookup_address(addr)
-                lookup_memo[addr] = (attr, err)
-                if err:
-                    errors.append(err)
-                    if "authentication failed" in err.lower():
-                        auth_failed = True
-                        break
-            else:
-                attr, _ = lookup_memo[addr]
+                if attr is not None:
+                    profile.entity_attribution = attr
+                    matched += 1
+                    note_line = f"Real-world entity: {format_entity_attribution(attr)}"
+                    if note_line not in profile.notes:
+                        profile.notes.append(note_line)
 
-            if attr is not None:
-                profile.entity_attribution = attr
-                matched += 1
-                note_line = f"Real-world entity: {format_entity_attribution(attr)}"
-                if note_line not in profile.notes:
-                    profile.notes.append(note_line)
+            if progress_callback is not None:
+                progress_callback(idx, total_profiles, addr or profile.target_id)
 
     return {
         "status": "auth_error" if auth_failed else "queried",

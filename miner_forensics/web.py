@@ -10,12 +10,14 @@ import os
 import re
 import tempfile
 import threading
+import time
 import urllib.parse
 import uuid
 import webbrowser
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import asdict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -191,11 +193,127 @@ class _ReportStore:
             return entry
 
 
+def _short_target(target: str) -> str:
+    return target if len(target) <= 18 else f"{target[:7]}..{target[-5:]}"
+
+
+class _AnalysisJobStore:
+    """Thread-safe bounded store tracking background wallet analysis jobs & progress."""
+
+    def __init__(self, max_items: int = 30) -> None:
+        self._max_items = max(1, max_items)
+        self._lock = threading.Lock()
+        self._jobs: OrderedDict[str, dict[str, Any]] = OrderedDict()
+
+    def _evict_if_needed(self) -> None:
+        while len(self._jobs) > self._max_items:
+            evict_key = next(
+                (k for k, v in self._jobs.items() if v.get("status") != "running"),
+                next(iter(self._jobs)),
+            )
+            self._jobs.pop(evict_key, None)
+
+    @staticmethod
+    def _public_snapshot(job: dict[str, Any]) -> dict[str, Any]:
+        started = float(job.get("started_monotonic") or time.monotonic())
+        finished = job.get("finished_monotonic")
+        end_t = float(finished) if finished is not None else time.monotonic()
+        elapsed = round(max(0.0, end_t - started), 1)
+        return {
+            "job_id": job["job_id"],
+            "status": job["status"],
+            "progress": job["progress"],
+            "stage": job["stage"],
+            "stage_label": job["stage_label"],
+            "detail": job["detail"],
+            "wallets_done": job["wallets_done"],
+            "wallets_total": job["wallets_total"],
+            "pairs_done": job["pairs_done"],
+            "pairs_total": job["pairs_total"],
+            "use_arkham": job["use_arkham"],
+            "arkham_done": job["arkham_done"],
+            "elapsed_seconds": elapsed,
+            "result": job["result"] if job["status"] == "completed" else None,
+            "error": job["error"],
+        }
+
+    def create(self, wallets_total: int, pairs_total: int, use_arkham: bool) -> tuple[str, threading.Event]:
+        job_id = uuid.uuid4().hex
+        cancel_event = threading.Event()
+        with self._lock:
+            self._jobs[job_id] = {
+                "job_id": job_id,
+                "status": "running",
+                "progress": 2,
+                "stage": "initializing",
+                "stage_label": "Preparing forensic pipeline",
+                "detail": f"Initializing {wallets_total} wallet(s)...",
+                "wallets_done": 0,
+                "wallets_total": wallets_total,
+                "pairs_done": 0,
+                "pairs_total": pairs_total,
+                "use_arkham": bool(use_arkham),
+                "arkham_done": 0,
+                "result": None,
+                "error": None,
+                "started_monotonic": time.monotonic(),
+                "finished_monotonic": None,
+                "cancel_event": cancel_event,
+            }
+            self._jobs.move_to_end(job_id)
+            self._evict_if_needed()
+        return job_id, cancel_event
+
+    def update(self, job_id: str, **fields: Any) -> None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return
+            if job["status"] == "cancelled" and fields.get("status") != "cancelled":
+                return
+
+            new_status = fields.get("status", job["status"])
+            if "progress" in fields and fields["progress"] is not None:
+                pct = max(0, min(100, int(fields["progress"])))
+                if new_status == "running":
+                    pct = max(int(job["progress"]), pct)
+                job["progress"] = pct
+
+            for key in ("status", "stage", "stage_label", "detail", "wallets_done", "wallets_total", "pairs_done", "pairs_total", "arkham_done", "result", "error"):
+                if key in fields:
+                    job[key] = fields[key]
+
+            if new_status in ("completed", "failed", "cancelled") and job.get("finished_monotonic") is None:
+                job["finished_monotonic"] = time.monotonic()
+
+    def cancel(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return None
+            job["cancel_event"].set()
+            if job["status"] == "running":
+                job["status"] = "cancelled"
+                job["stage"] = "cancelled"
+                job["stage_label"] = "Analysis cancelled"
+                job["detail"] = "Stopped by user."
+                job["finished_monotonic"] = time.monotonic()
+            return self._public_snapshot(job)
+
+    def snapshot(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job is None:
+                return None
+            return self._public_snapshot(job)
+
+
 class _ServerContext:
     def __init__(self, cache_path: str | Path, era_index_path: str | Path | None) -> None:
         self.cache_path = str(cache_path)
         self.era_index_path = str(era_index_path) if era_index_path else None
         self.store = _ReportStore(max_items=20)
+        self.jobs = _AnalysisJobStore(max_items=30)
 
 
 def _clean_opt_str(val: Any) -> str | None:
@@ -586,6 +704,15 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 )
                 return
 
+            if path.startswith("/api/analyze/status/"):
+                job_id = path[len("/api/analyze/status/") :].strip("/")
+                snap = ctx.jobs.snapshot(job_id)
+                if snap is None:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Analysis job not found."})
+                    return
+                self._send_json(HTTPStatus.OK, snap)
+                return
+
             if path == "/api/presets":
                 self._send_json(HTTPStatus.OK, {"presets": PRESETS})
                 return
@@ -721,6 +848,13 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             if path == "/api/analyze":
                 self._handle_analyze(body)
                 return
+            if path == "/api/analyze/start":
+                self._handle_analyze_start(body)
+                return
+            if path.startswith("/api/analyze/cancel/"):
+                job_id = path[len("/api/analyze/cancel/") :].strip("/")
+                self._handle_analyze_cancel(job_id)
+                return
             if path == "/api/inspect":
                 self._handle_inspect(body)
                 return
@@ -792,24 +926,15 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 },
             )
 
-        def _handle_analyze(self, body: dict[str, Any]) -> None:
+        def _parse_analyze_request(self, body: dict[str, Any]) -> dict[str, Any]:
             raw_targets = body.get("targets")
             if not isinstance(raw_targets, list):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "'targets' must be a list of Bitcoin addresses or block:<height>."})
-                return
+                raise ValueError("'targets' must be a list of Bitcoin addresses or block:<height>.")
             targets = [str(t).strip() for t in raw_targets if str(t).strip()]
             if not (2 <= len(targets) <= MAX_COMPARE_TARGETS):
-                self._send_json(
-                    HTTPStatus.BAD_REQUEST,
-                    {"error": f"Provide between 2 and {MAX_COMPARE_TARGETS} valid targets to compare."},
-                )
-                return
+                raise ValueError(f"Provide between 2 and {MAX_COMPARE_TARGETS} valid targets to compare.")
             for t in targets:
-                try:
-                    validate_target(t)
-                except ValueError as exc:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-                    return
+                validate_target(t)
 
             try:
                 deep = bool(body.get("deep", False))
@@ -825,63 +950,263 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 max_txs = max(10, min(1000, int(body.get("max_txs", 250))))
                 threshold = max(0.0, min(100.0, float(body.get("threshold", 65.0))))
             except (TypeError, ValueError) as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid parameter: {exc}"})
-                return
+                raise ValueError(f"Invalid parameter: {exc}") from exc
 
             arkham_key = _clean_opt_str(body.get("arkham_api_key"))
             use_arkham = bool(body.get("use_arkham", False)) or bool(arkham_key)
-            esplora_url = _clean_opt_str(body.get("esplora_url"))
-            electrum_url = _clean_opt_str(body.get("electrum_url"))
-            rpc_url = _clean_opt_str(body.get("rpc_url"))
-            era_path = _clean_opt_str(body.get("era_index"))
+            return {
+                "targets": targets,
+                "deep": deep,
+                "trace_hops": trace_hops,
+                "neighbor_window": neighbor_window,
+                "cross_chain": cross_chain,
+                "max_blocks": max_blocks,
+                "max_txs": max_txs,
+                "threshold": threshold,
+                "arkham_api_key": arkham_key,
+                "use_arkham": use_arkham,
+                "esplora_url": _clean_opt_str(body.get("esplora_url")),
+                "electrum_url": _clean_opt_str(body.get("electrum_url")),
+                "rpc_url": _clean_opt_str(body.get("rpc_url")),
+                "era_index": _clean_opt_str(body.get("era_index")),
+            }
 
-            era_idx = _open_optional_era_index(era_path, ctx.era_index_path, ctx.cache_path)
+        @staticmethod
+        def _execute_analyze(
+            params: dict[str, Any],
+            on_progress: Callable[[dict[str, Any]], None] | None = None,
+            cancel_event: threading.Event | None = None,
+        ) -> dict[str, Any]:
+            targets: list[str] = params["targets"]
+            n_targets = len(targets)
+            total_pairs = n_targets * (n_targets - 1) // 2
+            use_arkham = bool(params["use_arkham"])
+            fetch_start = 4
+            fetch_span = 70 if use_arkham else 78
+            score_start = 84 if use_arkham else 82
+
+            def is_cancelled() -> bool:
+                return bool(cancel_event is not None and cancel_event.is_set())
+
+            def emit(**fields: Any) -> None:
+                if on_progress is not None:
+                    on_progress(fields)
+
+            era_idx = _open_optional_era_index(params["era_index"], ctx.era_index_path, ctx.cache_path)
             arkham_meta: dict[str, Any] | None = None
             try:
                 with ForensicCache(ctx.cache_path) as cache:
                     fetcher = BitcoinFetcher(
                         cache=cache,
-                        max_blocks=max_blocks,
-                        max_txs=max_txs,
-                        esplora_url=esplora_url,
-                        electrum_url=electrum_url,
-                        rpc_url=rpc_url,
+                        max_blocks=params["max_blocks"],
+                        max_txs=params["max_txs"],
+                        esplora_url=params["esplora_url"],
+                        electrum_url=params["electrum_url"],
+                        rpc_url=params["rpc_url"],
                         era_index=era_idx,
                     )
+                    profiles = []
                     try:
-                        profiles = [
-                            fetcher.fetch_target(
-                                t,
-                                neighbor_window=neighbor_window,
-                                check_forks=cross_chain,
-                                trace_hops=trace_hops,
+                        for idx, t in enumerate(targets, start=1):
+                            if is_cancelled():
+                                raise InterruptedError("Analysis cancelled")
+                            pre_pct = min(
+                                fetch_start + fetch_span - 1,
+                                fetch_start + int(((idx - 0.85) / n_targets) * fetch_span),
                             )
-                            for t in targets
-                        ]
+                            emit(
+                                progress=pre_pct,
+                                stage="fetching",
+                                stage_label="Fetching wallet blockchain data",
+                                detail=f"Fetching wallet {idx} of {n_targets}: {_short_target(t)}",
+                                wallets_done=idx - 1,
+                                wallets_total=n_targets,
+                            )
+                            profiles.append(
+                                fetcher.fetch_target(
+                                    t,
+                                    neighbor_window=params["neighbor_window"],
+                                    check_forks=params["cross_chain"],
+                                    trace_hops=params["trace_hops"],
+                                )
+                            )
+                            if is_cancelled():
+                                raise InterruptedError("Analysis cancelled")
+                            post_pct = fetch_start + int((idx / n_targets) * fetch_span)
+                            emit(
+                                progress=post_pct,
+                                stage="fetching",
+                                stage_label="Fetching wallet blockchain data",
+                                detail=f"Fetched wallet {idx} of {n_targets}: {_short_target(t)}",
+                                wallets_done=idx,
+                                wallets_total=n_targets,
+                            )
                     finally:
                         fetcher.close()
 
                     if use_arkham:
-                        arkham_meta = enrich_profiles_with_arkham(profiles, cache=cache, api_key=arkham_key)
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"Blockchain fetch failed: {exc}"})
-                return
+                        if is_cancelled():
+                            raise InterruptedError("Analysis cancelled")
+                        emit(
+                            progress=74,
+                            stage="arkham",
+                            stage_label="Enriching OSINT entity attribution",
+                            detail=f"Querying Arkham Intelligence for {n_targets} target(s)...",
+                        )
+
+                        def on_arkham(done: int, total: int, label: str) -> None:
+                            pct = 74 + int((done / max(1, total)) * 10)
+                            emit(
+                                progress=min(84, pct),
+                                stage="arkham",
+                                stage_label="Enriching OSINT entity attribution",
+                                detail=f"OSINT attribution {done} of {total}: {_short_target(label)}",
+                                arkham_done=done,
+                            )
+
+                        arkham_meta = enrich_profiles_with_arkham(
+                            profiles,
+                            cache=cache,
+                            api_key=params["arkham_api_key"],
+                            progress_callback=on_arkham,
+                            cancel_check=is_cancelled,
+                        )
             finally:
                 if era_idx is not None:
                     era_idx.close()
 
-            report = analyze_wallets(profiles, cluster_threshold=threshold)
-            report_id = ctx.store.put("analysis", report)
-            self._send_json(
-                HTTPStatus.OK,
-                {
-                    "report_id": report_id,
-                    "report": report.to_dict(),
-                    "arkham_status": arkham_meta,
-                    "signal_explanations": SIGNAL_EXPLANATIONS,
-                    "patoshi_check_explanations": PATOSHI_CHECK_EXPLANATIONS,
-                },
+            if is_cancelled():
+                raise InterruptedError("Analysis cancelled")
+            emit(
+                progress=score_start,
+                stage="scoring",
+                stage_label="Running 18 forensic checks",
+                detail=f"Evaluating {total_pairs} wallet pair(s)...",
             )
+
+            score_span = 96 - score_start
+
+            def on_score(done: int, total: int, sub_stage: str) -> None:
+                if sub_stage == "finalizing":
+                    emit(
+                        progress=97,
+                        stage="finalizing",
+                        stage_label="Clustering & compiling report",
+                        detail=f"Clustering wallets across {total_pairs} scored pair(s)...",
+                        pairs_done=total_pairs,
+                        pairs_total=total_pairs,
+                    )
+                    return
+                pct = score_start + int((done / max(1, total)) * score_span)
+                emit(
+                    progress=min(96, pct),
+                    stage="scoring",
+                    stage_label="Running 18 forensic checks",
+                    detail=f"Scored {done} of {total} wallet pair(s)",
+                    pairs_done=done,
+                    pairs_total=total,
+                )
+
+            report = analyze_wallets(
+                profiles,
+                cluster_threshold=params["threshold"],
+                progress_callback=on_score,
+                cancel_check=is_cancelled,
+            )
+            emit(
+                progress=99,
+                stage="finalizing",
+                stage_label="Clustering & compiling report",
+                detail="Serializing report and citations...",
+            )
+            report_id = ctx.store.put("analysis", report)
+            return {
+                "report_id": report_id,
+                "report": report.to_dict(),
+                "arkham_status": arkham_meta,
+                "signal_explanations": SIGNAL_EXPLANATIONS,
+                "patoshi_check_explanations": PATOSHI_CHECK_EXPLANATIONS,
+            }
+
+        def _handle_analyze(self, body: dict[str, Any]) -> None:
+            try:
+                params = self._parse_analyze_request(body)
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            try:
+                payload = self._execute_analyze(params)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_GATEWAY, {"error": f"Blockchain fetch failed: {exc}"})
+                return
+
+            self._send_json(HTTPStatus.OK, payload)
+
+        def _handle_analyze_start(self, body: dict[str, Any]) -> None:
+            try:
+                params = self._parse_analyze_request(body)
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            n_targets = len(params["targets"])
+            total_pairs = n_targets * (n_targets - 1) // 2
+            job_id, cancel_evt = ctx.jobs.create(
+                wallets_total=n_targets,
+                pairs_total=total_pairs,
+                use_arkham=bool(params["use_arkham"]),
+            )
+
+            def _run_job() -> None:
+                try:
+                    payload = self._execute_analyze(
+                        params,
+                        on_progress=lambda fields: ctx.jobs.update(job_id, **fields),
+                        cancel_event=cancel_evt,
+                    )
+                except InterruptedError:
+                    ctx.jobs.update(
+                        job_id,
+                        status="cancelled",
+                        stage="cancelled",
+                        stage_label="Analysis cancelled",
+                        detail="Stopped by user.",
+                    )
+                    return
+                except Exception as exc:
+                    ctx.jobs.update(
+                        job_id,
+                        status="failed",
+                        stage="failed",
+                        stage_label="Analysis failed",
+                        detail=f"Blockchain fetch failed: {exc}",
+                        error=f"Blockchain fetch failed: {exc}",
+                    )
+                    return
+
+                ctx.jobs.update(
+                    job_id,
+                    status="completed",
+                    progress=100,
+                    stage="completed",
+                    stage_label="Analysis complete",
+                    detail=f"Completed {n_targets} wallet(s) and {total_pairs} pair(s).",
+                    wallets_done=n_targets,
+                    pairs_done=total_pairs,
+                    result=payload,
+                )
+
+            threading.Thread(target=_run_job, daemon=True).start()
+            snap = ctx.jobs.snapshot(job_id) or {"job_id": job_id, "status": "running", "progress": 2}
+            self._send_json(HTTPStatus.ACCEPTED, snap)
+
+        def _handle_analyze_cancel(self, job_id: str) -> None:
+            snap = ctx.jobs.cancel(job_id)
+            if snap is None:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Analysis job not found."})
+                return
+            self._send_json(HTTPStatus.OK, snap)
 
         def _handle_inspect(self, body: dict[str, Any]) -> None:
             target = str(body.get("target") or "").strip()
