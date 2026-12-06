@@ -138,7 +138,12 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
         r_idx = requests.get(f"{base_url}/", timeout=5)
         assert r_idx.status_code == 200 and "MinerDNA" in r_idx.text and "Start Investigating" in r_idx.text
         r_inv = requests.get(f"{base_url}/investigate", timeout=5)
-        assert r_inv.status_code == 200 and "wallet-stack" in r_inv.text
+        assert (
+            r_inv.status_code == 200
+            and "wallet-stack" in r_inv.text
+            and "Quick Tests on Scenarios" in r_inv.text
+            and "scenarios-toggle-btn" in r_inv.text
+        )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
         assert r_css.status_code == 200 and "--bg: #ffffff" in r_css.text
         r_js = requests.get(f"{base_url}/static/app.js", timeout=5)

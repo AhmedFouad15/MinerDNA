@@ -568,8 +568,84 @@ html, body {
   color: var(--ink-secondary);
 }
 
-.presets-block {
-  margin-bottom: 14px;
+.scenarios-dropdown {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 16px;
+}
+
+.scenarios-btn {
+  border-color: var(--border-strong);
+  padding: 8px 14px;
+  gap: 10px;
+}
+
+.scenarios-caret {
+  font-size: 0.78rem;
+  transition: transform 0.15s ease;
+}
+
+.scenarios-dropdown.open .scenarios-caret {
+  transform: rotate(180deg);
+}
+
+.scenarios-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(440px, calc(100vw - 56px));
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(10, 10, 10, 0.12);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scenario-item {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 9px 11px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.scenario-item:hover,
+.scenario-item:focus-visible {
+  background: var(--surface);
+  border-color: var(--border);
+  outline: none;
+}
+
+.scenario-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.scenario-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.scenario-sub {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
 }
 
 /* Forms & Inputs */

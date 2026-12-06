@@ -152,9 +152,12 @@
         </div>
         <div id="import-notice" class="import-notice hidden"></div>
 
-        <div class="presets-block">
-          <span class="field-label" style="margin-bottom:6px;">Quick Presets</span>
-          <div id="compare-presets" class="preset-strip" aria-label="Example Presets"></div>
+        <div class="scenarios-dropdown" id="scenarios-dropdown">
+          <button type="button" id="scenarios-toggle-btn" class="btn-secondary scenarios-btn" aria-expanded="false" aria-haspopup="true">
+            <span>Quick Tests on Scenarios</span>
+            <span class="scenarios-caret" aria-hidden="true">&#9662;</span>
+          </button>
+          <div id="compare-presets" class="scenarios-menu hidden" role="menu" aria-label="Quick Tests on Scenarios"></div>
         </div>
 
         <div class="controls-row">

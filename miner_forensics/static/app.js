@@ -607,6 +607,49 @@
   bindArkhamToggle("compare-arkham", "compare-arkham-key-wrap");
   bindArkhamToggle("inspect-arkham", "inspect-arkham-key-wrap");
 
+  /* ── Quick Tests on Scenarios Dropdown ────────────────────────────────── */
+  const scenariosDropdown = document.getElementById("scenarios-dropdown");
+  const scenariosToggleBtn = document.getElementById("scenarios-toggle-btn");
+  const scenariosMenu = document.getElementById("compare-presets");
+
+  function openScenariosMenu() {
+    if (!scenariosDropdown || !scenariosMenu || !scenariosToggleBtn) return;
+    scenariosDropdown.classList.add("open");
+    scenariosMenu.classList.remove("hidden");
+    scenariosToggleBtn.setAttribute("aria-expanded", "true");
+  }
+
+  function closeScenariosMenu() {
+    if (!scenariosDropdown || !scenariosMenu || !scenariosToggleBtn) return;
+    scenariosDropdown.classList.remove("open");
+    scenariosMenu.classList.add("hidden");
+    scenariosToggleBtn.setAttribute("aria-expanded", "false");
+  }
+
+  if (scenariosToggleBtn) {
+    scenariosToggleBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      const isOpen = !scenariosMenu.classList.contains("hidden");
+      if (isOpen) {
+        closeScenariosMenu();
+      } else {
+        openScenariosMenu();
+      }
+    });
+  }
+
+  document.addEventListener("click", function (ev) {
+    if (scenariosDropdown && !scenariosDropdown.contains(ev.target)) {
+      closeScenariosMenu();
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      closeScenariosMenu();
+    }
+  });
+
   async function initMeta() {
     try {
       const health = await apiJson("/api/health");
@@ -621,12 +664,22 @@
       const wrap = document.getElementById("compare-presets");
       clearNode(wrap);
       (data.presets || []).forEach(function (preset) {
-        const pill = el("button", "preset-pill", preset.title);
-        pill.type = "button";
-        pill.title = preset.subtitle || "";
-        pill.addEventListener("click", function () {
+        const itemBtn = el("button", "scenario-item");
+        itemBtn.type = "button";
+        itemBtn.setAttribute("role", "menuitem");
+
+        const topRow = el("div", "scenario-item-top");
+        topRow.appendChild(el("span", "scenario-title", preset.title));
+        const count = (preset.targets || []).length;
+        topRow.appendChild(el("span", "pill pill-muted", count + " wallets"));
+        itemBtn.appendChild(topRow);
+
+        if (preset.subtitle) {
+          itemBtn.appendChild(el("div", "scenario-sub", preset.subtitle));
+        }
+
+        itemBtn.addEventListener("click", function () {
           hideError("compare-error");
-          hideImportNotice();
           const labels = preset.labels || {};
           const items = (preset.targets || []).map(function (t) {
             return { address: t, label: labels[t] || "" };
@@ -635,8 +688,10 @@
           document.getElementById("compare-deep").checked = Boolean(preset.deep);
           document.getElementById("compare-hops").value = String(preset.trace_hops || 1);
           document.getElementById("compare-neighbor-window").value = String(preset.neighbor_window || 0);
+          closeScenariosMenu();
+          showImportNotice("Loaded scenario: " + preset.title + " (" + items.length + " wallets).");
         });
-        wrap.appendChild(pill);
+        wrap.appendChild(itemBtn);
       });
     } catch (_e) {}
   }
