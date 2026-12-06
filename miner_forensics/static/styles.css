@@ -219,12 +219,24 @@ html, body {
   height: auto;
 }
 
+.pillars-section {
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.pillars-heading {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
 .pillars-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
-  padding-top: 28px;
-  border-top: 1px solid var(--border);
 }
 
 .pillar-item {
@@ -240,7 +252,7 @@ html, body {
   color: var(--ink-muted);
 }
 
-.pillar-item h2 {
+.pillar-item h3 {
   margin: 0;
   font-size: 0.98rem;
   font-weight: 650;

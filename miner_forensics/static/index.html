@@ -15,7 +15,6 @@
         <img src="/static/minerdna-mark.png" alt="MinerDNA" class="brand-logo-mark" />
         <span class="brand-name">MinerDNA</span>
       </a>
-      <button type="button" id="nav-start-btn" class="btn-secondary">Open Workspace</button>
     </header>
 
     <main class="landing-main">
@@ -82,24 +81,31 @@
         </div>
       </section>
 
-      <section class="pillars-grid" aria-label="How MinerDNA Works">
-        <div class="pillar-item">
-          <div class="pillar-num">01</div>
-          <h2>Stack or Import Wallets</h2>
-          <p>Add addresses one by one using Add More to fold each entry cleanly, or upload an Excel (.xlsx) or JSON watchlist.</p>
-        </div>
-        <div class="pillar-item">
-          <div class="pillar-num">02</div>
-          <h2>Run 18 Forensic Checks</h2>
-          <p>Evaluate hardware nonces, RANSAC CPU extraNonce slopes, coinbase pool templates, and dust-immune graph flows.</p>
-        </div>
-        <div class="pillar-item">
-          <div class="pillar-num">03</div>
-          <h2>Explore Connected Bubbles</h2>
-          <p>Visualize related wallets as interactive bubbles joined by scored edges, verify evidence, and export PDF or HTML reports.</p>
+      <section class="pillars-section" aria-label="How it works">
+        <h2 class="pillars-heading">How it works</h2>
+        <div class="pillars-grid">
+          <div class="pillar-item">
+            <div class="pillar-num">01</div>
+            <h3>Stack or Import Wallets</h3>
+            <p>Add addresses one by one using Add More to fold each entry cleanly, or upload an Excel (.xlsx) or JSON watchlist.</p>
+          </div>
+          <div class="pillar-item">
+            <div class="pillar-num">02</div>
+            <h3>Run 18 Forensic Checks</h3>
+            <p>Evaluate hardware nonces, RANSAC CPU extraNonce slopes, coinbase pool templates, and dust-immune graph flows.</p>
+          </div>
+          <div class="pillar-item">
+            <div class="pillar-num">03</div>
+            <h3>Explore Connected Bubbles</h3>
+            <p>Visualize related wallets as interactive bubbles joined by scored edges, verify evidence, and export PDF or HTML reports.</p>
+          </div>
         </div>
       </section>
     </main>
+
+    <footer class="footer-note">
+      Confidentiality &amp; Non-Disclosure Notice: This MinerDNA workspace and all wallet watchlists, forensic analyses, relationship graphs, and exported reports are strictly confidential and proprietary. Unauthorized copying, sharing, distribution, or external disclosure of investigative inputs, methodologies, or outputs without prior written authorization is strictly prohibited.
+    </footer>
   </div>
 
   <!-- INVESTIGATION WORKSPACE SUBPAGE (/investigate, /inspect, /era-index) -->
@@ -252,7 +258,7 @@
 
         <div class="actions-bar">
           <button type="button" id="compare-run" class="btn-primary">Start Analyzing</button>
-          <span id="compare-status" class="status-note">Ready</span>
+          <span id="compare-status" class="status-note"></span>
         </div>
       </div>
 
@@ -295,7 +301,7 @@
 
         <div class="actions-bar">
           <button type="button" id="inspect-run" class="btn-primary">Inspect Target</button>
-          <span id="inspect-status" class="status-note">Ready</span>
+          <span id="inspect-status" class="status-note"></span>
         </div>
       </div>
 
@@ -361,7 +367,7 @@
     </section>
 
     <footer class="footer-note">
-      Probabilistic miner forensics engine: header nonce patterns, extraNonce trajectories, and on-chain heuristics indicate shared software, hardware classes, or entity control &mdash; never treat single weak cues in isolation as absolute cryptographic identity.
+      Confidentiality &amp; Non-Disclosure Notice: This MinerDNA workspace and all wallet watchlists, forensic analyses, relationship graphs, and exported reports are strictly confidential and proprietary. Unauthorized copying, sharing, distribution, or external disclosure of investigative inputs, methodologies, or outputs without prior written authorization is strictly prohibited.
     </footer>
   </div>
 

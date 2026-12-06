@@ -141,6 +141,8 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "MinerDNA" in r_idx.text
             and "Start Investigating" in r_idx.text
             and "minerdna-mark.png" in r_idx.text
+            and "How it works" in r_idx.text
+            and "Open Workspace" not in r_idx.text
         )
         r_mark = requests.get(f"{base_url}/static/minerdna-mark.png", timeout=5)
         assert r_mark.status_code == 200 and r_mark.content.startswith(b"\x89PNG")
@@ -156,6 +158,8 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "scenarios-toggle-btn" in r_inv.text
             and "up to 200 wallets" in r_inv.text
             and "wallet-scale-warning" in r_inv.text
+            and "Confidentiality &amp; Non-Disclosure Notice" in r_inv.text
+            and ">Ready<" not in r_inv.text
             and r_inv.text.count('class="help-tooltip"') == 8
         )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)

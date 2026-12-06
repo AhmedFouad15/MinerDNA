@@ -155,7 +155,7 @@
     } else {
       btn.disabled = false;
       btn.textContent = idleText;
-      if (statusNode) statusNode.textContent = "Ready";
+      if (statusNode) statusNode.textContent = "";
     }
   }
 
@@ -219,10 +219,6 @@
     navigateTo("/investigate", true);
     const activeInput = document.getElementById("active-wallet-addr");
     if (activeInput) activeInput.focus();
-  });
-
-  document.getElementById("nav-start-btn").addEventListener("click", function () {
-    navigateTo("/investigate", true);
   });
 
   document.getElementById("cta-inspect-single").addEventListener("click", function () {
