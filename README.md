@@ -4,6 +4,36 @@
 
 **MinerDNA** investigates whether multiple BTC wallets (Legacy `1...`, P2SH `3...`, Bech32 `bc1q...`, Taproot `bc1p...`, or `block:<height>` targets) were mined by the same physical device, mining firmware, pool setup, or controlled by the same on-chain entity across **16 research-backed forensic approaches (18 correlation analyzers)**.
 
+## Repository Structure
+
+```text
+MinerDNA/
+├── miner_forensics/           # Core extractors, analyzers, scorer, fetcher & PDF/HTML reporters
+│   ├── analyzer.py            # 18 pairwise forensic analyzers (hardware, extraNonce, timing, graph, forks)
+│   ├── cache.py               # Thread-safe SQLite block & address cache
+│   ├── citations.py           # 30 cited academic & primary forensics references
+│   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, cache-clear)
+│   ├── context_cloud.py       # Pre-BIP34 RANSAC extraNonce track recovery
+│   ├── extractor.py           # Coinbase/nonce/DER/change/circadian feature extractors
+│   ├── fetcher.py             # Dual-provider Bitcoin fetcher (blockchain.info + Esplora + 2-hop tracer)
+│   ├── fork_checker.py        # Bitcoin Cash (Haskoin) & Bitcoin SV (WhatsOnChain) fork key-reuse lookup
+│   ├── models.py              # Core dataclasses
+│   ├── patoshi.py             # Per-wallet Satoshi / Patoshi attribution scoring
+│   ├── report.py              # Terminal, JSON, SVG HTML5, and Warm Alabaster PDF reports
+│   └── scorer.py              # Decomposed miner/on-chain weighting & clustering
+├── tests/                     # Unit, Phase 2/3 verification, and live mainnet calibration tests
+├── docs/                      # Research methodology, Knowledge Base & Phase 3 deep-dive specs (Markdown)
+│   ├── RESEARCH_METHODOLOGY.md
+│   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.md
+│   └── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.md
+├── pdfs/                      # Exported Tufte Marginalia PDF monographs & sample forensic reports
+│   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf
+│   ├── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf
+│   └── MinerDNA_Sample_Report.pdf
+├── .gitignore
+└── pyproject.toml
+```
+
 ## Installation
 
 ```bash
@@ -23,28 +53,28 @@ python -m miner_forensics --help
 Compare two or more wallets or blocks (with `--deep` enabling `--neighbor-window 50`, `--cross-chain`, and `--trace-hops 2`, plus `--pdf` for an explanatory Warm Alabaster PDF):
 
 ```bash
-minerdna analyze <addr1> <addr2> [<addr3> ...] --deep --pdf report.pdf --html report.html --json report.json
+minerdna analyze <addr1> <addr2> [<addr3> ...] --deep --pdf pdfs/report.pdf --html report.html --json report.json
 ```
 
 Or invoke via module mode without shell script aliases:
 
 ```bash
-python -m miner_forensics analyze <addr1> <addr2> --trace-hops 2 --cross-chain --pdf report.pdf
+python -m miner_forensics analyze <addr1> <addr2> --trace-hops 2 --cross-chain --pdf pdfs/report.pdf
 ```
 
 Inspect a single wallet or mined block:
 
 ```bash
-python -m miner_forensics inspect 1PuJjnF476W3zXfVYmJfGnouzFDAXakkL4 --max-blocks 5 --pdf inspect.pdf
+python -m miner_forensics inspect 1PuJjnF476W3zXfVYmJfGnouzFDAXakkL4 --max-blocks 5 --pdf pdfs/inspect.pdf
 ```
 
 Run the built-in live demonstration (comparing Block 9 Patoshi, Block 10 Patoshi, Block 78 Hal Finney non-Patoshi, and modern ViaBTC Block 900000):
 
 ```bash
-python -m miner_forensics demo --deep --pdf MinerDNA_Demo_Report.pdf
+python -m miner_forensics demo --deep --pdf pdfs/MinerDNA_Demo_Report.pdf
 ```
 
-Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](RESEARCH_METHODOLOGY.md) for full academic citations, mathematical specifications, and methodology details.
+Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for full academic citations, mathematical specifications, and methodology details.
 
 Clear the local SQLite cache:
 
