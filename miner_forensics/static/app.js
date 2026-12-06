@@ -224,13 +224,261 @@
     return data;
   }
 
-  /* ── SPA View & Tab Routing (/ vs /investigate vs /inspect vs /era-index) ─ */
+  /* ── Mode Intro Pop-ups & Technical Guide Subpages ─────────────────────── */
+  const MODE_GUIDES = {
+    compare: {
+      modeKey: "compare",
+      name: "Investigate",
+      route: "/investigate",
+      guideRoute: "/guide/investigate",
+      eyebrow: "MODE 01 \u00b7 MULTI-WALLET FORENSICS",
+      goal:
+        "Detect whether multiple Bitcoin wallets or mined blocks are related to the same miner or entity.",
+      brief:
+        "Compare 2 to 200 Bitcoin addresses or mined blocks across 18 independent forensic signals to determine if they belong to the same miner, share hardware rigs, or form a connected cluster.",
+      highlights: [
+        "Tests hardware nonces, pre-BIP34 RANSAC CPU extraNonce slopes, coinbase templates, and K-hop on-chain flow.",
+        "Groups correlated targets into clusters with interactive bubble network inspection and Arkham OSINT links.",
+        "Exports signed-off PDF, standalone HTML, and structured JSON reports."
+      ],
+      lead:
+        "Investigate decomposes every unique pair of targets across miner-layer fingerprints and dust-filtered on-chain transaction graphs, then clusters strongly linked entities above your similarity threshold.",
+      sections: [
+        {
+          title: "1. Watchlist Input, Batch Import & Scope",
+          intro: "Build watchlists progressively or upload spreadsheets and JSON files without manual formatting.",
+          bullets: [
+            [{ text: "Accepts " }, { code: "2..200" }, { text: " targets mixing P2PKH (" }, { code: "1..." }, { text: "), SegWit (" }, { code: "bc1q..." }, { text: "), Taproot (" }, { code: "bc1p..." }, { text: "), and coinbase height tokens (" }, { code: "block:<height>" }, { text: ")." }],
+            [{ text: "Supports drag-and-drop " }, { code: ".xlsx" }, { text: " & " }, { code: ".json" }, { text: " import via " }, { code: "POST /api/import-wallets" }, { text: " plus instant Quick Tests on historical miner presets." }],
+            [{ text: "Optional " }, { code: "Arkham Entity Names (OSINT)" }, { text: " enriches wallet and cluster attributions with explicit source-wallet provenance while never modifying linkage scores." }]
+          ]
+        },
+        {
+          title: "2. Hardware, Coinbase & Clock Fingerprints",
+          intro: "Evaluates coinbase construction and 32-bit block header artifacts mined by each target.",
+          bullets: [
+            [{ code: "nonce_patterns" }, { text: " & " }, { code: "nonce_nibbles" }, { text: ": measures Patoshi LSB band (" }, { code: "[0..9] U [19..58]" }, { text: ", 19.53% baseline), OrganOfCorti sub-bands, and Oskarsdottir & Mallett Z/P nibble biases." }],
+            [{ code: "hardware_generation" }, { text: ", " }, { code: "extranonce_continuity" }, { text: " & " }, { code: "neighbor_ransac_cloud" }, { text: ": classifies host LE CPUs vs ByteReverse GPUs and fits piecewise linear RANSAC slopes across surrounding pre-BIP34 blocks." }],
+            [{ code: "version_rolling" }, { text: ", " }, { code: "coinbase_structure" }, { text: ", " }, { code: "coinbase_outputs" }, { text: ", " }, { code: "clock_skew_and_era" }, { text: ", " }, { code: "block_time_differences" }, { text: " & " }, { code: "block_policy" }, { text: ": inspects BIP320 bits, pool tags, AuxPoW/OP_RETURN protocols, Lerner clock monotonicity, and fullness." }]
+          ]
+        },
+        {
+          title: "3. On-Chain Graph, ECDSA & Behavioral Signals",
+          intro: "Traces indirect sweeps and wallet construction fingerprints while resisting spam dust and exchange hubs.",
+          bullets: [
+            [{ code: "onchain_graph" }, { text: " & " }, { code: "peel_chain_2hop" }, { text: ": checks CoinJoin-guarded CIOH, direct transfers, shared consolidations, and bidirectional " }, { code: "1..4" }, { text: "-hop BFS while dropping " }, { code: "<50,000 sat" }, { text: " dust and blocking high-degree hubs." }],
+            [{ code: "ecdsa_signatures" }, { text: " & " }, { code: "tx_behavior" }, { text: ": parses DER " }, { code: "(r, s)" }, { text: " Low-S/High-S, Low-R grinding, nonce " }, { code: "r" }, { text: "-collisions, RBF flags, locktime rules, BIP69 sorting, and guarded change offsets." }],
+            [{ code: "dormant_awakening" }, { text: ", " }, { code: "crosschain_fork_reuse" }, { text: " & " }, { code: "circadian_sleep" }, { text: ": evaluates synchronized multi-year wakes, BCH/BSV post-fork spends, and circular Rayleigh / Mardia-Watson-Wheeler sleep tests." }]
+          ]
+        },
+        {
+          title: "4. Score Blending, Clustering & Node Options",
+          intro: "Calibrated aggregation prevents noisy single cues or public hubs from inflating cluster membership.",
+          bullets: [
+            [{ text: "When both miner-layer evidence and strong on-chain graph evidence exist, " }, { code: "scorer.py" }, { text: " uses a decomposed " }, { code: "55% / 45%" }, { text: " weighted blend." }],
+            [{ text: "Pairs scoring " }, { code: ">= threshold" }, { text: " (default " }, { code: "65/100" }, { text: ") connect in the interactive SVG bubble graph and cluster components." }],
+            [{ text: "Under Advanced Options, supply local " }, { code: "Era Index SQLite" }, { text: ", " }, { code: "Esplora" }, { text: ", " }, { code: "Electrum" }, { text: ", or " }, { code: "Bitcoin Core RPC" }, { text: " endpoints for high-speed batch runs." }]
+          ]
+        }
+      ]
+    },
+    inspect: {
+      modeKey: "inspect",
+      name: "Inspect",
+      route: "/inspect",
+      guideRoute: "/guide/inspect",
+      eyebrow: "MODE 02 \u00b7 SINGLE-TARGET AUDIT",
+      goal:
+        "Determine whether a single Bitcoin wallet or mined block matches Satoshi Nakamoto's Patoshi miner fingerprint and audit its coinbase profile.",
+      brief:
+        "Evaluate one Bitcoin address or coinbase block height against 7 Patoshi / Satoshi attribution criteria, header signatures, and sampled mined-block telemetry.",
+      highlights: [
+        "Evaluates the Patoshi LSB band, OrganOfCorti sub-bands, and nonce nibble anomalies.",
+        "Checks pre-BIP34 extraNonce monotonicity, +-50 neighbor RANSAC tracks, and spend status.",
+        "Exports single-target PDF and JSON attribution dossiers with optional Arkham verification."
+      ],
+      lead:
+        "Inspect focuses deeply on a single wallet or mined block, auditing low-level coinbase scripts, header timestamps, hardware byte-order signatures, and Patoshi attribution indicators.",
+      sections: [
+        {
+          title: "1. Seven Patoshi / Satoshi Attribution Criteria",
+          intro: "Each check emits PASS, FAIL, or INFO evidence plus literature provenance.",
+          bullets: [
+            [{ code: "Patoshi LSB Band" }, { text: ": checks whether 32-bit block nonces fall inside " }, { code: "[0..9] U [19..58]" }, { text: " (exact 50/256 = 19.53% uniform random probability) and OrganOfCorti/TechMiX sub-bands." }],
+            [{ code: "Nibble & Endian Signatures" }, { text: ": evaluates 8-nibble Z/P anomalies (Oskarsdottir & Mallett) alongside host little-endian CPU byte-order checks." }],
+            [{ code: "Coinbase & Spend Discipline" }, { text: ": inspects legacy " }, { code: "P2PK" }, { text: " script conventions and classifies reward coins as unspent, early 2009 test spends, or post-Satoshi spends." }]
+          ]
+        },
+        {
+          title: "2. Neighbor Context & Clock Consistency",
+          intro: "Single coinbases are contextualized against adjacent pre-BIP34 blocks.",
+          bullets: [
+            [{ text: "Enabling " }, { code: "Deep Inspection" }, { text: " samples " }, { code: "+-50" }, { text: " neighboring blocks to verify monotonic " }, { code: "extraNonce" }, { text: " continuity and RANSAC slope membership." }],
+            [{ text: "Verifies Patoshi-era inter-block pacing (" }, { code: ">= 300s" }, { text: " interval floor) and checks header timestamps against Lerner's single-clock rules." }]
+          ]
+        },
+        {
+          title: "3. OSINT Provenance & Technical Outputs",
+          intro: "Produces an auditable breakdown of every sampled coinbase block.",
+          bullets: [
+            [{ text: "Optional " }, { code: "Arkham Entity Name (OSINT)" }, { text: " labels recognized wallets with exact source provenance without altering " }, { code: "satoshi_score" }, { text: "." }],
+            [{ text: "Renders block-by-block metrics (" }, { code: "Height" }, { text: ", " }, { code: "Nonce Hex" }, { text: ", " }, { code: "LSB" }, { text: ", " }, { code: "ExtraNonce" }, { text: ", " }, { code: "Payout" }, { text: ") and exports to PDF or JSON." }]
+          ]
+        }
+      ]
+    },
+    era: {
+      modeKey: "era",
+      name: "Era Index",
+      route: "/era-index",
+      guideRoute: "/guide/era-index",
+      eyebrow: "MODE 03 \u00b7 LOCAL PRE-BIP34 ARCHIVE",
+      goal:
+        "Discover sibling blocks mined by the same early CPU/rig and accelerate pre-BIP34 forensic lookups offline with zero API calls.",
+      brief:
+        "Build and query a local SQLite archive of early Bitcoin blocks (#0 .. #227,835) to recover same-miner extraNonce tracks in milliseconds.",
+      highlights: [
+        "Resumable SQLite ingestion of pre-BIP34 coinbase headers, extraNonce, and P2PK payout addresses.",
+        "Runs RANSAC linear slope discovery around any target height to reveal co-mined sibling blocks.",
+        "Eliminates repeated public API lookups during Investigate and Inspect neighbor scans."
+      ],
+      lead:
+        "Era Index pre-archives historical coinbase metadata before BIP34 height encoding activated at block #227,836, enabling instant offline RANSAC track decomposition.",
+      sections: [
+        {
+          title: "1. Resumable Pre-BIP34 Block Ingestion",
+          intro: "Persists block headers and decoded coinbase fields incrementally into SQLite.",
+          bullets: [
+            [{ text: "Covers heights " }, { code: "0 .. 227,835" }, { text: " (" }, { code: "BIP34_ACTIVATION_HEIGHT = 227,836" }, { text: ") into " }, { code: "era_index.sqlite" }, { text: " or any custom database path." }],
+            [{ text: "Web UI processes batches up to " }, { code: "500" }, { text: " blocks per request and skips already-indexed heights; full multi-year spans run via CLI " }, { code: "minerdna index-era" }, { text: "." }],
+            [{ text: "Extracts nonce LSB flags, Patoshi-band indicators, decoded integer " }, { code: "extraNonce" }, { text: ", and RIPEMD-160 derived " }, { code: "P2PK" }, { text: " payout addresses." }]
+          ]
+        },
+        {
+          title: "2. RANSAC Sibling Block Discovery",
+          intro: "Separates interleaved early miners sharing a continuous time-vs-extraNonce trajectory.",
+          bullets: [
+            [{ text: "Scans a configurable window (" }, { code: "+-10 .. 1,000" }, { text: " blocks) around any target height directly from SQLite." }],
+            [{ text: "Fits piecewise linear RANSAC tracks over " }, { code: "(timestamp, extraNonce)" }, { text: " to isolate single physical CPU/rig runs from concurrent miners." }],
+            [{ text: "Reports track height span, inlier count, coefficient of determination (" }, { code: "R^2" }, { text: "), estimated hashrate (" }, { code: "MH/s" }, { text: "), and derived payout addresses." }]
+          ]
+        },
+        {
+          title: "3. Automatic Pipeline Acceleration",
+          intro: "Seamlessly speeds up neighbor context queries across the workspace.",
+          bullets: [
+            [{ text: "When " }, { code: "era_index.sqlite" }, { text: " is present or configured under Advanced Options, " }, { code: "Investigate" }, { text: " and " }, { code: "Inspect" }, { text: " query local SQLite rows before hitting remote APIs." }],
+            [{ text: "Pairs cleanly with custom " }, { code: "Esplora" }, { text: " or " }, { code: "Bitcoin Core RPC" }, { text: " nodes for high-throughput local indexing." }]
+          ]
+        }
+      ]
+    }
+  };
+
+  /* ── SPA View, Mode Pop-up & Guide Subpage Routing ─────────────────────── */
   const landingView = document.getElementById("view-landing");
   const appView = document.getElementById("view-app");
+  let currentModeKey = null;
+  let activeIntroModeKey = null;
 
-  function setActiveTab(tabName) {
+  function appendRichSpecItem(parentLi, tokens) {
+    (tokens || []).forEach(function (tok) {
+      if (tok && tok.code !== undefined) {
+        parentLi.appendChild(el("code", "", tok.code));
+      } else if (tok && tok.text !== undefined) {
+        parentLi.appendChild(document.createTextNode(tok.text));
+      }
+    });
+  }
+
+  function closeModeIntroModal() {
+    const modal = document.getElementById("mode-intro-modal");
+    if (modal) modal.classList.add("hidden");
+    activeIntroModeKey = null;
+    const progModal = document.getElementById("analyze-progress-modal");
+    if (!progModal || progModal.classList.contains("hidden")) {
+      document.body.style.overflow = "";
+    }
+  }
+
+  function openModeIntroModal(modeKey) {
+    const guide = MODE_GUIDES[modeKey];
+    const modal = document.getElementById("mode-intro-modal");
+    if (!guide || !modal) return;
+    activeIntroModeKey = modeKey;
+    document.getElementById("mode-intro-eyebrow").textContent = guide.eyebrow;
+    document.getElementById("mode-intro-title").textContent = guide.name + " Mode";
+    const goalEl = document.getElementById("mode-intro-goal");
+    if (goalEl) {
+      clearNode(goalEl);
+      goalEl.appendChild(el("strong", "", "Goal: "));
+      goalEl.appendChild(document.createTextNode(guide.goal || ""));
+    }
+    document.getElementById("mode-intro-summary").textContent = guide.brief;
+
+    const ul = document.getElementById("mode-intro-bullets");
+    clearNode(ul);
+    guide.highlights.forEach(function (txt) {
+      ul.appendChild(el("li", "", txt));
+    });
+
+    document.body.style.overflow = "hidden";
+    modal.classList.remove("hidden");
+  }
+
+  function renderModeGuide(modeKey) {
+    const guide = MODE_GUIDES[modeKey] || MODE_GUIDES.compare;
+    const root = document.getElementById("mode-guide-content");
+    if (!root) return;
+    clearNode(root);
+
+    const topBar = el("div", "guide-topbar");
+    const backBtn = el("button", "btn-secondary", "\u2190 Back to " + guide.name);
+    backBtn.type = "button";
+    backBtn.addEventListener("click", function () {
+      navigateTo(guide.route, true, { showIntro: false });
+    });
+    topBar.appendChild(backBtn);
+    topBar.appendChild(el("span", "pill pill-muted", "TECHNICAL DOCUMENTATION \u00b7 " + guide.name.toUpperCase()));
+    root.appendChild(topBar);
+
+    const hero = el("div", "card guide-hero");
+    hero.appendChild(el("div", "mode-modal-eyebrow", guide.eyebrow));
+    hero.appendChild(el("h2", "guide-title", guide.name + " \u2014 Technical Guide"));
+    hero.appendChild(el("p", "guide-lead", guide.lead));
+    root.appendChild(hero);
+
+    const grid = el("div", "guide-grid");
+    guide.sections.forEach(function (sec) {
+      const secCard = el("div", "guide-section-card");
+      secCard.appendChild(el("h3", "", sec.title));
+      secCard.appendChild(el("p", "", sec.intro));
+      const ul = el("ul", "guide-spec-list");
+      (sec.bullets || []).forEach(function (tokens) {
+        const li = el("li");
+        appendRichSpecItem(li, tokens);
+        ul.appendChild(li);
+      });
+      secCard.appendChild(ul);
+      grid.appendChild(secCard);
+    });
+    root.appendChild(grid);
+
+    const bottomCard = el("div", "card guide-footer-cta");
+    bottomCard.appendChild(el("span", "status-note", "Ready to run " + guide.name + "? Return to the interactive workspace with your current inputs preserved."));
+    const openWsBtn = el("button", "btn-primary", "Open " + guide.name + " Workspace");
+    openWsBtn.type = "button";
+    openWsBtn.addEventListener("click", function () {
+      navigateTo(guide.route, true, { showIntro: false });
+    });
+    bottomCard.appendChild(openWsBtn);
+    root.appendChild(bottomCard);
+  }
+
+  function setActiveTab(tabName, highlightTabName) {
+    const navTarget = highlightTabName || tabName;
     document.querySelectorAll(".tab-btn").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-tab") === tabName);
+      b.classList.toggle("active", b.getAttribute("data-tab") === navTarget);
     });
     document.querySelectorAll(".tab-panel").forEach(function (p) {
       p.classList.toggle("active", p.id === "panel-" + tabName);
@@ -240,56 +488,103 @@
     }
   }
 
-  function navigateTo(routePath, pushState) {
+  function navigateTo(routePath, pushState, options) {
     const norm = routePath || "/";
+    const opts = options || {};
     if (pushState && window.history && window.history.pushState) {
       window.history.pushState({ path: norm }, "", norm);
     }
     if (norm === "/") {
+      closeModeIntroModal();
+      currentModeKey = null;
       landingView.classList.remove("hidden");
       appView.classList.add("hidden");
       return;
     }
     landingView.classList.add("hidden");
     appView.classList.remove("hidden");
-    if (norm === "/inspect") {
-      setActiveTab("inspect");
-    } else if (norm === "/era-index") {
-      setActiveTab("era");
-    } else {
-      setActiveTab("compare");
+
+    if (norm.indexOf("/guide/") === 0) {
+      closeModeIntroModal();
+      const gSlug = norm.slice("/guide/".length);
+      const guideKey = gSlug === "inspect" ? "inspect" : gSlug === "era-index" ? "era" : "compare";
+      currentModeKey = guideKey;
+      setActiveTab("guide", guideKey);
+      renderModeGuide(guideKey);
+      if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const nextMode = norm === "/inspect" ? "inspect" : norm === "/era-index" ? "era" : "compare";
+    currentModeKey = nextMode;
+    setActiveTab(nextMode, nextMode);
+    if (opts.showIntro) {
+      openModeIntroModal(nextMode);
     }
   }
 
+  const modeIntroModalEl = document.getElementById("mode-intro-modal");
+  const modeIntroDismissBtn = document.getElementById("mode-intro-dismiss");
+  const modeIntroLearnBtn = document.getElementById("mode-intro-learn-more");
+  if (modeIntroDismissBtn) {
+    modeIntroDismissBtn.addEventListener("click", closeModeIntroModal);
+  }
+  if (modeIntroModalEl) {
+    modeIntroModalEl.addEventListener("click", function (ev) {
+      if (ev.target === modeIntroModalEl) {
+        closeModeIntroModal();
+      }
+    });
+  }
+  if (modeIntroLearnBtn) {
+    modeIntroLearnBtn.addEventListener("click", function () {
+      const targetKey = activeIntroModeKey || currentModeKey || "compare";
+      const guide = MODE_GUIDES[targetKey];
+      closeModeIntroModal();
+      if (guide) {
+        navigateTo(guide.guideRoute, true, { showIntro: false });
+      }
+    });
+  }
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && modeIntroModalEl && !modeIntroModalEl.classList.contains("hidden")) {
+      closeModeIntroModal();
+    }
+  });
+
   window.addEventListener("popstate", function () {
-    navigateTo(window.location.pathname, false);
+    closeModeIntroModal();
+    navigateTo(window.location.pathname, false, { showIntro: false });
   });
 
   document.getElementById("cta-start-investigating").addEventListener("click", function () {
-    navigateTo("/investigate", true);
+    const shouldShow = currentModeKey !== "compare";
+    navigateTo("/investigate", true, { showIntro: shouldShow });
     const activeInput = document.getElementById("active-wallet-addr");
     if (activeInput) activeInput.focus();
   });
 
   document.getElementById("cta-inspect-single").addEventListener("click", function () {
-    navigateTo("/inspect", true);
+    const shouldShow = currentModeKey !== "inspect";
+    navigateTo("/inspect", true, { showIntro: shouldShow });
   });
 
   document.getElementById("app-brand-home").addEventListener("click", function (ev) {
     ev.preventDefault();
-    navigateTo("/", true);
+    navigateTo("/", true, { showIntro: false });
   });
 
   document.getElementById("landing-brand-link").addEventListener("click", function (ev) {
     ev.preventDefault();
-    navigateTo("/", true);
+    navigateTo("/", true, { showIntro: false });
   });
 
   document.querySelectorAll(".tab-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const targetTab = btn.getAttribute("data-tab");
       const route = targetTab === "inspect" ? "/inspect" : targetTab === "era" ? "/era-index" : "/investigate";
-      navigateTo(route, true);
+      const shouldShow = currentModeKey !== targetTab;
+      navigateTo(route, true, { showIntro: shouldShow });
     });
   });
 
@@ -874,6 +1169,7 @@
       legend.appendChild(sp);
     });
     leftHead.appendChild(legend);
+    leftHead.appendChild(el("div", "status-note", "Click any bubble or edge to inspect details \u00b7 Drag smoothly to arrange."));
     toolbar.appendChild(leftHead);
 
     const ctrls = el("div", "graph-controls");
@@ -915,14 +1211,14 @@
       }
     });
 
-    const layoutGrid = el("div", "graph-layout");
+    const layoutGrid = el("div", "graph-layout inspector-closed");
     const canvasWrap = el("div", "graph-canvas-wrap");
-    const inspector = el("div", "inspector-panel");
+    const inspector = el("div", "inspector-panel hidden");
 
-    const VB_W = 860;
-    const VB_H = 460;
+    let vbW = 860;
+    let vbH = 450;
     const svg = svgEl("svg", {
-      viewBox: "0 0 " + VB_W + " " + VB_H,
+      viewBox: "0 0 " + vbW + " " + vbH,
       class: "graph-svg",
       role: "img",
       "aria-label": "Interactive Bitcoin Miner Wallet Relationship Graph",
@@ -933,7 +1229,8 @@
     pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "#ebebeb" }));
     defs.appendChild(pat);
     svg.appendChild(defs);
-    svg.appendChild(svgEl("rect", { width: VB_W, height: VB_H, fill: "url(#graphDotGrid)" }));
+    const bgRect = svgEl("rect", { width: vbW, height: vbH, fill: "url(#graphDotGrid)" });
+    svg.appendChild(bgRect);
 
     const edgeLayer = svgEl("g", { class: "graph-edges" });
     const nodeLayer = svgEl("g", { class: "graph-nodes" });
@@ -946,7 +1243,7 @@
     card.appendChild(layoutGrid);
     parentContainer.appendChild(card);
 
-    let nodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
+    let nodes = computeBubbleLayout(wallets, edges, clusterMap, vbW, vbH);
     const nodeById = new Map();
     nodes.forEach(function (nd) {
       nd.vx = 0;
@@ -959,7 +1256,7 @@
     const walletById = new Map();
     wallets.forEach(function (w) { walletById.set(w.target_id, w); });
 
-    let selectedBubbleId = wallets.length ? wallets[0].target_id : null;
+    let selectedBubbleId = null;
     let selectedEdgeIdx = null;
 
     const edgeVisuals = [];
@@ -995,16 +1292,26 @@
       };
     }
 
-    function renderInspectorDefault() {
+    function closeInspector() {
+      selectedBubbleId = null;
+      selectedEdgeIdx = null;
+      refreshSelectionRings();
       clearNode(inspector);
-      inspector.appendChild(el("h3", "section-title", "Graph Inspector"));
-      inspector.appendChild(
-        el(
-          "p",
-          "section-desc",
-          "Drag any wallet bubble smoothly to arrange the map. Click a bubble or scored edge to inspect cluster members, Patoshi checks, and Arkham profile links."
-        )
-      );
+      inspector.classList.add("hidden");
+      layoutGrid.classList.add("inspector-closed");
+      scheduleCanvasSync(true);
+    }
+
+    function makeInspectorCloseBtn() {
+      const btn = el("button", "inspector-close-btn", "\u00d7");
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Close details");
+      btn.title = "Close details";
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        closeInspector();
+      });
+      return btn;
     }
 
     function showBubbleInspector(addr) {
@@ -1019,16 +1326,21 @@
       const clusterMembers = clInfo.members && clInfo.members.length ? clInfo.members : [addr];
       const customLbl = labelMap[addr] || "";
 
+      layoutGrid.classList.remove("inspector-closed");
+      inspector.classList.remove("hidden");
       clearNode(inspector);
       const headRow = el("div", "cluster-head");
       headRow.appendChild(el("strong", "", customLbl || shortAddr(addr, 18)));
-      headRow.appendChild(
+      const headActions = el("div", "inspector-header-actions");
+      headActions.appendChild(
         el(
           "span",
           clInfo.size > 1 ? "pill pill-solid" : "pill pill-muted",
           clInfo.size > 1 ? "Cluster " + clInfo.index + " \u00b7 " + clInfo.size + " wallets" : "Singleton"
         )
       );
+      headActions.appendChild(makeInspectorCloseBtn());
+      headRow.appendChild(headActions);
       inspector.appendChild(headRow);
 
       const chip = el("div", "addr-chip", addr);
@@ -1183,6 +1495,7 @@
         });
         inspector.appendChild(lst);
       }
+      scheduleCanvasSync(true);
     }
 
     function showEdgeInspector(edge) {
@@ -1191,10 +1504,15 @@
       refreshSelectionRings();
 
       const p = edge.pair;
+      layoutGrid.classList.remove("inspector-closed");
+      inspector.classList.remove("hidden");
       clearNode(inspector);
       const head = el("div", "cluster-head");
       head.appendChild(el("strong", "", "Pairwise Relationship"));
-      head.appendChild(makeScorePill(p.overall_score, p.overall_score.toFixed(1) + "/100"));
+      const edgeActions = el("div", "inspector-header-actions");
+      edgeActions.appendChild(makeScorePill(p.overall_score, p.overall_score.toFixed(1) + "/100"));
+      edgeActions.appendChild(makeInspectorCloseBtn());
+      head.appendChild(edgeActions);
       inspector.appendChild(head);
 
       const nameA = labelMap[p.wallet_a] || shortAddr(p.wallet_a, 16);
@@ -1240,6 +1558,7 @@
         }
       });
       inspector.appendChild(jumpBtn);
+      scheduleCanvasSync(true);
     }
 
     function refreshSelectionRings() {
@@ -1344,7 +1663,7 @@
 
     /* Smooth rAF Physics, Grab-Offset Drag & Elastic Neighbor Separation */
     function clientToSvgWithCtm(clientX, clientY, invCtm) {
-      if (!invCtm) return { x: VB_W / 2, y: VB_H / 2 };
+      if (!invCtm) return { x: vbW / 2, y: vbH / 2 };
       const pt = svg.createSVGPoint();
       pt.x = clientX;
       pt.y = clientY;
@@ -1366,8 +1685,8 @@
     let lastFrameMs = 0;
 
     function clampNode(nd) {
-      nd.x = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, nd.x));
-      nd.y = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, nd.y));
+      nd.x = Math.max(nd.r + 12, Math.min(vbW - nd.r - 12, nd.x));
+      nd.y = Math.max(nd.r + 12, Math.min(vbH - nd.r - 28, nd.y));
     }
 
     function stepPhysics(now) {
@@ -1516,6 +1835,85 @@
       animRafId = window.requestAnimationFrame(stepPhysics);
     }
 
+    const INITIAL_CANVAS_H = 450;
+    let canvasSyncInitialized = false;
+    let syncRafPending = false;
+    let syncShouldAnimate = false;
+
+    function syncCanvasBounds(animateNodes) {
+      if (!svg.isConnected) return;
+      const isClosed = inspector.classList.contains("hidden");
+      const rect = canvasWrap.getBoundingClientRect();
+      const nextW = Math.max(320, Math.round(rect.width || vbW));
+      const nextH = isClosed
+        ? INITIAL_CANVAS_H
+        : Math.max(INITIAL_CANVAS_H, Math.round(rect.height || INITIAL_CANVAS_H));
+      if (Math.abs(nextW - vbW) < 2 && Math.abs(nextH - vbH) < 2) {
+        return;
+      }
+
+      const oldW = vbW;
+      const oldH = vbH;
+      vbW = nextW;
+      vbH = nextH;
+      svg.setAttribute("viewBox", "0 0 " + vbW + " " + vbH);
+      bgRect.setAttribute("width", String(vbW));
+      bgRect.setAttribute("height", String(vbH));
+      if (dragState) {
+        dragState.invCtm = null;
+      }
+
+      const remapped = new Map();
+      nodes.forEach(function (nd) {
+        const src = resetTargets && resetTargets.get(nd.id) ? resetTargets.get(nd.id) : nd;
+        const padX = nd.r + 22;
+        const padY = nd.r + 30;
+        const oldSpanX = Math.max(1, oldW - 2 * padX);
+        const oldSpanY = Math.max(1, oldH - 2 * padY);
+        const newSpanX = Math.max(1, vbW - 2 * padX);
+        const newSpanY = Math.max(1, vbH - 2 * padY);
+        const relX = (src.x - padX) / oldSpanX;
+        const relY = (src.y - padY) / oldSpanY;
+        let nx = padX + relX * newSpanX;
+        let ny = padY + relY * newSpanY;
+        nx = Math.max(nd.r + 12, Math.min(vbW - nd.r - 12, nx));
+        ny = Math.max(nd.r + 12, Math.min(vbH - nd.r - 28, ny));
+        remapped.set(nd.id, { x: nx, y: ny });
+      });
+
+      if (animateNodes && !dragState) {
+        resetTargets = remapped;
+        ensureAnimLoop();
+      } else if (!dragState) {
+        nodes.forEach(function (nd) {
+          const pos = remapped.get(nd.id);
+          if (!pos) return;
+          nd.x = pos.x;
+          nd.y = pos.y;
+          nd.renderX = pos.x;
+          nd.renderY = pos.y;
+          const nv = nodeVisuals.get(nd.id);
+          if (nv) {
+            nv.group.setAttribute("transform", "translate(" + pos.x.toFixed(1) + "," + pos.y.toFixed(1) + ")");
+          }
+        });
+        updateEdgePositions();
+      }
+    }
+
+    function scheduleCanvasSync(animateNodes) {
+      syncShouldAnimate = syncShouldAnimate || Boolean(animateNodes);
+      if (syncRafPending) return;
+      syncRafPending = true;
+      window.requestAnimationFrame(function () {
+        syncRafPending = false;
+        const anim = canvasSyncInitialized ? syncShouldAnimate : false;
+        syncShouldAnimate = false;
+        syncCanvasBounds(anim);
+        canvasSyncInitialized = true;
+      });
+    }
+
     /* Build Draggable SVG Bubbles */
     nodes.forEach(function (nd) {
       const g = svgEl("g", {
@@ -1633,8 +2031,8 @@
         );
         const inv = dragState.invCtm || (svg.getScreenCTM() ? svg.getScreenCTM().inverse() : null);
         const pos = clientToSvgWithCtm(ev.clientX, ev.clientY, inv);
-        dragState.targetX = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, pos.x + dragState.grabOffset.x));
-        dragState.targetY = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, pos.y + dragState.grabOffset.y));
+        dragState.targetX = Math.max(nd.r + 12, Math.min(vbW - nd.r - 12, pos.x + dragState.grabOffset.x));
+        dragState.targetY = Math.max(nd.r + 12, Math.min(vbH - nd.r - 28, pos.y + dragState.grabOffset.y));
       });
 
       function finishBubbleDrag(ev) {
@@ -1666,11 +2064,22 @@
     });
 
     svg.addEventListener("click", function () {
-      selectedBubbleId = null;
-      selectedEdgeIdx = null;
-      refreshSelectionRings();
-      renderInspectorDefault();
+      if (!inspector.classList.contains("hidden")) {
+        closeInspector();
+      }
     });
+
+    function onGraphKeyDown(ev) {
+      if (!svg.isConnected) {
+        document.removeEventListener("keydown", onGraphKeyDown);
+        return;
+      }
+      const modal = document.getElementById("analyze-progress-modal");
+      if (ev.key === "Escape" && !inspector.classList.contains("hidden") && (!modal || modal.classList.contains("hidden"))) {
+        closeInspector();
+      }
+    }
+    document.addEventListener("keydown", onGraphKeyDown);
 
     weakChk.addEventListener("change", function () {
       updateEdgePositions();
@@ -1678,7 +2087,7 @@
     });
 
     resetBtn.addEventListener("click", function () {
-      const freshNodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
+      const freshNodes = computeBubbleLayout(wallets, edges, clusterMap, vbW, vbH);
       resetTargets = new Map();
       freshNodes.forEach(function (fresh) {
         resetTargets.set(fresh.id, { x: fresh.x, y: fresh.y });
@@ -1686,12 +2095,19 @@
       ensureAnimLoop();
     });
 
-    updateEdgePositions();
-    if (selectedBubbleId) {
-      showBubbleInspector(selectedBubbleId);
-    } else {
-      renderInspectorDefault();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(function () {
+        if (!svg.isConnected) {
+          ro.disconnect();
+          return;
+        }
+        scheduleCanvasSync(canvasSyncInitialized);
+      });
+      ro.observe(canvasWrap);
     }
+
+    updateEdgePositions();
+    scheduleCanvasSync(false);
   }
 
   /* ── Render Full Forensic Report ───────────────────────────────────────── */
@@ -2270,6 +2686,9 @@
   /* ── Analysis Progress Popup Modal Controller ──────────────────────────── */
   let progressElapsedTimer = null;
   let progressStartMs = 0;
+  let progressEtaEndMs = 0;
+  let progressOvertime = false;
+  let progressCompleted = false;
   let displayedProgressPct = 0;
   let activeCancelHandler = null;
 
@@ -2277,6 +2696,24 @@
     return new Promise(function (resolve) {
       setTimeout(resolve, ms);
     });
+  }
+
+  function estimateAnalysisSeconds(body, totalWallets, totalPairs) {
+    const perWallet =
+      (body && body.deep ? 3.5 : 1.8) +
+      ((Number((body && body.neighbor_window) || 0) / 25) * 0.9) +
+      (Math.max(0, Number((body && body.trace_hops) || 1) - 1) * 1.4) +
+      (body && body.use_arkham ? 0.8 : 0);
+    const pairTime = totalPairs * (body && body.deep ? 0.12 : 0.05);
+    return Math.max(6, Math.round(totalWallets * perWallet + pairTime));
+  }
+
+  function formatRemainingTime(seconds) {
+    const s = Math.max(1, Math.ceil(seconds));
+    if (s < 60) return "~" + s + "s";
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return "~" + m + "m " + (rem < 10 ? "0" : "") + rem + "s";
   }
 
   function applyStepStates(stage, status) {
@@ -2309,7 +2746,7 @@
     return { stepWallets: stepWallets, stepPairs: stepPairs };
   }
 
-  function openAnalysisProgressModal(totalWallets, totalPairs, onCancel) {
+  function openAnalysisProgressModal(totalWallets, totalPairs, estimatedSec, onCancel) {
     if (progressElapsedTimer) {
       clearInterval(progressElapsedTimer);
       progressElapsedTimer = null;
@@ -2322,12 +2759,16 @@
     const stageEl = document.getElementById("analyze-progress-stage");
     const detailEl = document.getElementById("analyze-progress-detail");
     const elapsedEl = document.getElementById("analyze-progress-elapsed");
+    const etaEl = document.getElementById("analyze-progress-eta");
     const cancelBtn = document.getElementById("analyze-progress-cancel");
     const stepWallets = document.getElementById("progress-step-wallets");
     const stepPairs = document.getElementById("progress-step-pairs");
 
     displayedProgressPct = 2;
     progressStartMs = Date.now();
+    progressEtaEndMs = progressStartMs + Math.max(5, Number(estimatedSec || 10)) * 1000;
+    progressOvertime = false;
+    progressCompleted = false;
     activeCancelHandler = onCancel;
 
     dot.classList.remove("done");
@@ -2338,6 +2779,10 @@
     stageEl.textContent = "Preparing forensic pipeline...";
     detailEl.textContent = "Initializing " + totalWallets + " wallet(s)...";
     elapsedEl.textContent = "Elapsed: 0.0s";
+    if (etaEl) {
+      etaEl.classList.remove("is-overtime");
+      etaEl.textContent = "Est. remaining: " + formatRemainingTime(estimatedSec || 10);
+    }
     stepWallets.textContent = "0/" + totalWallets;
     stepPairs.textContent = "0/" + totalPairs;
     applyStepStates("initializing", "running");
@@ -2354,8 +2799,20 @@
     modal.classList.remove("hidden");
 
     progressElapsedTimer = setInterval(function () {
-      const secs = ((Date.now() - progressStartMs) / 1000).toFixed(1);
+      const nowMs = Date.now();
+      const secs = ((nowMs - progressStartMs) / 1000).toFixed(1);
       elapsedEl.textContent = "Elapsed: " + secs + "s";
+      if (!progressCompleted && etaEl) {
+        const remSec = (progressEtaEndMs - nowMs) / 1000;
+        if (remSec > 0 && !progressOvertime) {
+          etaEl.classList.remove("is-overtime");
+          etaEl.textContent = "Est. remaining: " + formatRemainingTime(remSec);
+        } else {
+          progressOvertime = true;
+          etaEl.classList.add("is-overtime");
+          etaEl.textContent = "It's taking longer than expected, please be patient.";
+        }
+      }
     }, 200);
   }
 
@@ -2367,6 +2824,7 @@
     const dot = document.getElementById("analyze-progress-dot");
     const stageEl = document.getElementById("analyze-progress-stage");
     const detailEl = document.getElementById("analyze-progress-detail");
+    const etaEl = document.getElementById("analyze-progress-eta");
     const stepWallets = document.getElementById("progress-step-wallets");
     const stepPairs = document.getElementById("progress-step-pairs");
 
@@ -2391,8 +2849,21 @@
     applyStepStates(stage, st);
 
     if (displayedProgressPct >= 100 || st === "completed") {
+      progressCompleted = true;
       fill.classList.add("is-complete");
       dot.classList.add("done");
+      if (etaEl) {
+        etaEl.classList.remove("is-overtime");
+        etaEl.textContent = "Completed";
+      }
+    } else if (!progressOvertime && !progressCompleted && displayedProgressPct >= 20 && displayedProgressPct < 98) {
+      const nowMs = Date.now();
+      const elapsedSec = Math.max(0.5, (nowMs - progressStartMs) / 1000);
+      const obsRemSec = (elapsedSec * (100 - displayedProgressPct)) / displayedProgressPct;
+      const obsEndMs = nowMs + obsRemSec * 1000;
+      if (obsEndMs < progressEtaEndMs) {
+        progressEtaEndMs = obsEndMs;
+      }
     }
   }
 
@@ -2401,6 +2872,8 @@
       clearInterval(progressElapsedTimer);
       progressElapsedTimer = null;
     }
+    progressOvertime = false;
+    progressCompleted = false;
     activeCancelHandler = null;
     const cancelBtn = document.getElementById("analyze-progress-cancel");
     if (cancelBtn) cancelBtn.onclick = null;
@@ -2446,8 +2919,9 @@
     let cancelRequested = false;
     let cancelInFlight = false;
     let fallbackTimer = null;
+    const estSeconds = estimateAnalysisSeconds(body, targets.length, totalPairs);
 
-    openAnalysisProgressModal(targets.length, totalPairs, async function () {
+    openAnalysisProgressModal(targets.length, totalPairs, estSeconds, async function () {
       if (cancelInFlight) return;
       cancelInFlight = true;
       cancelRequested = true;
@@ -2482,22 +2956,38 @@
       }
 
       if (useFallbackSync) {
-        let estPct = 8;
-        fallbackTimer = setInterval(function () {
-          estPct = Math.min(88, estPct + (estPct < 55 ? 6 : 2));
-          const fakeStage = estPct < 65 ? "fetching" : "scoring";
+        const estMs = Math.max(5000, estSeconds * 1000);
+        const fallbackStartMs = Date.now();
+        const pushFallbackTick = function () {
+          const elapsedMs = Date.now() - fallbackStartMs;
+          const frac = elapsedMs / estMs;
+          let estPct = 4;
+          if (frac <= 0.34) {
+            estPct = Math.round(4 + (frac / 0.34) * 34);
+          } else if (frac <= 1.0) {
+            estPct = Math.round(38 + ((frac - 0.34) / 0.66) * 54);
+          } else {
+            const overrun = frac - 1.0;
+            estPct = Math.round(92 + 3 * (1 - Math.exp(-overrun * 1.4)));
+          }
+          estPct = Math.max(4, Math.min(95, estPct));
+          const fakeStage = estPct < 38 ? "fetching" : "scoring";
           updateAnalysisProgressModal({
             progress: estPct,
             status: "running",
             stage: fakeStage,
             stage_label: fakeStage === "fetching" ? "Fetching wallet blockchain data" : "Running 18 forensic checks",
-            detail: "Processing " + targets.length + " wallet(s)...",
-            wallets_done: fakeStage === "fetching" ? Math.min(targets.length, Math.max(0, Math.floor((estPct / 65) * targets.length))) : targets.length,
+            detail: frac > 1.0
+              ? "Running deep forensic evaluation across " + totalPairs + " pair(s)..."
+              : "Processing " + targets.length + " wallet(s)...",
+            wallets_done: fakeStage === "fetching" ? Math.min(targets.length, Math.max(0, Math.floor(((estPct - 4) / 34) * targets.length))) : targets.length,
             wallets_total: targets.length,
-            pairs_done: fakeStage === "scoring" ? Math.min(totalPairs, Math.floor(((estPct - 65) / 25) * totalPairs)) : 0,
+            pairs_done: fakeStage === "scoring" ? Math.min(totalPairs, Math.max(0, Math.floor(((estPct - 38) / 54) * totalPairs))) : 0,
             pairs_total: totalPairs,
           });
-        }, 350);
+        };
+        pushFallbackTick();
+        fallbackTimer = setInterval(pushFallbackTick, 300);
 
         const syncRes = await apiJson("/api/analyze", {
           method: "POST",
@@ -2767,8 +3257,347 @@
     }
   });
 
+  /* ── Interactive Movable Bubbles in Landing Page Hero Preview ─────────── */
+  function initLandingHeroGraph() {
+    const svg = document.getElementById("landing-hero-svg");
+    if (!svg) return;
+
+    const W = 380;
+    const H = 270;
+    clearNode(svg);
+
+    const defs = svgEl("defs");
+    const pat = svgEl("pattern", { id: "heroDots", width: 18, height: 18, patternUnits: "userSpaceOnUse" });
+    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "#e5e5e5" }));
+    defs.appendChild(pat);
+    svg.appendChild(defs);
+    svg.appendChild(svgEl("rect", { width: W, height: H, fill: "url(#heroDots)" }));
+
+    const edgeLayer = svgEl("g");
+    const nodeLayer = svgEl("g");
+    svg.appendChild(edgeLayer);
+    svg.appendChild(nodeLayer);
+
+    const nodes = [
+      { id: "blk9", label: "Blk 9", x: 92, y: 90, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 92, renderY: 90 },
+      { id: "blk10", label: "Blk 10", x: 210, y: 66, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 210, renderY: 66 },
+      { id: "blk13", label: "Blk 13", x: 180, y: 182, r: 26, ringR: 32, solid: true, vx: 0, vy: 0, renderX: 180, renderY: 182 },
+      { id: "blk78", label: "Blk 78", sub: "Singleton", x: 306, y: 184, r: 25, ringR: 0, solid: false, vx: 0, vy: 0, renderX: 306, renderY: 184 },
+    ];
+    const nodeById = new Map();
+    nodes.forEach(function (n) { nodeById.set(n.id, n); });
+
+    const edges = [
+      { a: "blk9", b: "blk10", score: "91.4", width: "2.6", dashed: false },
+      { a: "blk9", b: "blk13", score: "84.6", width: "2.2", dashed: false },
+      { a: "blk10", b: "blk13", score: "82.1", width: "2.4", dashed: false },
+      { a: "blk10", b: "blk78", score: null, width: "1.4", dashed: true },
+    ];
+
+    const solidAdj = new Map();
+    nodes.forEach(function (n) { solidAdj.set(n.id, []); });
+    edges.forEach(function (e) {
+      if (e.dashed) return;
+      solidAdj.get(e.a).push(e.b);
+      solidAdj.get(e.b).push(e.a);
+    });
+
+    const edgeVisuals = [];
+    edges.forEach(function (e) {
+      const attrs = {
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 0,
+        stroke: e.dashed ? "#a1a1aa" : "#0a0a0a",
+        "stroke-width": e.width,
+      };
+      if (e.dashed) attrs["stroke-dasharray"] = "5 4";
+      const line = svgEl("line", attrs);
+      edgeLayer.appendChild(line);
+
+      let badge = null;
+      if (e.score) {
+        badge = svgEl("g");
+        badge.appendChild(svgEl("rect", {
+          x: -19,
+          y: -9,
+          width: 38,
+          height: 18,
+          rx: 9,
+          fill: "#ffffff",
+          stroke: "#0a0a0a",
+          "stroke-width": "1.2",
+        }));
+        badge.appendChild(svgEl("text", {
+          x: 0,
+          y: 3.5,
+          "text-anchor": "middle",
+          "font-family": "monospace",
+          "font-size": "10",
+          "font-weight": "700",
+          fill: "#0a0a0a",
+        }, e.score));
+        edgeLayer.appendChild(badge);
+      }
+      edgeVisuals.push({ edge: e, line: line, badge: badge });
+    });
+
+    function updateEdges() {
+      edgeVisuals.forEach(function (ev) {
+        const a = nodeById.get(ev.edge.a);
+        const b = nodeById.get(ev.edge.b);
+        ev.line.setAttribute("x1", a.x.toFixed(1));
+        ev.line.setAttribute("y1", a.y.toFixed(1));
+        ev.line.setAttribute("x2", b.x.toFixed(1));
+        ev.line.setAttribute("y2", b.y.toFixed(1));
+        if (ev.badge) {
+          ev.badge.setAttribute("transform", "translate(" + ((a.x + b.x) / 2).toFixed(1) + "," + ((a.y + b.y) / 2).toFixed(1) + ")");
+        }
+      });
+    }
+
+    function clampHeroNode(nd) {
+      const padBottom = nd.sub ? nd.r + 22 : nd.r + 10;
+      nd.x = Math.max(nd.r + 10, Math.min(W - nd.r - 10, nd.x));
+      nd.y = Math.max(nd.r + 10, Math.min(H - padBottom, nd.y));
+    }
+
+    function clientToHeroSvg(clientX, clientY, invCtm) {
+      if (!invCtm) return { x: W / 2, y: H / 2 };
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const res = pt.matrixTransform(invCtm);
+      return { x: res.x, y: res.y };
+    }
+
+    let dragState = null;
+    let rafId = null;
+    let lastMs = 0;
+    const nodeGroups = new Map();
+
+    function stepHeroPhysics(now) {
+      if (!svg.isConnected) {
+        rafId = null;
+        return;
+      }
+      const dt = lastMs ? Math.min(2.0, Math.max(0.25, (now - lastMs) / 16.67)) : 1.0;
+      lastMs = now;
+
+      const dragged = dragState ? dragState.nd : null;
+      if (dragState && dragged) {
+        const prevX = dragged.x;
+        const prevY = dragged.y;
+        const follow = 1 - Math.pow(0.35, dt);
+        dragged.x += (dragState.targetX - dragged.x) * follow;
+        dragged.y += (dragState.targetY - dragged.y) * follow;
+        clampHeroNode(dragged);
+        dragState.velX = (dragged.x - prevX) / dt;
+        dragState.velY = (dragged.y - prevY) / dt;
+        dragged.vx = 0;
+        dragged.vy = 0;
+
+        (solidAdj.get(dragged.id) || []).forEach(function (nid) {
+          const nbr = nodeById.get(nid);
+          if (!nbr) return;
+          const dx = dragged.x - nbr.x;
+          const dy = dragged.y - nbr.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const rest = dragged.r + nbr.r + 62;
+          if (dist > rest) {
+            const pull = Math.min(1.4, (dist - rest) * 0.015) * dt;
+            nbr.vx += (dx / dist) * pull;
+            nbr.vy += (dy / dist) * pull;
+          }
+        });
+      }
+
+      let maxSpeed = 0;
+      const damp = Math.pow(0.84, dt);
+      nodes.forEach(function (nd) {
+        if (nd === dragged) return;
+        nd.x += nd.vx * dt;
+        nd.y += nd.vy * dt;
+        nd.vx *= damp;
+        nd.vy *= damp;
+        if (Math.abs(nd.vx) < 0.03) nd.vx = 0;
+        if (Math.abs(nd.vy) < 0.03) nd.vy = 0;
+        clampHeroNode(nd);
+        maxSpeed = Math.max(maxSpeed, Math.hypot(nd.vx, nd.vy));
+      });
+
+      if (dragState || maxSpeed > 0.1) {
+        for (let i = 0; i < nodes.length; i += 1) {
+          for (let j = i + 1; j < nodes.length; j += 1) {
+            const a = nodes[i];
+            const b = nodes[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.01;
+            const minSep = a.r + b.r + 14;
+            if (dist < minSep) {
+              const overlap = (minSep - dist) * 0.24;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              if (a === dragged) {
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+                clampHeroNode(b);
+              } else if (b === dragged) {
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                clampHeroNode(a);
+              } else {
+                a.x -= nx * overlap * 0.5;
+                a.y -= ny * overlap * 0.5;
+                b.x += nx * overlap * 0.5;
+                b.y += ny * overlap * 0.5;
+                clampHeroNode(a);
+                clampHeroNode(b);
+              }
+            }
+          }
+        }
+      }
+
+      let moved = false;
+      nodes.forEach(function (nd) {
+        if (Math.abs(nd.x - nd.renderX) > 0.03 || Math.abs(nd.y - nd.renderY) > 0.03) {
+          nd.renderX = nd.x;
+          nd.renderY = nd.y;
+          const grp = nodeGroups.get(nd.id);
+          if (grp) grp.setAttribute("transform", "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")");
+          moved = true;
+        }
+      });
+      if (moved) updateEdges();
+
+      if (dragState || maxSpeed > 0.08) {
+        rafId = window.requestAnimationFrame(stepHeroPhysics);
+      } else {
+        rafId = null;
+        lastMs = 0;
+      }
+    }
+
+    function ensureHeroAnim() {
+      if (rafId !== null) return;
+      lastMs = 0;
+      rafId = window.requestAnimationFrame(stepHeroPhysics);
+    }
+
+    nodes.forEach(function (nd) {
+      const g = svgEl("g", {
+        class: "hero-bubble-node",
+        transform: "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")",
+      });
+
+      if (nd.ringR) {
+        g.appendChild(svgEl("circle", {
+          cx: 0,
+          cy: 0,
+          r: nd.ringR,
+          fill: "none",
+          stroke: "#0a0a0a",
+          "stroke-opacity": "0.16",
+          "stroke-width": "2",
+        }));
+      }
+
+      const circleAttrs = {
+        class: "hero-bubble-circle",
+        cx: 0,
+        cy: 0,
+        r: nd.r,
+        fill: nd.solid ? "#0a0a0a" : "#ffffff",
+      };
+      if (!nd.solid) {
+        circleAttrs.stroke = "#0a0a0a";
+        circleAttrs["stroke-width"] = "2";
+      }
+      g.appendChild(svgEl("circle", circleAttrs));
+
+      g.appendChild(svgEl("text", {
+        x: 0,
+        y: 4,
+        "text-anchor": "middle",
+        "font-family": "monospace",
+        "font-size": "10",
+        "font-weight": "700",
+        fill: nd.solid ? "#ffffff" : "#0a0a0a",
+      }, nd.label));
+
+      if (nd.sub) {
+        g.appendChild(svgEl("text", {
+          x: 0,
+          y: nd.r + 15,
+          "text-anchor": "middle",
+          "font-family": "sans-serif",
+          "font-size": "9.5",
+          fill: "#71717a",
+        }, nd.sub));
+      }
+
+      g.addEventListener("pointerdown", function (ev) {
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        ev.stopPropagation();
+        ev.preventDefault();
+        const ctm = svg.getScreenCTM();
+        const invCtm = ctm ? ctm.inverse() : null;
+        const pos = invCtm ? clientToHeroSvg(ev.clientX, ev.clientY, invCtm) : { x: nd.x, y: nd.y };
+        nd.vx = 0;
+        nd.vy = 0;
+        dragState = {
+          nd: nd,
+          invCtm: invCtm,
+          grabOffset: { x: nd.x - pos.x, y: nd.y - pos.y },
+          targetX: nd.x,
+          targetY: nd.y,
+          velX: 0,
+          velY: 0,
+        };
+        nodeLayer.appendChild(g);
+        g.classList.add("is-dragging");
+        if (g.setPointerCapture) {
+          try { g.setPointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        ensureHeroAnim();
+      });
+
+      g.addEventListener("pointermove", function (ev) {
+        if (!dragState || dragState.nd !== nd) return;
+        const inv = dragState.invCtm || (svg.getScreenCTM() ? svg.getScreenCTM().inverse() : null);
+        const pos = clientToHeroSvg(ev.clientX, ev.clientY, inv);
+        const padBottom = nd.sub ? nd.r + 22 : nd.r + 10;
+        dragState.targetX = Math.max(nd.r + 10, Math.min(W - nd.r - 10, pos.x + dragState.grabOffset.x));
+        dragState.targetY = Math.max(nd.r + 10, Math.min(H - padBottom, pos.y + dragState.grabOffset.y));
+      });
+
+      function endHeroDrag(ev) {
+        if (!dragState || dragState.nd !== nd) return;
+        g.classList.remove("is-dragging");
+        if (g.releasePointerCapture) {
+          try { g.releasePointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        nd.vx = Math.max(-10, Math.min(10, dragState.velX * 0.55));
+        nd.vy = Math.max(-10, Math.min(10, dragState.velY * 0.55));
+        dragState = null;
+        ensureHeroAnim();
+      }
+
+      g.addEventListener("pointerup", endHeroDrag);
+      g.addEventListener("pointercancel", endHeroDrag);
+      nodeLayer.appendChild(g);
+      nodeGroups.set(nd.id, g);
+    });
+
+    updateEdges();
+  }
+
   /* ── Initialize Workspace ──────────────────────────────────────────────── */
   renderWalletStack(false);
   initMeta();
+  initLandingHeroGraph();
   navigateTo(window.location.pathname, false);
 })();

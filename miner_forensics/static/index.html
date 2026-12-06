@@ -38,13 +38,13 @@
           </div>
         </div>
 
-        <div class="hero-preview" aria-hidden="true">
+        <div class="hero-preview">
           <div class="preview-card">
             <div class="preview-bar">
               <span class="preview-dot"></span>
-              <span class="preview-title">RELATIONSHIP GRAPH PREVIEW</span>
+              <span class="preview-title">RELATIONSHIP GRAPH PREVIEW &middot; DRAG BUBBLES</span>
             </div>
-            <svg viewBox="0 0 380 270" class="preview-svg" xmlns="http://www.w3.org/2000/svg">
+            <svg id="landing-hero-svg" viewBox="0 0 380 270" class="preview-svg" role="img" aria-label="Interactive relationship graph preview" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <pattern id="heroDots" width="18" height="18" patternUnits="userSpaceOnUse">
                   <circle cx="2" cy="2" r="1" fill="#e5e5e5" />
@@ -374,6 +374,11 @@
       <div id="era-results" class="hidden"></div>
     </section>
 
+    <!-- TECHNICAL MODE GUIDE SUBPAGE (/guide/investigate, /guide/inspect, /guide/era-index) -->
+    <section id="panel-guide" class="tab-panel">
+      <div id="mode-guide-content"></div>
+    </section>
+
     <footer class="footer-note">
       Disclaimer: MinerDNA is an analytical tool whose probabilistic findings are not 100% confirmed — use these results with caution and do not base financial decisions upon them.
     </footer>
@@ -423,8 +428,26 @@
       </div>
 
       <div class="progress-modal-footer">
-        <span id="analyze-progress-elapsed" class="progress-modal-elapsed">Elapsed: 0.0s</span>
+        <div class="progress-modal-timing">
+          <span id="analyze-progress-elapsed" class="progress-modal-elapsed">Elapsed: 0.0s</span>
+          <span id="analyze-progress-eta" class="progress-modal-eta">Est. remaining: --</span>
+        </div>
         <button type="button" id="analyze-progress-cancel" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE INTRO MODAL -->
+  <div id="mode-intro-modal" class="mode-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mode-intro-title">
+    <div class="mode-modal-card">
+      <div class="mode-modal-eyebrow" id="mode-intro-eyebrow">MODE OVERVIEW</div>
+      <h3 id="mode-intro-title" class="mode-modal-title">Mode</h3>
+      <div id="mode-intro-goal" class="mode-modal-goal"></div>
+      <p id="mode-intro-summary" class="mode-modal-summary"></p>
+      <ul id="mode-intro-bullets" class="mode-modal-bullets"></ul>
+      <div class="mode-modal-actions">
+        <button type="button" id="mode-intro-learn-more" class="btn-secondary">Learn More</button>
+        <button type="button" id="mode-intro-dismiss" class="btn-primary">Thanks, Got it</button>
       </div>
     </div>
   </div>

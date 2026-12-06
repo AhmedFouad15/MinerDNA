@@ -115,12 +115,14 @@ PATOSHI_CHECK_EXPLANATIONS: dict[str, str] = {
 }
 
 _PALETTE = [
-    "#38bdf8",
-    "#f59e0b",
-    "#34d399",
-    "#f472b6",
-    "#a78bfa",
-    "#fb7185",
+    "#0a0a0a",
+    "#52525b",
+    "#a1a1aa",
+    "#27272a",
+    "#71717a",
+    "#3f3f46",
+    "#18181b",
+    "#d4d4d8",
 ]
 
 
@@ -487,11 +489,11 @@ def _build_nonce_lsb_svg(wallets: list[WalletProfile]) -> str:
 
     svg_parts = [
         f'<svg viewBox="0 0 {width} {height}" class="chart-svg" role="img" aria-label="Nonce LSB Distribution">',
-        f'<rect x="{p1_x:.1f}" y="{pad_t}" width="{p1_w:.1f}" height="{plot_h}" fill="rgba(56,189,248,0.14)" />',
-        f'<rect x="{p2_x:.1f}" y="{pad_t}" width="{p2_w:.1f}" height="{plot_h}" fill="rgba(56,189,248,0.14)" />',
-        f'<text x="{p2_x + 4:.1f}" y="{pad_t + 14}" fill="#7dd3fc" font-size="11">Patoshi LSB Bands [0..9] &amp; [19..58]</text>',
-        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#475569" />',
-        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569" />',
+        f'<rect x="{p1_x:.1f}" y="{pad_t}" width="{p1_w:.1f}" height="{plot_h}" fill="rgba(10,10,10,0.08)" />',
+        f'<rect x="{p2_x:.1f}" y="{pad_t}" width="{p2_w:.1f}" height="{plot_h}" fill="rgba(10,10,10,0.08)" />',
+        f'<text x="{p2_x + 4:.1f}" y="{pad_t + 14}" fill="#0a0a0a" font-weight="600" font-size="11">Patoshi LSB Bands [0..9] &amp; [19..58]</text>',
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
     ]
 
     group_w = plot_w / n_bins
@@ -517,10 +519,10 @@ def _build_nonce_lsb_svg(wallets: list[WalletProfile]) -> str:
     for tick in (0, 64, 128, 192, 255):
         tx = pad_l + (tick / 255.0) * plot_w
         svg_parts.append(
-            f'<text x="{tx:.1f}" y="{pad_t + plot_h + 16}" text-anchor="middle" fill="#94a3b8" font-size="11">{tick}</text>'
+            f'<text x="{tx:.1f}" y="{pad_t + plot_h + 16}" text-anchor="middle" fill="#52525b" font-size="11">{tick}</text>'
         )
     svg_parts.append(
-        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 6}" text-anchor="middle" fill="#cbd5e1" font-size="12">'
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 6}" text-anchor="middle" fill="#0a0a0a" font-size="12">'
         "Nonce Least-Significant Byte (0..255)</text>"
     )
     svg_parts.append("</svg>")
@@ -558,8 +560,8 @@ def _build_extranonce_svg(wallets: list[WalletProfile]) -> str:
 
     parts = [
         f'<svg viewBox="0 0 {width} {height}" class="chart-svg" role="img" aria-label="ExtraNonce Trajectory">',
-        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#475569" />',
-        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569" />',
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
     ]
 
     for s_idx, (w, pts) in enumerate(series):
@@ -572,24 +574,24 @@ def _build_extranonce_svg(wallets: list[WalletProfile]) -> str:
             coords.append((cx, cy, en, bh))
         if len(coords) >= 2:
             poly = " ".join(f"{cx:.1f},{cy:.1f}" for cx, cy, _, _ in coords)
-            parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{poly}" opacity="0.7" />')
+            parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{poly}" opacity="0.75" />')
         for cx, cy, en, bh in coords:
             parts.append(
-                f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{color}" stroke="#0f172a" stroke-width="1.5">'
+                f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{color}" stroke="#ffffff" stroke-width="1.5">'
                 f"<title>{html.escape(_short_id(w.target_id))} | Block #{bh} | extraNonce={en}</title></circle>"
             )
 
     parts.append(
-        f'<text x="{pad_l - 8}" y="{pad_t + 10}" text-anchor="end" fill="#94a3b8" font-size="11">{max_en}</text>'
+        f'<text x="{pad_l - 8}" y="{pad_t + 10}" text-anchor="end" fill="#52525b" font-size="11">{max_en}</text>'
     )
     parts.append(
-        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" fill="#94a3b8" font-size="11">{min_en}</text>'
+        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" fill="#52525b" font-size="11">{min_en}</text>'
     )
     parts.append(
-        f'<text x="{pad_l}" y="{pad_t + plot_h + 18}" fill="#94a3b8" font-size="11">{_format_ts(min_t)}</text>'
+        f'<text x="{pad_l}" y="{pad_t + plot_h + 18}" fill="#52525b" font-size="11">{_format_ts(min_t)}</text>'
     )
     parts.append(
-        f'<text x="{width - pad_r}" y="{pad_t + plot_h + 18}" text-anchor="end" fill="#94a3b8" font-size="11">{_format_ts(max_t)}</text>'
+        f'<text x="{width - pad_r}" y="{pad_t + plot_h + 18}" text-anchor="end" fill="#52525b" font-size="11">{_format_ts(max_t)}</text>'
     )
     parts.append("</svg>")
     return "\n".join(parts)
@@ -627,12 +629,12 @@ def _build_time_delta_svg(wallets: list[WalletProfile]) -> str:
 
     parts = [
         f'<svg viewBox="0 0 {width} {height}" class="chart-svg" role="img" aria-label="Block Time Differences">',
-        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#475569" />',
-        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569" />',
-        f'<line x1="{pad_l}" y1="{y_zero:.1f}" x2="{width - pad_r}" y2="{y_zero:.1f}" stroke="#ef4444" stroke-dasharray="4 4" />',
-        f'<text x="{width - pad_r}" y="{y_zero - 4:.1f}" text-anchor="end" fill="#fca5a5" font-size="10">0s (Timestamp Inversion &lt; 0 — Lerner 2020)</text>',
-        f'<line x1="{pad_l}" y1="{y_300:.1f}" x2="{width - pad_r}" y2="{y_300:.1f}" stroke="#38bdf8" stroke-dasharray="4 4" />',
-        f'<text x="{width - pad_r}" y="{y_300 - 4:.1f}" text-anchor="end" fill="#7dd3fc" font-size="10">300s (Patoshi Floor — Lerner 2020)</text>',
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#d4d4d8" />',
+        f'<line x1="{pad_l}" y1="{y_zero:.1f}" x2="{width - pad_r}" y2="{y_zero:.1f}" stroke="#0a0a0a" stroke-dasharray="4 4" />',
+        f'<text x="{width - pad_r}" y="{y_zero - 4:.1f}" text-anchor="end" fill="#0a0a0a" font-size="10">0s (Timestamp Inversion &lt; 0 — Lerner 2020)</text>',
+        f'<line x1="{pad_l}" y1="{y_300:.1f}" x2="{width - pad_r}" y2="{y_300:.1f}" stroke="#71717a" stroke-dasharray="4 4" />',
+        f'<text x="{width - pad_r}" y="{y_300 - 4:.1f}" text-anchor="end" fill="#52525b" font-size="10">300s (Patoshi Floor — Lerner 2020)</text>',
     ]
 
     n_pts = len(pts)
@@ -643,18 +645,18 @@ def _build_time_delta_svg(wallets: list[WalletProfile]) -> str:
             f'<line x1="{cx:.1f}" y1="{y_zero:.1f}" x2="{cx:.1f}" y2="{cy:.1f}" stroke="{color}" opacity="0.45" />'
         )
         parts.append(
-            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{color}" stroke="#0f172a" stroke-width="1.5">'
+            f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{color}" stroke="#ffffff" stroke-width="1.5">'
             f'<title>{html.escape(_short_id(wallets[w_idx].target_id))} | Block #{bh} | dt = {dt}s</title></circle>'
         )
 
     parts.append(
-        f'<text x="{pad_l - 8}" y="{pad_t + 10}" text-anchor="end" fill="#94a3b8" font-size="11">{y_max}s</text>'
+        f'<text x="{pad_l - 8}" y="{pad_t + 10}" text-anchor="end" fill="#52525b" font-size="11">{y_max}s</text>'
     )
     parts.append(
-        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" fill="#94a3b8" font-size="11">{y_min}s</text>'
+        f'<text x="{pad_l - 8}" y="{pad_t + plot_h}" text-anchor="end" fill="#52525b" font-size="11">{y_min}s</text>'
     )
     parts.append(
-        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 6}" text-anchor="middle" fill="#cbd5e1" font-size="12">'
+        f'<text x="{pad_l + plot_w / 2:.1f}" y="{height - 6}" text-anchor="middle" fill="#0a0a0a" font-size="12">'
         f'Sampled Mined Blocks Ordered by Height (#{pts[0][0]:,} .. #{pts[-1][0]:,})</text>'
     )
     parts.append("</svg>")
@@ -663,18 +665,28 @@ def _build_time_delta_svg(wallets: list[WalletProfile]) -> str:
 
 def _score_color(score: float | None) -> str:
     if score is None:
-        return "#334155"
+        return "#71717a"
     if score >= 80:
-        return "#16a34a"
+        return "#0a0a0a"
     if score >= 65:
-        return "#0284c7"
+        return "#27272a"
     if score >= 45:
-        return "#d97706"
-    return "#dc2626"
+        return "#52525b"
+    return "#71717a"
+
+
+def _score_badge_class(score: float | None) -> str:
+    if score is None:
+        return "badge badge-muted"
+    if score >= 75:
+        return "badge badge-solid"
+    if score >= 45:
+        return "badge badge-outline"
+    return "badge badge-muted"
 
 
 def export_html(report: AnalysisReport, path: str | Path) -> Path:
-    """Generate a self-contained dark-mode HTML5 forensic dashboard with inline SVG charts."""
+    """Generate a self-contained minimalist pure-white & obsidian-black HTML5 forensic report with inline SVG charts."""
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -683,7 +695,7 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
         pair_lookup[(p.wallet_a, p.wallet_b)] = p.overall_score
         pair_lookup[(p.wallet_b, p.wallet_a)] = p.overall_score
 
-    # Matrix headers & rows
+    # Matrix headers & monochrome luminance heatmap rows
     matrix_headers = "".join(
         f"<th>{html.escape(_short_id(w.target_id, 16))}</th>" for w in report.wallets
     )
@@ -694,10 +706,12 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
             if wa.target_id == wb.target_id:
                 cells.append('<td class="diag">100</td>')
             else:
-                val = pair_lookup.get((wa.target_id, wb.target_id), 0.0)
-                bg = _score_color(val)
+                val = float(pair_lookup.get((wa.target_id, wb.target_id), 0.0))
+                ratio = max(0.0, min(1.0, val / 100.0))
+                lum = round(255 - ratio * 235)
+                fg = "#ffffff" if val >= 52 else "#0a0a0a"
                 cells.append(
-                    f'<td style="background:{bg};color:#fff;font-weight:600;">{val:.1f}</td>'
+                    f'<td style="background:rgb({lum},{lum},{lum});color:{fg};font-weight:700;">{val:.1f}</td>'
                 )
         matrix_rows.append("<tr>" + "".join(cells) + "</tr>")
 
@@ -724,16 +738,19 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
     for i, c in enumerate(report.clusters, start=1):
         ca = cluster_attr_map.get(i)
         entity_html = _format_html_cluster_entity(ca)
-        entity_block = f'<div style="margin-top:4px;"><strong>Entity:</strong> {entity_html}</div>' if entity_html else ""
+        entity_block = f'<div class="entity-row"><strong>Entity:</strong> {entity_html}</div>' if entity_html else ""
         conflict_block = (
-            '<div class="caveats" style="margin-top:4px;"><strong>Warning:</strong> '
+            '<div class="caveats" style="margin-top:6px;"><strong>Warning:</strong> '
             "Conflicting Arkham entity names detected within this cluster; inspect pairwise evidence.</div>"
             if (ca is not None and ca.conflict)
             else ""
         )
         cluster_box_parts.append(
-            f'<div class="cluster-box"><strong>Cluster {i}</strong> ({len(c)}): '
-            + ", ".join(f"<code>{html.escape(t)}</code>" for t in c)
+            f'<div class="cluster-box">'
+            f'<div class="cluster-box-head"><strong>Cluster {i}</strong><span class="badge {"badge-solid" if len(c) > 1 else "badge-muted"}">{len(c)} wallet(s)</span></div>'
+            + '<div class="chip-list">'
+            + "".join(f"<code>{html.escape(t)}</code>" for t in c)
+            + "</div>"
             + entity_block
             + conflict_block
             + "</div>"
@@ -746,10 +763,9 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
     satoshi_rows: list[str] = []
     for sa in assessments:
         s_badge = (
-            f'<span class="badge" style="background:{_score_color(sa.satoshi_score)}">'
-            f"{sa.satoshi_score:.1f}/100</span>"
+            f'<span class="{_score_badge_class(sa.satoshi_score)}">{sa.satoshi_score:.1f}/100</span>'
             if sa.satoshi_score is not None
-            else '<span class="badge" style="background:#334155">N/A</span>'
+            else '<span class="badge badge-muted">N/A</span>'
         )
         lsb_txt = f"{sa.patoshi_lsb_rate:.1%}" if sa.patoshi_lsb_rate is not None else "n/a"
         dt_txt = f"{sa.min_prev_delta_sec}s" if sa.min_prev_delta_sec is not None else "n/a"
@@ -767,24 +783,34 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
 
     pair_cards: list[str] = []
     for p in report.pairs:
-        sig_rows = "".join(
-            "<tr>"
-            f"<td><code>{html.escape(s.name)}</code></td>"
-            f"<td>{html.escape(s.category)}</td>"
-            f"<td>{'N/A' if s.score is None else f'{s.score:.1f}'}</td>"
-            f"<td>{s.weight:.2f}</td>"
-            f"<td>{html.escape(s.confidence)}</td>"
-            f"<td>{html.escape(s.summary)} "
-            f"<span class='muted'>{html.escape(format_short_cites(s.citations))}</span></td>"
-            "</tr>"
-            for s in p.signals
-        )
+        sig_rows_list: list[str] = []
+        for s in p.signals:
+            if s.score is None:
+                sc_cell = '<span class="muted">N/A</span>'
+            else:
+                pct_w = max(0.0, min(100.0, float(s.score)))
+                sc_cell = (
+                    f'<span class="bar-track"><span class="bar-fill" style="width:{pct_w:.1f}%"></span></span>'
+                    f"{s.score:.1f}"
+                )
+            sig_rows_list.append(
+                "<tr>"
+                f"<td><code>{html.escape(s.name)}</code></td>"
+                f"<td>{html.escape(s.category)}</td>"
+                f"<td>{sc_cell}</td>"
+                f"<td>{s.weight:.2f}</td>"
+                f"<td>{html.escape(s.confidence)}</td>"
+                f"<td>{html.escape(s.summary)} "
+                f"<span class='muted'>{html.escape(format_short_cites(s.citations))}</span></td>"
+                "</tr>"
+            )
+        sig_rows = "".join(sig_rows_list)
         cav_html = (
             "<ul>" + "".join(f"<li>{html.escape(c)}</li>" for c in p.caveats) + "</ul>"
             if p.caveats
             else "<p class='muted'>No additional caveats.</p>"
         )
-        badge_bg = _score_color(p.overall_score)
+        badge_cls = _score_badge_class(p.overall_score)
         m_str = "N/A" if p.miner_score is None else f"{p.miner_score:.1f}"
         g_str = "N/A" if p.onchain_score is None else f"{p.onchain_score:.1f}"
         pair_cards.append(
@@ -792,16 +818,18 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
             <details class="card pair-card" open>
               <summary>
                 <span class="pair-title">{html.escape(_short_id(p.wallet_a, 24))} &harr; {html.escape(_short_id(p.wallet_b, 24))}</span>
-                <span class="badge" style="background:{badge_bg}">{p.overall_score:.1f}/100 &bull; {html.escape(p.verdict)} ({html.escape(p.confidence)})</span>
+                <span class="{badge_cls}">{p.overall_score:.1f}/100 &bull; {html.escape(p.verdict)} ({html.escape(p.confidence)})</span>
               </summary>
               <div class="submetrics">
                 <span><strong>Miner Fingerprint Score:</strong> {m_str}</span>
                 <span><strong>On-Chain Graph Score:</strong> {g_str}</span>
               </div>
-              <table>
-                <thead><tr><th>Signal</th><th>Category</th><th>Score</th><th>Weight</th><th>Conf</th><th>Evidence Summary</th></tr></thead>
-                <tbody>{sig_rows}</tbody>
-              </table>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Signal</th><th>Category</th><th>Score</th><th>Weight</th><th>Conf</th><th>Evidence Summary</th></tr></thead>
+                  <tbody>{sig_rows}</tbody>
+                </table>
+              </div>
               <div class="caveats"><strong>Caveats:</strong>{cav_html}</div>
             </details>
             """
@@ -810,6 +838,11 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
     nonce_svg = _build_nonce_lsb_svg(report.wallets)
     extranonce_svg = _build_extranonce_svg(report.wallets)
     timedelta_svg = _build_time_delta_svg(report.wallets)
+
+    top_pair_score = (
+        f"{max(float(p.overall_score) for p in report.pairs):.1f}/100" if report.pairs else "N/A"
+    )
+    arkham_matches = sum(1 for w in report.wallets if w.entity_attribution is not None)
 
     all_cite_keys: list[str] = []
     for sa in assessments:
@@ -838,72 +871,292 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
   <title>MinerDNA — Bitcoin Miner Forensics &amp; Wallet Correlation Report</title>
   <style>
     :root {{
-      --bg: #0b1120; --panel: #111827; --border: #1f2937;
-      --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --border: #e5e5e5;
+      --border-strong: #0a0a0a;
+      --ink: #0a0a0a;
+      --ink-secondary: #3f3f46;
+      --ink-muted: #71717a;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }}
     * {{ box-sizing: border-box; }}
     body {{
-      margin: 0; padding: 28px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.5;
+      margin: 0;
+      padding: 36px 24px 64px;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }}
-    .container {{ max-width: 1120px; margin: 0 auto; }}
-    h1 {{ margin: 0 0 6px; font-size: 1.65rem; }}
-    h2 {{ margin: 24px 0 12px; font-size: 1.15rem; color: var(--accent); }}
-    .muted {{ color: var(--muted); font-size: 0.9rem; }}
+    .container {{ max-width: 1080px; margin: 0 auto; }}
+    .report-header {{
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 22px;
+    }}
+    .eyebrow {{
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      padding: 3px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      margin-bottom: 8px;
+    }}
+    h1 {{
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }}
+    h2 {{
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }}
+    .section-heading {{
+      margin: 26px 0 12px;
+      font-size: 1.12rem;
+    }}
+    .muted {{ color: var(--ink-muted); font-size: 0.85rem; }}
+    .kpi-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }}
+    .kpi-tile {{
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }}
+    .kpi-label {{
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }}
+    .kpi-value {{
+      font-size: 1.3rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }}
     .card {{
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      padding: 16px 20px; margin-bottom: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
     }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }}
-    th, td {{ padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }}
-    th {{ color: #cbd5e1; background: rgba(255,255,255,0.03); }}
-    code {{ background: rgba(148,163,184,0.12); padding: 2px 5px; border-radius: 4px; font-size: 0.85em; }}
-    .dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }}
-    .matrix td, .matrix th {{ text-align: center; }}
-    .matrix td.diag {{ background: #1e293b; color: #94a3b8; }}
-    .badge {{ padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; color: #fff; font-weight: 600; }}
-    summary {{ cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; }}
-    .submetrics {{ display: flex; gap: 24px; margin: 12px 0; font-size: 0.92rem; color: #cbd5e1; }}
-    .cluster-box {{ padding: 8px 12px; background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: 6px; margin-bottom: 8px; }}
-    .chart-svg {{ width: 100%; max-width: 780px; height: auto; display: block; margin-top: 8px; }}
-    .caveats {{ margin-top: 10px; font-size: 0.88rem; color: #fcd34d; }}
+    .table-wrap {{ width: 100%; overflow-x: auto; }}
+    table {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+      margin-top: 6px;
+    }}
+    th, td {{
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }}
+    th {{
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      font-weight: 600;
+      background: var(--surface);
+    }}
+    code {{
+      font-family: var(--font-mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.79em;
+      color: var(--ink);
+    }}
+    .dot {{
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }}
+    .matrix th, .matrix td {{
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+    }}
+    .matrix td.diag {{ background: var(--surface); color: var(--ink-muted); font-weight: 600; }}
+    .badge {{
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }}
+    .badge-solid {{ background: var(--ink); color: #ffffff; border: 1px solid var(--ink); }}
+    .badge-outline {{ background: var(--bg); color: var(--ink); border: 1px solid var(--ink); }}
+    .badge-muted {{ background: #f4f4f5; color: var(--ink-secondary); border: 1px solid var(--border); }}
+    .pair-card {{ padding: 0; overflow: hidden; }}
+    summary {{
+      cursor: pointer;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }}
+    .pair-card:not([open]) summary {{ border-bottom: none; background: var(--bg); }}
+    .pair-card .submetrics,
+    .pair-card .table-wrap,
+    .pair-card .caveats {{ padding-left: 20px; padding-right: 20px; }}
+    .submetrics {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin: 14px 0 8px;
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }}
+    .bar-track {{
+      display: inline-block;
+      width: 78px;
+      height: 6px;
+      background: #ececec;
+      border-radius: 999px;
+      overflow: hidden;
+      vertical-align: middle;
+      margin-right: 8px;
+    }}
+    .bar-fill {{ display: block; height: 100%; background: var(--ink); border-radius: 999px; }}
+    .cluster-box {{
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--ink);
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }}
+    .cluster-box-head {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }}
+    .chip-list {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+    .entity-row {{ margin-top: 8px; font-size: 0.84rem; color: var(--ink-secondary); }}
+    .chart-svg {{ width: 100%; max-width: 820px; height: auto; display: block; margin-top: 8px; }}
+    .caveats {{
+      margin: 14px 0 18px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      border-left: 3px solid var(--ink);
+      background: var(--surface);
+    }}
     .caveats ul {{ margin: 4px 0 0 18px; }}
-    .refs li {{ margin-bottom: 10px; font-size: 0.9rem; }}
-    a {{ color: var(--accent); }}
+    .refs {{ margin: 0; padding-left: 20px; }}
+    .refs li {{ margin-bottom: 10px; font-size: 0.85rem; color: var(--ink-secondary); }}
+    a {{ color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }}
+    .footer-note {{
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }}
+    @media print {{
+      body {{ padding: 0; }}
+      .card {{ break-inside: avoid; }}
+    }}
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>MinerDNA — Bitcoin Miner Forensics &amp; Wallet Correlation Report</h1>
-    <p class="muted">Generated {html.escape(report.generated_at)} &bull; {len(report.wallets)} targets &bull; {len(report.pairs)} pairwise comparisons</p>
+    <header class="report-header">
+      <div>
+        <div class="eyebrow">MinerDNA &middot; Forensic Dossier</div>
+        <h1>MinerDNA — Bitcoin Miner Forensics &amp; Wallet Correlation Report</h1>
+      </div>
+      <div class="muted">Generated {html.escape(report.generated_at)} &bull; {len(report.wallets)} targets &bull; {len(report.pairs)} pairs</div>
+    </header>
 
-    <div class="card">
-      <h2>Wallet &amp; Block Inventory</h2>
-      <table>
-        <thead><tr><th>Target</th><th>Entity (OSINT)</th><th>Type</th><th>Mined Blocks</th><th>Heights</th><th>Fetched / Total Txs</th><th>Pool / Tags</th></tr></thead>
-        <tbody>{"".join(inventory_rows)}</tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>Satoshi / Patoshi Attribution (Per Wallet)</h2>
-      <table>
-        <thead><tr><th>Target</th><th>Patoshi Score</th><th>Classification</th><th>LSB Band &amp; Subranges</th><th>Min &Delta;t / Inv</th><th>Spend Status</th></tr></thead>
-        <tbody>{"".join(satoshi_rows)}</tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>Pairwise Correlation Matrix (0 - 100)</h2>
-      <table class="matrix">
-        <thead><tr><th>Target</th>{matrix_headers}</tr></thead>
-        <tbody>{"".join(matrix_rows)}</tbody>
-      </table>
+    <div class="kpi-grid">
+      <div class="kpi-tile"><div class="kpi-label">Wallets Analyzed</div><div class="kpi-value">{len(report.wallets)}</div></div>
+      <div class="kpi-tile"><div class="kpi-label">Clusters Found</div><div class="kpi-value">{len(report.clusters)}</div></div>
+      <div class="kpi-tile"><div class="kpi-label">Top Pair Score</div><div class="kpi-value">{html.escape(top_pair_score)}</div></div>
+      <div class="kpi-tile"><div class="kpi-label">Arkham Matches</div><div class="kpi-value">{arkham_matches}</div></div>
     </div>
 
     <div class="card">
       <h2>Detected Clusters</h2>
       {cluster_badges}
+    </div>
+
+    <div class="card">
+      <h2>Wallet &amp; Block Inventory</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Target</th><th>Entity (OSINT)</th><th>Type</th><th>Mined Blocks</th><th>Heights</th><th>Fetched / Total Txs</th><th>Pool / Tags</th></tr></thead>
+          <tbody>{"".join(inventory_rows)}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Satoshi / Patoshi Attribution (Per Wallet)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Target</th><th>Patoshi Score</th><th>Classification</th><th>LSB Band &amp; Subranges</th><th>Min &Delta;t / Inv</th><th>Spend Status</th></tr></thead>
+          <tbody>{"".join(satoshi_rows)}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Pairwise Correlation Matrix (0 - 100)</h2>
+      <div class="table-wrap">
+        <table class="matrix">
+          <thead><tr><th>Target</th>{matrix_headers}</tr></thead>
+          <tbody>{"".join(matrix_rows)}</tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card">
@@ -921,7 +1174,7 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
       {timedelta_svg}
     </div>
 
-    <h2>Pairwise Forensic Evidence</h2>
+    <h2 class="section-heading">Pairwise Forensic Evidence</h2>
     {"".join(pair_cards)}
 
     <div class="card">
@@ -929,9 +1182,9 @@ def export_html(report: AnalysisReport, path: str | Path) -> Path:
       <ol class="refs">{ref_items}</ol>
     </div>
 
-    <p class="muted">
-      Probabilistic analysis only: miner fingerprints identify hardware/firmware classes, pool templates, or continuous extraNonce counters rather than unique physical serial numbers.
-    </p>
+    <footer class="footer-note">
+      Disclaimer: MinerDNA is an analytical tool whose probabilistic findings are not 100% confirmed — use these results with caution and do not base financial decisions upon them.
+    </footer>
   </div>
 </body>
 </html>

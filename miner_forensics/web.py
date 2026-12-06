@@ -680,7 +680,15 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             path = parsed.path
             qs = urllib.parse.parse_qs(parsed.query)
 
-            if path in ("/", "/investigate", "/inspect", "/era-index"):
+            if path in (
+                "/",
+                "/investigate",
+                "/inspect",
+                "/era-index",
+                "/guide/investigate",
+                "/guide/inspect",
+                "/guide/era-index",
+            ):
                 self._serve_static("index.html")
                 return
 
@@ -982,8 +990,11 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             total_pairs = n_targets * (n_targets - 1) // 2
             use_arkham = bool(params["use_arkham"])
             fetch_start = 4
-            fetch_span = 70 if use_arkham else 78
-            score_start = 84 if use_arkham else 82
+            fetch_span = 30 if use_arkham else 34
+            arkham_start = fetch_start + fetch_span
+            arkham_span = 10 if use_arkham else 0
+            score_start = arkham_start + arkham_span
+            score_end = 92
 
             def is_cancelled() -> bool:
                 return bool(cancel_event is not None and cancel_event.is_set())
@@ -1048,16 +1059,16 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                         if is_cancelled():
                             raise InterruptedError("Analysis cancelled")
                         emit(
-                            progress=74,
+                            progress=arkham_start,
                             stage="arkham",
                             stage_label="Enriching OSINT entity attribution",
                             detail=f"Querying Arkham Intelligence for {n_targets} target(s)...",
                         )
 
                         def on_arkham(done: int, total: int, label: str) -> None:
-                            pct = 74 + int((done / max(1, total)) * 10)
+                            pct = arkham_start + int((done / max(1, total)) * arkham_span)
                             emit(
-                                progress=min(84, pct),
+                                progress=min(score_start, pct),
                                 stage="arkham",
                                 stage_label="Enriching OSINT entity attribution",
                                 detail=f"OSINT attribution {done} of {total}: {_short_target(label)}",
@@ -1084,12 +1095,12 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 detail=f"Evaluating {total_pairs} wallet pair(s)...",
             )
 
-            score_span = 96 - score_start
+            score_span = score_end - score_start
 
             def on_score(done: int, total: int, sub_stage: str) -> None:
                 if sub_stage == "finalizing":
                     emit(
-                        progress=97,
+                        progress=94,
                         stage="finalizing",
                         stage_label="Clustering & compiling report",
                         detail=f"Clustering wallets across {total_pairs} scored pair(s)...",
@@ -1099,7 +1110,7 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                     return
                 pct = score_start + int((done / max(1, total)) * score_span)
                 emit(
-                    progress=min(96, pct),
+                    progress=min(score_end, pct),
                     stage="scoring",
                     stage_label="Running 18 forensic checks",
                     detail=f"Scored {done} of {total} wallet pair(s)",
@@ -1114,7 +1125,7 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 cancel_check=is_cancelled,
             )
             emit(
-                progress=99,
+                progress=98,
                 stage="finalizing",
                 stage_label="Clustering & compiling report",
                 detail="Serializing report and citations...",

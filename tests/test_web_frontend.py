@@ -143,6 +143,8 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "Start Investigating" in r_idx.text
             and "data:image/png;base64," in r_idx.text
             and "How it works" in r_idx.text
+            and "landing-hero-svg" in r_idx.text
+            and "DRAG BUBBLES" in r_idx.text
             and "Open Workspace" not in r_idx.text
         )
         r_mark = requests.get(f"{base_url}/static/minerdna-mark.png", timeout=5)
@@ -167,18 +169,39 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "analyze-progress-modal" in r_inv.text
             and "analyze-progress-fill" in r_inv.text
             and "analyze-progress-pct" in r_inv.text
+            and "analyze-progress-eta" in r_inv.text
             and 'role="progressbar"' in r_inv.text
+            and "mode-intro-modal" in r_inv.text
+            and "mode-intro-goal" in r_inv.text
+            and "Thanks, Got it" in r_inv.text
+            and "Learn More" in r_inv.text
+            and "panel-guide" in r_inv.text
             and r_inv.text.count('class="help-tooltip"') == 11
         )
+        for guide_path in ("/guide/investigate", "/guide/inspect", "/guide/era-index"):
+            r_guide = requests.get(f"{base_url}{guide_path}", timeout=5)
+            assert (
+                r_guide.status_code == 200
+                and "panel-guide" in r_guide.text
+                and "mode-intro-modal" in r_guide.text
+            )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
         assert (
             r_css.status_code == 200
             and "--bg: #ffffff" in r_css.text
             and ".progress-modal-backdrop" in r_css.text
             and ".progress-fill" in r_css.text
+            and ".progress-modal-eta" in r_css.text
             and ".more-details-card" in r_css.text
             and ".details-category-bar" in r_css.text
             and ".arkham-profile-link" in r_css.text
+            and ".graph-layout.inspector-closed" in r_css.text
+            and ".graph-layout.inspector-closed .graph-canvas-wrap" in r_css.text
+            and ".hero-bubble-node" in r_css.text
+            and ".inspector-close-btn" in r_css.text
+            and ".mode-modal-backdrop" in r_css.text
+            and ".guide-grid" in r_css.text
+            and ".advanced-grid .field-label-row .field-label" in r_css.text
         )
         r_js = requests.get(f"{base_url}/static/app.js", timeout=5)
         assert (
@@ -186,6 +209,18 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "/api/analyze" in r_js.text
             and "/api/analyze/start" in r_js.text
             and "/api/analyze/status/" in r_js.text
+            and "estimateAnalysisSeconds" in r_js.text
+            and "It's taking longer than expected, please be patient." in r_js.text
+            and "initLandingHeroGraph" in r_js.text
+            and "syncCanvasBounds" in r_js.text
+            and "closeInspector" in r_js.text
+            and "ResizeObserver" in r_js.text
+            and "openModeIntroModal" in r_js.text
+            and "related to the same miner" in r_js.text
+            and "renderModeGuide" in r_js.text
+            and "/guide/investigate" in r_js.text
+            and "/guide/inspect" in r_js.text
+            and "/guide/era-index" in r_js.text
             and "more-details-drawer" in r_js.text
             and "https://intel.arkm.com/explorer/entity/" in r_js.text
             and "requestAnimationFrame" in r_js.text
@@ -311,7 +346,16 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
         r_json = requests.get(f"{base_url}/api/export/{rid}?format=json", timeout=10)
         assert r_json.status_code == 200 and r_json.json()["clusters"]
         r_html = requests.get(f"{base_url}/api/export/{rid}?format=html", timeout=10)
-        assert r_html.status_code == 200 and "MinerDNA" in r_html.text and "fetched from Arkham" in r_html.text
+        assert (
+            r_html.status_code == 200
+            and "MinerDNA" in r_html.text
+            and "fetched from Arkham" in r_html.text
+            and "--bg: #ffffff" in r_html.text
+            and "--ink: #0a0a0a" in r_html.text
+            and "#0b1120" not in r_html.text
+            and "<script>" not in r_html.text
+            and "Disclaimer:" in r_html.text
+        )
         r_pdf = requests.get(f"{base_url}/api/export/{rid}?format=pdf", timeout=30)
         assert r_pdf.status_code == 200 and r_pdf.content.startswith(b"%PDF")
         doc = pymupdf.open(stream=r_pdf.content, filetype="pdf")
@@ -530,6 +574,13 @@ def test_web_frontend_async_analyze_progress_and_cancel(
         assert r_cstart.status_code == 202
         c_job_id = r_cstart.json()["job_id"]
         assert entered_first.wait(timeout=5.0)
+
+        r_mid = requests.get(f"{base_url}/api/analyze/status/{c_job_id}", timeout=5)
+        assert (
+            r_mid.status_code == 200
+            and r_mid.json()["stage"] == "fetching"
+            and r_mid.json()["progress"] < 40
+        )
 
         r_cancel = requests.post(f"{base_url}/api/analyze/cancel/{c_job_id}", timeout=5)
         assert r_cancel.status_code == 200
