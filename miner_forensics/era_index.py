@@ -328,12 +328,18 @@ class EraIndex:
         workers = max(1, int(getattr(fetcher, "max_workers", 4)))
         chunk_len = max(1, int(batch_size))
 
+        def _build_no_commit(target_h: int) -> BlockRecord:
+            try:
+                return fetcher.build_block_record(height=target_h, fetch_prev_timestamp=False, persist_era_index=False)
+            except TypeError:
+                return fetcher.build_block_record(height=target_h, fetch_prev_timestamp=False)
+
         for pos in range(0, len(missing), chunk_len):
             chunk = missing[pos : pos + chunk_len]
             chunk_blocks: list[BlockRecord] = []
             with ThreadPoolExecutor(max_workers=workers) as pool:
                 fut_to_h = {
-                    pool.submit(fetcher.build_block_record, height=h, fetch_prev_timestamp=False): h
+                    pool.submit(_build_no_commit, h): h
                     for h in chunk
                 }
                 for fut in as_completed(fut_to_h):

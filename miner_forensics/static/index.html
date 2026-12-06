@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MinerDNA — Bitcoin Miner Forensics</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- LANDING PAGE VIEW (/) -->
+  <div id="view-landing" class="landing-shell">
+    <header class="landing-nav">
+      <a href="/" id="landing-brand-link" class="brand-link">
+        <span class="brand-mark">M</span>
+        <span class="brand-name">MinerDNA</span>
+      </a>
+      <button type="button" id="nav-start-btn" class="btn-secondary">Open Workspace</button>
+    </header>
+
+    <main class="landing-main">
+      <section class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">BITCOIN MINER FORENSICS &middot; 2009&ndash;2014 &amp; MODERN</div>
+          <h1 class="hero-title">Uncover which Bitcoin wallets belong to the same miner.</h1>
+          <p class="hero-lead">
+            MinerDNA reads block-header physics, Patoshi extraNonce trajectories, coinbase signatures,
+            and dust-immune transaction flows to map related miner wallets into an interactive network.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" id="cta-start-investigating" class="btn-cta">
+              <span>Start Investigating</span>
+              <span class="cta-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" id="cta-inspect-single" class="btn-secondary">Inspect Single Block</button>
+          </div>
+          <div class="hero-footnote">
+            18 forensic signals &middot; Bidirectional 4-hop tracing &middot; Optional Arkham OSINT naming
+          </div>
+        </div>
+
+        <div class="hero-preview" aria-hidden="true">
+          <div class="preview-card">
+            <div class="preview-bar">
+              <span class="preview-dot"></span>
+              <span class="preview-title">RELATIONSHIP GRAPH PREVIEW</span>
+            </div>
+            <svg viewBox="0 0 380 270" class="preview-svg" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="heroDots" width="18" height="18" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1" fill="#e5e5e5" />
+                </pattern>
+              </defs>
+              <rect width="380" height="270" fill="url(#heroDots)" />
+              <!-- Edges -->
+              <line x1="92" y1="90" x2="210" y2="66" stroke="#0a0a0a" stroke-width="2.6" />
+              <line x1="92" y1="90" x2="180" y2="182" stroke="#0a0a0a" stroke-width="2.2" />
+              <line x1="210" y1="66" x2="180" y2="182" stroke="#0a0a0a" stroke-width="2.4" />
+              <line x1="210" y1="66" x2="306" y2="184" stroke="#a1a1aa" stroke-width="1.4" stroke-dasharray="5 4" />
+              <!-- Score Pills -->
+              <rect x="132" y="65" width="38" height="18" rx="9" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.2" />
+              <text x="151" y="78" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#0a0a0a">91.4</text>
+              <rect x="116" y="128" width="38" height="18" rx="9" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.2" />
+              <text x="135" y="141" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#0a0a0a">84.6</text>
+              <rect x="178" y="114" width="38" height="18" rx="9" fill="#ffffff" stroke="#0a0a0a" stroke-width="1.2" />
+              <text x="197" y="127" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#0a0a0a">82.1</text>
+              <!-- Bubbles -->
+              <circle cx="92" cy="90" r="34" fill="none" stroke="#0a0a0a" stroke-opacity="0.16" stroke-width="2" />
+              <circle cx="92" cy="90" r="28" fill="#0a0a0a" />
+              <text x="92" y="94" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffffff">Blk 9</text>
+              <circle cx="210" cy="66" r="34" fill="none" stroke="#0a0a0a" stroke-opacity="0.16" stroke-width="2" />
+              <circle cx="210" cy="66" r="28" fill="#0a0a0a" />
+              <text x="210" y="70" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffffff">Blk 10</text>
+              <circle cx="180" cy="182" r="32" fill="none" stroke="#0a0a0a" stroke-opacity="0.16" stroke-width="2" />
+              <circle cx="180" cy="182" r="26" fill="#0a0a0a" />
+              <text x="180" y="186" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffffff">Blk 13</text>
+              <circle cx="306" cy="184" r="25" fill="#ffffff" stroke="#0a0a0a" stroke-width="2" />
+              <text x="306" y="188" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#0a0a0a">Blk 78</text>
+              <text x="306" y="224" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="#71717a">Singleton</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="pillars-grid" aria-label="How MinerDNA Works">
+        <div class="pillar-item">
+          <div class="pillar-num">01</div>
+          <h2>Stack or Import Wallets</h2>
+          <p>Add addresses one by one using Add More to fold each entry cleanly, or upload an Excel (.xlsx) or JSON watchlist.</p>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-num">02</div>
+          <h2>Run 18 Forensic Checks</h2>
+          <p>Evaluate hardware nonces, RANSAC CPU extraNonce slopes, coinbase pool templates, and dust-immune graph flows.</p>
+        </div>
+        <div class="pillar-item">
+          <div class="pillar-num">03</div>
+          <h2>Explore Connected Bubbles</h2>
+          <p>Visualize related wallets as interactive bubbles joined by scored edges, verify evidence, and export PDF or HTML reports.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- INVESTIGATION WORKSPACE SUBPAGE (/investigate, /inspect, /era-index) -->
+  <div id="view-app" class="page-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <a href="/" id="app-brand-home" class="brand-link">
+            <span class="brand-mark">M</span>
+            <h1>MinerDNA</h1>
+          </a>
+        </div>
+        <p class="brand-sub">Satoshi-era miner fingerprinting, Patoshi attribution &amp; wallet clustering</p>
+      </div>
+      <nav class="segmented" aria-label="Workspace Views">
+        <button type="button" class="tab-btn active" data-tab="compare">Investigate</button>
+        <button type="button" class="tab-btn" data-tab="inspect">Inspect</button>
+        <button type="button" class="tab-btn" data-tab="era">Era Index</button>
+      </nav>
+    </header>
+
+    <!-- INVESTIGATE PANEL -->
+    <section id="panel-compare" class="tab-panel active">
+      <div class="card">
+        <div class="panel-head-row">
+          <div>
+            <h2 class="section-title">Build Wallet List</h2>
+            <p class="section-desc" style="margin-bottom:0;">
+              Enter a wallet address and click <strong>Add More</strong> to lock it in and open the next row, or import Excel / JSON.
+            </p>
+          </div>
+          <span id="wallet-count-badge" class="pill pill-outline">0 wallets</span>
+        </div>
+
+        <div id="wallet-stack" class="wallet-stack"></div>
+
+        <div id="wallet-import-zone" class="import-zone">
+          <div class="import-left">
+            <input type="file" id="wallet-file-input" class="hidden" accept=".xlsx,.json" />
+            <button type="button" id="wallet-file-btn" class="btn-secondary">Import Excel (.xlsx) or JSON</button>
+            <span class="import-hint">or drag &amp; drop a file here (up to 20 wallets)</span>
+          </div>
+          <div class="import-templates">
+            <span class="template-label">Templates:</span>
+            <a href="/api/sample-import?format=xlsx" class="template-link" download>Sample Excel (.xlsx)</a>
+            <span class="sep">&middot;</span>
+            <a href="/api/sample-import?format=json" class="template-link" download>Sample JSON (.json)</a>
+            <span class="sep">&middot;</span>
+            <button type="button" id="wallet-clear-all" class="btn-tiny" style="margin-left:0;">Clear</button>
+          </div>
+        </div>
+        <div id="import-notice" class="import-notice hidden"></div>
+
+        <div class="presets-block">
+          <span class="field-label" style="margin-bottom:6px;">Quick Presets</span>
+          <div id="compare-presets" class="preset-strip" aria-label="Example Presets"></div>
+        </div>
+
+        <div class="controls-row">
+          <label class="toggle-label">
+            <input type="checkbox" id="compare-deep" checked />
+            <span>Deep Analysis (RANSAC Cloud + Forks + Hops)</span>
+          </label>
+          <div class="inline-select">
+            <label for="compare-hops">Trace Hops</label>
+            <select id="compare-hops">
+              <option value="1">1 hop</option>
+              <option value="2" selected>2 hops</option>
+              <option value="3">3 hops (bidirectional)</option>
+              <option value="4">4 hops (bidirectional)</option>
+            </select>
+          </div>
+          <label class="toggle-label">
+            <input type="checkbox" id="compare-arkham" />
+            <span>Arkham Entity Names (OSINT)</span>
+          </label>
+        </div>
+
+        <div id="compare-arkham-key-wrap" class="arkham-key-row">
+          <label class="field-label" for="compare-arkham-key">Optional Arkham API Key</label>
+          <input type="password" id="compare-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
+          <div id="compare-arkham-hint" class="hint">Keys are used only for the current lookup and never stored or echoed back.</div>
+        </div>
+
+        <details class="advanced-drawer">
+          <summary>Advanced Options &amp; Local Nodes</summary>
+          <div class="advanced-grid">
+            <div>
+              <label class="field-label" for="compare-neighbor-window">Neighbor Window (&plusmn;N blocks)</label>
+              <input type="number" id="compare-neighbor-window" value="20" min="0" max="200" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-max-blocks">Max Mined Blocks</label>
+              <input type="number" id="compare-max-blocks" value="10" min="1" max="100" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-max-txs">Max Transactions</label>
+              <input type="number" id="compare-max-txs" value="250" min="10" max="1000" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-threshold">Cluster Threshold</label>
+              <input type="number" id="compare-threshold" value="65" min="0" max="100" step="0.5" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-esplora">Custom Esplora URL</label>
+              <input type="text" id="compare-esplora" placeholder="http://127.0.0.1:3002" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-electrum">Electrum URL</label>
+              <input type="text" id="compare-electrum" placeholder="tcp://127.0.0.1:50001" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-rpc">Bitcoin Core RPC URL</label>
+              <input type="text" id="compare-rpc" placeholder="http://user:pass@127.0.0.1:8332" />
+            </div>
+            <div>
+              <label class="field-label" for="compare-era-index">Local Era Index SQLite</label>
+              <input type="text" id="compare-era-index" placeholder="era_index.sqlite" />
+            </div>
+          </div>
+        </details>
+
+        <div class="actions-bar">
+          <button type="button" id="compare-run" class="btn-primary">Start Analyzing</button>
+          <span id="compare-status" class="status-note">Ready</span>
+        </div>
+      </div>
+
+      <div id="compare-error" class="alert-box hidden"></div>
+      <div id="compare-results" class="hidden"></div>
+    </section>
+
+    <!-- INSPECT PANEL -->
+    <section id="panel-inspect" class="tab-panel">
+      <div class="card">
+        <h2 class="section-title">Inspect Single Wallet or Block</h2>
+        <p class="section-desc">Evaluate a single Bitcoin address or block:&lt;height&gt; against all 7 Patoshi/Satoshi criteria and header signatures.</p>
+
+        <label class="field-label" for="inspect-target">Target Address or Block</label>
+        <input type="text" id="inspect-target" value="12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S" spellcheck="false" />
+
+        <div class="preset-strip">
+          <button type="button" class="preset-pill inspect-sample" data-target="12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S">Block 9 (Satoshi)</button>
+          <button type="button" class="preset-pill inspect-sample" data-target="block:10">Block 10</button>
+          <button type="button" class="preset-pill inspect-sample" data-target="block:78">Block 78 (Hal Finney)</button>
+          <button type="button" class="preset-pill inspect-sample" data-target="16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM">Dec 2009 #30,178</button>
+          <button type="button" class="preset-pill inspect-sample" data-target="block:900000">Block 900,000 (ViaBTC)</button>
+        </div>
+
+        <div class="controls-row">
+          <label class="toggle-label">
+            <input type="checkbox" id="inspect-deep" />
+            <span>Deep Inspection (+-50 Neighbor Blocks)</span>
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="inspect-arkham" />
+            <span>Arkham Entity Name (OSINT)</span>
+          </label>
+        </div>
+
+        <div id="inspect-arkham-key-wrap" class="arkham-key-row">
+          <label class="field-label" for="inspect-arkham-key">Optional Arkham API Key</label>
+          <input type="password" id="inspect-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
+        </div>
+
+        <div class="actions-bar">
+          <button type="button" id="inspect-run" class="btn-primary">Inspect Target</button>
+          <span id="inspect-status" class="status-note">Ready</span>
+        </div>
+      </div>
+
+      <div id="inspect-error" class="alert-box hidden"></div>
+      <div id="inspect-results" class="hidden"></div>
+    </section>
+
+    <!-- ERA INDEX PANEL -->
+    <section id="panel-era" class="tab-panel">
+      <div class="card">
+        <div class="export-bar">
+          <div>
+            <h2 class="section-title">Pre-BIP34 Local Era Index (#0 .. #227,835)</h2>
+            <p class="section-desc" style="margin-bottom:0;">Index early headers once locally to resolve neighbor RANSAC clouds in milliseconds with zero API calls.</p>
+          </div>
+          <button type="button" id="era-refresh" class="btn-secondary">Refresh Status</button>
+        </div>
+
+        <div style="margin: 14px 0 18px;">
+          <label class="field-label" for="era-path">Era Index SQLite Path (Optional)</label>
+          <input type="text" id="era-path" placeholder="Default: era_index.sqlite" />
+        </div>
+
+        <div id="era-stats-grid" class="kpi-grid"></div>
+
+        <div class="two-col">
+          <div class="card-subtle">
+            <h3 class="section-title">Discover Same-CPU Sibling Blocks</h3>
+            <p class="section-desc">Run local RANSAC extraNonce track decomposition around a pre-BIP34 block height.</p>
+            <div class="inline-fields">
+              <div>
+                <label class="field-label" for="slope-height">Block Height</label>
+                <input type="number" id="slope-height" value="9" min="1" max="227835" />
+              </div>
+              <div>
+                <label class="field-label" for="slope-window">Window (&plusmn;Blocks)</label>
+                <input type="number" id="slope-window" value="200" min="10" max="1000" />
+              </div>
+            </div>
+            <button type="button" id="slope-run" class="btn-primary">Find Sibling Blocks</button>
+          </div>
+
+          <div class="card-subtle">
+            <h3 class="section-title">Build / Resume Height Range</h3>
+            <p class="section-desc">Fetch and persist blocks locally (up to 500 blocks per web batch; CLI supports unlimited spans).</p>
+            <div class="inline-fields">
+              <div>
+                <label class="field-label" for="idx-start">Start Height</label>
+                <input type="number" id="idx-start" value="0" min="0" max="227835" />
+              </div>
+              <div>
+                <label class="field-label" for="idx-end">End Height</label>
+                <input type="number" id="idx-end" value="50" min="0" max="227835" />
+              </div>
+            </div>
+            <button type="button" id="idx-run" class="btn-primary">Index Height Range</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="era-error" class="alert-box hidden"></div>
+      <div id="era-results" class="hidden"></div>
+    </section>
+
+    <footer class="footer-note">
+      Probabilistic miner forensics engine: header nonce patterns, extraNonce trajectories, and on-chain heuristics indicate shared software, hardware classes, or entity control &mdash; never treat single weak cues in isolation as absolute cryptographic identity.
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

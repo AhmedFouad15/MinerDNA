@@ -1,0 +1,333 @@
+"""Offline integration tests for the MinerDNA minimalist Web UI & HTTP API (`minerdna serve`)."""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import threading
+import zipfile
+from pathlib import Path
+from typing import Any
+
+import pymupdf
+import pytest
+import requests
+
+from miner_forensics import cli
+from miner_forensics.era_index import EraIndex
+from miner_forensics.extractor import build_coinbase_info
+from miner_forensics.fetcher import BitcoinFetcher
+from miner_forensics.models import BlockRecord, WalletProfile
+from miner_forensics.web import PRESETS, create_server
+
+
+class _FakeHttpResponse:
+    def __init__(self, status_code: int = 200, json_data: Any = None, text: str = "") -> None:
+        self.status_code = status_code
+        self._json_data = json_data
+        self.text = text
+        self.headers: dict[str, str] = {}
+
+    def json(self) -> Any:
+        return self._json_data
+
+
+def _sample_block(height: int, ts: int, nonce: int, extra_nonce: int, payout: str) -> BlockRecord:
+    en_b = max(1, extra_nonce).to_bytes((max(1, extra_nonce).bit_length() + 7) // 8, "little")
+    ss = "04ffff001d" + bytes([len(en_b)]).hex() + en_b.hex()
+    cb = build_coinbase_info(
+        {
+            "txid": f"mrk_{height}",
+            "version": 1,
+            "locktime": 0,
+            "vin": [{"is_coinbase": True, "scriptsig": ss, "sequence": 0xFFFFFFFF, "witness": []}],
+            "vout": [
+                {
+                    "scriptpubkey_type": "p2pk",
+                    "scriptpubkey_address": payout,
+                    "value": 5_000_000_000,
+                    "scriptpubkey": "41" + "04" * 64 + "ac",
+                }
+            ],
+        },
+        height,
+    )
+    return BlockRecord(
+        block_hash=f"bhash_{height}",
+        height=height,
+        version=1,
+        timestamp=ts,
+        mediantime=ts - 900,
+        prev_block_timestamp=ts - 600,
+        nonce=nonce,
+        bits=0x1D00FFFF,
+        difficulty=1.0,
+        tx_count=1,
+        size=215,
+        weight=860,
+        merkle_root=f"mrk_{height}",
+        previousblockhash=f"bhash_{height - 1}",
+        coinbase=cb,
+        payout_addresses=[payout],
+    )
+
+
+def test_web_frontend_routes_analyze_inspect_era_and_exports(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("ARKHAM_API_KEY", raising=False)
+    monkeypatch.setattr("miner_forensics.arkham.time.sleep", lambda _: None)
+
+    era_db = tmp_path / "web_era.sqlite"
+    base_ts = 1_231_470_000
+    with EraIndex(era_db) as idx:
+        idx.put_blocks(
+            [
+                _sample_block(h, base_ts + h * 600, 25, 10 + (h - 2) * 2, f"1Pat_{h}")
+                for h in range(2, 14)
+            ]
+        )
+
+    def fake_fetch_target(
+        self: Any,
+        target: str,
+        neighbor_window: int = 0,
+        check_forks: bool = False,
+        trace_hops: int = 1,
+    ) -> WalletProfile:
+        if target == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S":
+            return WalletProfile(
+                target_id=target,
+                address_type="p2pkh_or_p2pk",
+                total_tx_count=1,
+                mined_blocks=[_sample_block(9, base_ts + 9 * 600, 40, 52, target)],
+                txs=[],
+            )
+        return WalletProfile(
+            target_id=target,
+            address_type="p2pkh_or_p2pk",
+            total_tx_count=1,
+            mined_blocks=[_sample_block(10, base_ts + 10 * 600, 30, 54, target)],
+            txs=[],
+        )
+
+    orig_session_get = requests.Session.get
+
+    def fake_session_get(self: Any, url: str, *args: Any, **kwargs: Any) -> Any:
+        # Allow localhost HTTP test calls through to our live local server, mock only external Arkham calls
+        if url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:"):
+            return orig_session_get(self, url, *args, **kwargs)
+        if url.endswith("/12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"):
+            return _FakeHttpResponse(200, {"arkhamEntity": {"name": "Satoshi Nakamoto"}})
+        if "/intelligence/address/" in url:
+            return _FakeHttpResponse(404, None, "unlabeled")
+        return _FakeHttpResponse(404, None, "not found")
+
+    monkeypatch.setattr(BitcoinFetcher, "fetch_target", fake_fetch_target)
+    monkeypatch.setattr(requests.Session, "get", fake_session_get)
+
+    server = create_server(host="127.0.0.1", port=0, cache_path=":memory:", era_index_path=era_db)
+    port = int(server.server_address[1])
+    base_url = f"http://127.0.0.1:{port}"
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+
+    try:
+        # 1. Landing, SPA subpages, static files & path traversal protection
+        r_idx = requests.get(f"{base_url}/", timeout=5)
+        assert r_idx.status_code == 200 and "MinerDNA" in r_idx.text and "Start Investigating" in r_idx.text
+        r_inv = requests.get(f"{base_url}/investigate", timeout=5)
+        assert r_inv.status_code == 200 and "wallet-stack" in r_inv.text
+        r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
+        assert r_css.status_code == 200 and "--bg: #ffffff" in r_css.text
+        r_js = requests.get(f"{base_url}/static/app.js", timeout=5)
+        assert (
+            r_js.status_code == 200
+            and "/api/analyze" in r_js.text
+            and "renderBubbleGraph" in r_js.text
+            and "createElementNS" in r_js.text
+            and "commitActiveBoxAndAddMore" in r_js.text
+        )
+        r_trav = requests.get(f"{base_url}/static/../web.py", timeout=5)
+        assert r_trav.status_code == 404
+
+        # 1b. Sample Excel (.xlsx) & JSON (.json) template downloads + POST /api/import-wallets roundtrip
+        r_sjson = requests.get(f"{base_url}/api/sample-import?format=json", timeout=5)
+        assert r_sjson.status_code == 200
+        sjson_data = r_sjson.json()
+        assert len(sjson_data["wallets"]) == 6
+
+        r_sxlsx = requests.get(f"{base_url}/api/sample-import?format=xlsx", timeout=5)
+        assert r_sxlsx.status_code == 200 and r_sxlsx.content[:2] == b"PK"
+        with zipfile.ZipFile(io.BytesIO(r_sxlsx.content)) as zf:
+            assert "xl/worksheets/sheet1.xml" in zf.namelist()
+
+        root_dir = Path(__file__).resolve().parent.parent
+        ex_xlsx = root_dir / "examples" / "sample_wallets.xlsx"
+        ex_json = root_dir / "examples" / "sample_wallets.json"
+        assert ex_xlsx.is_file() and ex_json.is_file()
+
+        r_imp_xlsx = requests.post(
+            f"{base_url}/api/import-wallets",
+            json={
+                "filename": "sample_wallets.xlsx",
+                "content_base64": base64.b64encode(ex_xlsx.read_bytes()).decode("ascii"),
+            },
+            timeout=5,
+        )
+        assert r_imp_xlsx.status_code == 200
+        imp_xlsx_data = r_imp_xlsx.json()
+        assert imp_xlsx_data["format"] == "xlsx" and len(imp_xlsx_data["wallets"]) == 6
+        assert imp_xlsx_data["wallets"][0]["address"] == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+        assert imp_xlsx_data["wallets"][0]["label"] == "Satoshi Block 9"
+
+        r_imp_json = requests.post(
+            f"{base_url}/api/import-wallets",
+            json={
+                "filename": "sample_wallets.json",
+                "content_base64": base64.b64encode(ex_json.read_bytes()).decode("ascii"),
+            },
+            timeout=5,
+        )
+        assert r_imp_json.status_code == 200
+        imp_json_data = r_imp_json.json()
+        assert imp_json_data["format"] == "json" and len(imp_json_data["wallets"]) == 6
+        assert imp_json_data["wallets"][0]["label"] == "Satoshi Block 9"
+
+        # Invalid/duplicate JSON rows skipped safely; invalid archive rejected with 400
+        r_imp_mix = requests.post(
+            f"{base_url}/api/import-wallets",
+            json={
+                "filename": "mixed.json",
+                "text": json.dumps([
+                    "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+                    "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+                    "not_a_btc_addr",
+                    "block:10",
+                ]),
+            },
+            timeout=5,
+        )
+        assert r_imp_mix.status_code == 200
+        assert [w["address"] for w in r_imp_mix.json()["wallets"]] == ["12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S", "block:10"]
+        assert len(r_imp_mix.json()["skipped"]) == 2
+
+        r_imp_bad = requests.post(
+            f"{base_url}/api/import-wallets",
+            json={"filename": "notes.txt", "text": "plain text"},
+            timeout=5,
+        )
+        assert r_imp_bad.status_code == 400
+
+        # 2. Health & Presets
+        r_health = requests.get(f"{base_url}/api/health", timeout=5)
+        assert r_health.status_code == 200 and r_health.json()["status"] == "ok"
+        r_pre = requests.get(f"{base_url}/api/presets", timeout=5)
+        assert r_pre.status_code == 200 and len(r_pre.json()["presets"]) == len(PRESETS)
+
+        # 3. Validation error on bad target -> 400
+        r_bad = requests.post(f"{base_url}/api/analyze", json={"targets": ["bad_addr", "block:10"]}, timeout=5)
+        assert r_bad.status_code == 400 and "error" in r_bad.json()
+
+        # 4. POST /api/analyze with Arkham key -> verifies provenance & ensures API key never echoed
+        secret_tok = "arkham-super-secret-xyz"
+        r_an = requests.post(
+            f"{base_url}/api/analyze",
+            json={
+                "targets": ["12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S", "15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy"],
+                "deep": True,
+                "use_arkham": True,
+                "arkham_api_key": secret_tok,
+            },
+            timeout=15,
+        )
+        assert r_an.status_code == 200
+        assert secret_tok not in r_an.text
+        data = r_an.json()
+        rid = data["report_id"]
+        assert data["arkham_status"]["matched"] == 1
+        ca = data["report"]["cluster_attributions"][0]
+        assert ca["attributions"][0]["entity_name"] == "Satoshi Nakamoto"
+        assert ca["attributions"][0]["source_wallet"] == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+
+        # 5. Export JSON, HTML, PDF from stored report
+        r_json = requests.get(f"{base_url}/api/export/{rid}?format=json", timeout=10)
+        assert r_json.status_code == 200 and r_json.json()["clusters"]
+        r_html = requests.get(f"{base_url}/api/export/{rid}?format=html", timeout=10)
+        assert r_html.status_code == 200 and "MinerDNA" in r_html.text and "fetched from Arkham" in r_html.text
+        r_pdf = requests.get(f"{base_url}/api/export/{rid}?format=pdf", timeout=30)
+        assert r_pdf.status_code == 200 and r_pdf.content.startswith(b"%PDF")
+        doc = pymupdf.open(stream=r_pdf.content, filetype="pdf")
+        pdf_txt = "\n".join(pg.get_text("text") for pg in doc)
+        doc.close()
+        assert "Satoshi Nakamoto" in pdf_txt and "fetched from Arkham" in pdf_txt
+
+        # 6. POST /api/inspect + PDF/JSON export
+        r_insp = requests.post(
+            f"{base_url}/api/inspect",
+            json={"target": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S", "use_arkham": True, "arkham_api_key": secret_tok},
+            timeout=15,
+        )
+        assert r_insp.status_code == 200 and secret_tok not in r_insp.text
+        iid = r_insp.json()["inspect_id"]
+        r_ipdf = requests.get(f"{base_url}/api/export/{iid}?format=pdf", timeout=30)
+        assert r_ipdf.status_code == 200 and r_ipdf.content.startswith(b"%PDF")
+
+        # 7. Era Index status (existing + nonexistent non-creating) and find-slope
+        r_st = requests.get(f"{base_url}/api/era-index/status", timeout=5)
+        assert r_st.status_code == 200 and r_st.json()["total_blocks"] == 12
+
+        missing_db = tmp_path / "does_not_exist_yet.sqlite"
+        r_missing = requests.get(f"{base_url}/api/era-index/status", params={"path": str(missing_db)}, timeout=5)
+        assert r_missing.status_code == 200 and r_missing.json()["exists"] is False
+        assert not missing_db.exists()
+
+        r_slope = requests.post(f"{base_url}/api/era-index/find-slope", json={"height": 9, "window": 20}, timeout=5)
+        assert r_slope.status_code == 200
+        assert r_slope.json()["matched_track"]["heights"] == list(range(2, 14))
+    finally:
+        server.shutdown()
+        server.server_close()
+        srv_thread.join(timeout=2.0)
+
+
+def test_cli_serve_subcommand_invokes_web_server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    called: dict[str, Any] = {}
+
+    def fake_serve_web(
+        host: str = "127.0.0.1",
+        port: int = 8000,
+        cache_path: str | Path = "",
+        era_index_path: str | Path | None = None,
+        open_browser: bool = True,
+    ) -> int:
+        called.update(
+            {
+                "host": host,
+                "port": port,
+                "cache_path": str(cache_path),
+                "era_index_path": era_index_path,
+                "open_browser": open_browser,
+            }
+        )
+        return 0
+
+    monkeypatch.setattr("miner_forensics.cli.serve_web", fake_serve_web)
+    rc = cli.main([
+        "serve",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8123",
+        "--cache",
+        str(tmp_path / "web_cache.sqlite"),
+        "--era-index",
+        str(tmp_path / "era.sqlite"),
+        "--no-browser",
+    ])
+    assert rc == 0
+    assert called["host"] == "127.0.0.1"
+    assert called["port"] == 8123
+    assert called["open_browser"] is False
+    assert called["era_index_path"].endswith("era.sqlite")

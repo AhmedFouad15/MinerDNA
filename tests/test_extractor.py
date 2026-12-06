@@ -10,6 +10,7 @@ from miner_forensics.cache import ForensicCache
 from miner_forensics.extractor import (
     build_coinbase_info,
     decode_op_returns,
+    detect_pool_from_tags,
     extract_version_rolling,
     is_patoshi_lsb,
     parse_scriptsig,
@@ -136,3 +137,14 @@ def test_sqlite_cache_roundtrip_and_ttl() -> None:
         short_cache.set_address_data("k", {"v": 42})
         time.sleep(1.05)
         assert short_cache.get_address_data("k") is None
+
+
+def test_historical_2011_2014_pool_detection_and_50btc_boundary() -> None:
+    assert detect_pool_from_tags(["Hi from 50BTC.com 13"]) == "50BTC"
+    assert detect_pool_from_tags(["/BTC.com/"]) == "BTC.com"
+    assert detect_pool_from_tags(["Mined by BTC Guild"]) == "BTC Guild"
+    assert detect_pool_from_tags(["EMC EU"]) == "EclipseMC"
+    assert detect_pool_from_tags(["KnCMinerB-P1N"]) == "KnCMiner"
+    assert detect_pool_from_tags(["Mined By ASICMiner"]) == "ASICMiner"
+    assert detect_pool_from_tags(["by polmine.pl"]) == "Polmine"
+    assert detect_pool_from_tags(["deepbit"]) == "DeepBit"

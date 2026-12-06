@@ -14,7 +14,7 @@ MinerDNA/
 │   ├── backends.py            # Electrum, Bitcoin Core RPC, script/header helpers & per-host rate limiter
 │   ├── cache.py               # Thread-safe SQLite block & address cache
 │   ├── citations.py           # 30 cited academic & primary forensics references
-│   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, index-era, cache-clear)
+│   ├── cli.py                 # minerdna CLI (analyze, inspect, demo, index-era, serve, cache-clear)
 │   ├── context_cloud.py       # Pre-BIP34 RANSAC extraNonce track recovery
 │   ├── era_index.py           # Local SQLite pre-BIP34 (#0..#227,835) index & offline slope discovery
 │   ├── extractor.py           # Coinbase/nonce/DER/change/circadian feature extractors
@@ -23,20 +23,27 @@ MinerDNA/
 │   ├── models.py              # Core dataclasses
 │   ├── patoshi.py             # Per-wallet Satoshi / Patoshi attribution scoring
 │   ├── report.py              # Terminal, JSON, SVG HTML5, and Warm Alabaster PDF reports
-│   └── scorer.py              # Decomposed miner/on-chain weighting & clustering
-├── tests/                     # Unit, Phase 2/3 verification, and live mainnet calibration tests
-├── benchmarks/                # Live 2009-2012 entity catalog, benchmark runner, and saved reports
+│   ├── scorer.py              # Decomposed miner/on-chain weighting & clustering
+│   ├── web.py                 # Stdlib ThreadingHTTPServer, Excel/JSON importer & export API
+│   └── static/                # Pure-white & black Landing Page + Investigation Bubble-Graph UI
+├── examples/                  # Downloadable import templates (sample_wallets.xlsx, sample_wallets.json)
+├── tests/                     # Unit, Phase 2/3 verification, web UI & live mainnet calibration tests
+├── benchmarks/                # Live 2009-2012 & 2009-2014 entity catalogs, runners & saved reports
 │   ├── arkham_2009_2012_entities.json
+│   ├── arkham_2009_2014_miners.json
 │   ├── run_arkham_2009_2012_benchmark.py
+│   ├── run_arkham_2009_2014_benchmark.py
 │   └── results/               # Exported JSON, HTML, and TXT benchmark outputs
-├── docs/                      # Research methodology, Knowledge Base, Approaches Guide, and Benchmark Report
+├── docs/                      # Research methodology, Knowledge Base, Approaches Guide & Benchmarks
 │   ├── ARKHAM_2009_2012_BENCHMARK_RESULTS.md
+│   ├── ARKHAM_2009_2014_MINER_BENCHMARK.md
 │   ├── MINERDNA_FORENSIC_APPROACHES_GUIDE.md
 │   ├── RESEARCH_METHODOLOGY.md
 │   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.md
 │   └── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.md
 ├── pdfs/                      # Exported Tufte Marginalia PDF monographs & sample forensic reports
 │   ├── ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf
+│   ├── ARKHAM_2009_2014_MINER_BENCHMARK.pdf
 │   ├── MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf
 │   ├── SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf
 │   ├── PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf
@@ -60,6 +67,18 @@ python -m miner_forensics --help
 ```
 
 ## Quick Start
+
+### Minimalist Web Interface (Recommended for Sharing)
+
+Launch the pure-white & fancy-black local web UI with one command (zero Node.js or external frontend build required):
+
+```bash
+python -m miner_forensics serve
+```
+
+Open `http://127.0.0.1:8000` (opens automatically) to view the minimalist landing page, click **Start Investigating** (`/investigate`), add wallets sequentially via **`+ Add More`** (folding prior wallets into compact rows) or import Excel (`.xlsx`) / JSON (`.json`) watchlists using the included sample templates (`examples/sample_wallets.xlsx` & `examples/sample_wallets.json`), click **Start Analyzing**, explore the **interactive draggable bubble-and-edge relationship graph**, run single **Inspect** or **Era Index** lookups, and export PDF / HTML / JSON reports. Pass `--no-browser` or `--port 8080` as needed.
+
+### Command-Line Usage
 
 Compare two or more wallets or blocks (with `--deep` enabling `--neighbor-window 50`, `--cross-chain`, and `--trace-hops 2`, plus `--pdf` for an explanatory Warm Alabaster PDF):
 
@@ -85,12 +104,13 @@ Run the built-in live demonstration (comparing Block 9 Patoshi, Block 10 Patoshi
 python -m miner_forensics demo --deep --pdf pdfs/MinerDNA_Demo_Report.pdf
 ```
 
-Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). Pass `--arkham` (with `ARKHAM_API_KEY` set) or `--arkham-api-key <key>` on `analyze`, `inspect`, or `demo` to overlay real-world Arkham entity names alongside explicit source-wallet provenance (for example, `Owen Gunden (fetched from Arkham — wallet: 12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me)`), without altering any forensic cluster scores. See [ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf](pdfs/ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf) for our live 10-wallet 2009-2012 benchmark results, [MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf](pdfs/MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf) for a complete breakdown of all 16 approaches (18 analyzers) and core concepts, plus [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for academic citations and specifications.
+Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). Pass `--arkham` (with `ARKHAM_API_KEY` set) or `--arkham-api-key <key>` on `analyze`, `inspect`, or `demo` to overlay real-world Arkham entity names alongside explicit source-wallet provenance (for example, `Owen Gunden (fetched from Arkham — wallet: 12tLs9c9RsALt4ockxa1hB4iTCTSmxj2me)`), without altering any forensic cluster scores. See [ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf](pdfs/ARKHAM_2009_2012_BENCHMARK_RESULTS.pdf) (`10` wallets, `10/10` ground-truth pairs) and [ARKHAM_2009_2014_MINER_BENCHMARK.pdf](pdfs/ARKHAM_2009_2014_MINER_BENCHMARK.pdf) (`18` wallets across `2009–2014` blocks `#9..#323,095`, `22` ground-truth pairs, `100%` precision / `0` false positives) for our live mainnet benchmark results, [MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf](pdfs/MINERDNA_FORENSIC_APPROACHES_GUIDE.pdf) for a complete breakdown of all 16 approaches (18 analyzers) and core concepts, plus [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](pdfs/SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](pdfs/PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](pdfs/MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](docs/RESEARCH_METHODOLOGY.md) for academic citations and specifications.
 
-To reproduce the live 2009-2012 benchmark suite against public mainnet APIs (and optional `ARKHAM_API_KEY`):
+To reproduce the live 2009–2012 (`10` wallets) or expanded 2009–2014 (`18` wallets) benchmark suites against public mainnet APIs (and optional `ARKHAM_API_KEY`):
 
 ```powershell
 python benchmarks/run_arkham_2009_2012_benchmark.py
+python benchmarks/run_arkham_2009_2014_benchmark.py
 ```
 
 To build or query a local offline pre-BIP34 (`#0..#227,835`) SQLite block index or point MinerDNA at a custom backend / deeper 4-hop bidirectional BFS:

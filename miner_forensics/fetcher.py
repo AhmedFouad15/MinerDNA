@@ -24,6 +24,7 @@ from miner_forensics.backends import (
     _convert_bits,
     decode_base58check as _decode_base58check,
     decode_segwit_address as _decode_segwit_address,
+    derive_p2pk_address,
     double_sha256 as _double_sha256,
     normalize_rpc_tx,
     parse_retry_after,
@@ -43,6 +44,7 @@ from miner_forensics.models import BlockRecord, TxInput, TxOutput, TxRecord, Wal
 BLOCKSTREAM_API = "https://blockstream.info/api"
 MEMPOOL_API = "https://mempool.space/api"
 BLOCKCHAIN_INFO_API = "https://blockchain.info"
+HASKOIN_BTC_API = "https://api.blockchain.info/haskoin-store/btc"
 
 
 def _is_coinjoin_tx(tx: TxRecord) -> bool:
@@ -111,11 +113,14 @@ def _normalize_esplora_tx(raw: dict[str, Any]) -> TxRecord:
         prev_sp_type = str(prev.get("scriptpubkey_type") or "").lower()
         if not prev_sp_type or prev_sp_type == "unknown":
             prev_sp_type = classify_scriptpubkey_hex(prev_sp_hex)
+        prev_addr = prev.get("scriptpubkey_address")
+        if not prev_addr and not bool(vin.get("is_coinbase")):
+            prev_addr = derive_p2pk_address(prev_sp_hex)
         inputs.append(
             TxInput(
                 txid=str(vin.get("txid") or ""),
                 vout=int(vin.get("vout") if vin.get("vout") is not None else 0),
-                address=prev.get("scriptpubkey_address"),
+                address=prev_addr,
                 value=int(prev.get("value") or 0),
                 is_coinbase=bool(vin.get("is_coinbase")),
                 sequence=int(vin.get("sequence") or 0),
@@ -130,10 +135,11 @@ def _normalize_esplora_tx(raw: dict[str, Any]) -> TxRecord:
         sp_type = str(vout.get("scriptpubkey_type") or "").lower()
         if not sp_type or sp_type == "unknown":
             sp_type = classify_scriptpubkey_hex(sp_hex)
+        out_addr = vout.get("scriptpubkey_address") or derive_p2pk_address(sp_hex)
         outputs.append(
             TxOutput(
                 n=idx,
-                address=vout.get("scriptpubkey_address"),
+                address=out_addr,
                 value=int(vout.get("value") or 0),
                 scriptpubkey_type=sp_type,
                 scriptpubkey_hex=sp_hex,
@@ -221,6 +227,64 @@ def _normalize_blockchain_info_tx(raw: dict[str, Any]) -> TxRecord:
     )
 
 
+def _normalize_haskoin_btc_tx(raw: dict[str, Any]) -> TxRecord:
+    raw_inputs = raw.get("inputs") or []
+    raw_outputs = raw.get("outputs") or []
+    is_cb = bool(raw_inputs and raw_inputs[0].get("coinbase"))
+
+    inputs: list[TxInput] = []
+    for idx, inp in enumerate(raw_inputs):
+        inp_cb = bool(inp.get("coinbase") or (is_cb and idx == 0))
+        pk_hex = str(inp.get("pkscript") or "")
+        prev_sp_type = "" if inp_cb else classify_scriptpubkey_hex(pk_hex)
+        prev_addr = None if inp_cb else (inp.get("address") or derive_p2pk_address(pk_hex))
+        inputs.append(
+            TxInput(
+                txid="" if inp_cb else str(inp.get("txid") or ""),
+                vout=0 if inp_cb else int(inp.get("output") if inp.get("output") is not None else 0),
+                address=prev_addr,
+                value=int(inp.get("value") or 0),
+                is_coinbase=inp_cb,
+                sequence=int(inp.get("sequence") or 0),
+                scriptsig_hex=str(inp.get("sigscript") or ""),
+                prev_scriptpubkey_type=prev_sp_type,
+            )
+        )
+
+    outputs: list[TxOutput] = []
+    for idx, out in enumerate(raw_outputs):
+        sp_hex = str(out.get("pkscript") or "")
+        sp_type = classify_scriptpubkey_hex(sp_hex)
+        out_addr = out.get("address") or derive_p2pk_address(sp_hex)
+        outputs.append(
+            TxOutput(
+                n=idx,
+                address=out_addr,
+                value=int(out.get("value") or 0),
+                scriptpubkey_type=sp_type,
+                scriptpubkey_hex=sp_hex,
+            )
+        )
+
+    blk = raw.get("block") or {}
+    block_height = blk.get("height")
+    return TxRecord(
+        txid=str(raw.get("txid") or ""),
+        version=int(raw.get("version") or 1),
+        locktime=int(raw.get("locktime") or 0),
+        size=int(raw.get("size") or 0),
+        weight=int(raw.get("weight") or 0),
+        fee=int(raw.get("fee") or 0),
+        confirmed=block_height is not None,
+        block_height=int(block_height) if block_height is not None else None,
+        block_hash=None,
+        block_time=int(raw["time"]) if raw.get("time") is not None else None,
+        is_coinbase=is_cb,
+        inputs=inputs,
+        outputs=outputs,
+    )
+
+
 class BitcoinFetcher:
     """Pluggable Bitcoin blockchain fetcher backed by rate limiter, era index, and SQLite cache."""
 
@@ -280,7 +344,9 @@ class BitcoinFetcher:
                 session.close()
             self._sessions.clear()
 
-    def _get(self, url: str, expect_json: bool = True) -> Any:
+    def _get(self, url: str, expect_json: bool = True, fail_fast_on_429: bool = False) -> Any:
+        if fail_fast_on_429 and self.rate_limiter.cooldown_remaining(url) > 2.5:
+            raise RuntimeError(f"Rate-limit cooldown active for {url}")
         last_err: Exception | None = None
         session = self._get_session()
         for attempt in range(3):
@@ -291,15 +357,26 @@ class BitcoinFetcher:
                     headers = getattr(resp, "headers", None)
                     retry_after = parse_retry_after(headers.get("Retry-After")) if headers else None
                     self.rate_limiter.record_rate_limit(url, retry_after)
-                    time.sleep(0.5 * (2**attempt))
                     last_err = requests.HTTPError(f"HTTP 429 for {url}", response=resp)
+                    if fail_fast_on_429 or (retry_after is not None and retry_after > 5.0):
+                        break
+                    time.sleep(0.5 * (2**attempt))
                     continue
                 if resp.status_code in (500, 502, 503, 504):
                     time.sleep(0.5 * (2**attempt))
                     last_err = requests.HTTPError(f"HTTP {resp.status_code} for {url}", response=resp)
                     continue
+                if 400 <= resp.status_code < 500 and resp.status_code != 429:
+                    resp.raise_for_status()
                 resp.raise_for_status()
                 return resp.json() if expect_json else resp.text.strip()
+            except requests.HTTPError as exc:
+                last_err = exc
+                status = getattr(exc.response, "status_code", None)
+                if status is not None and 400 <= status < 500 and status != 429:
+                    break
+                if attempt < 2:
+                    time.sleep(0.4 * (2**attempt))
             except (requests.RequestException, ValueError) as exc:
                 last_err = exc
                 if attempt < 2:
@@ -382,6 +459,7 @@ class BitcoinFetcher:
         block_hash: str | None = None,
         height: int | None = None,
         fetch_prev_timestamp: bool = True,
+        persist_era_index: bool = True,
     ) -> BlockRecord:
         if block_hash is None and height is None:
             raise ValueError("Either block_hash or height must be provided")
@@ -431,7 +509,7 @@ class BitcoinFetcher:
 
         payout_addresses: list[str] = []
         for out in coinbase_tx.get("vout") or []:
-            addr = out.get("scriptpubkey_address")
+            addr = out.get("scriptpubkey_address") or derive_p2pk_address(str(out.get("scriptpubkey") or ""))
             if addr and addr not in payout_addresses:
                 payout_addresses.append(addr)
 
@@ -453,7 +531,7 @@ class BitcoinFetcher:
             coinbase=coinbase_info,
             payout_addresses=payout_addresses,
         )
-        if self.era_index is not None and rec.height < BIP34_ACTIVATION_HEIGHT:
+        if persist_era_index and self.era_index is not None and rec.height < BIP34_ACTIVATION_HEIGHT:
             self.era_index.put_block(rec)
         return rec
 
@@ -465,6 +543,7 @@ class BitcoinFetcher:
         data = self._get(
             f"{BLOCKCHAIN_INFO_API}/rawaddr/{address}?limit={limit}&offset={offset}",
             expect_json=True,
+            fail_fast_on_429=True,
         )
         self.cache.set_address_data(cache_key, data)
         return data
@@ -495,10 +574,14 @@ class BitcoinFetcher:
             for tx in oldest_page.get("txs") or []:
                 raw_txs_by_hash.setdefault(tx["hash"], tx)
 
-            # Optional intermediate pages if max_txs > 100
+            # Optional intermediate pages if max_txs > 100 (preserve already-fetched pages on rate limits)
             next_offset = page_limit
             while len(raw_txs_by_hash) < self.max_txs and next_offset < oldest_offset:
-                mid_page = self._fetch_blockchain_info_page(address, page_limit, next_offset)
+                try:
+                    mid_page = self._fetch_blockchain_info_page(address, page_limit, next_offset)
+                except Exception as mid_err:
+                    notes.append(f"Intermediate blockchain.info pagination stopped early ({mid_err}).")
+                    break
                 page_txs = mid_page.get("txs") or []
                 if not page_txs:
                     break
@@ -513,6 +596,78 @@ class BitcoinFetcher:
             )
 
         txs = [_normalize_blockchain_info_tx(raw) for raw in raw_txs_by_hash.values()]
+        return total_tx, txs, notes
+
+    def _fetch_haskoin_btc_page(self, address: str, limit: int, offset: int) -> list[dict[str, Any]]:
+        cache_key = f"haskoin_btc_page:{address}:{limit}:{offset}"
+        cached = self.cache.get_address_data(cache_key)
+        if isinstance(cached, list):
+            return cached
+        data = self._get(
+            f"{HASKOIN_BTC_API}/address/{address}/transactions/full?limit={limit}&offset={offset}",
+            expect_json=True,
+            fail_fast_on_429=True,
+        )
+        if not isinstance(data, list):
+            raise RuntimeError(f"Unexpected Haskoin BTC response for {address}")
+        self.cache.set_address_data(cache_key, data)
+        return data
+
+    def _fetch_haskoin_btc_address_txs(self, address: str) -> tuple[int, list[TxRecord], list[str]]:
+        """Fetch legacy 1... txs via Haskoin BTC (P2PK-aware) with oldest+newest coverage."""
+        notes: list[str] = []
+        bal_key = f"haskoin_btc_bal:{address}"
+        bal = self.cache.get_address_data(bal_key)
+        if not isinstance(bal, dict):
+            bal = self._get(
+                f"{HASKOIN_BTC_API}/address/{address}/balance",
+                expect_json=True,
+                fail_fast_on_429=True,
+            )
+            self.cache.set_address_data(bal_key, bal)
+        total_tx = int(bal.get("txs") or 0)
+
+        page_limit = min(50, max(1, self.max_txs))
+        first_txs = self._fetch_haskoin_btc_page(address, page_limit, 0)
+        raw_by_hash: dict[str, dict[str, Any]] = {}
+        for tx in first_txs:
+            if tx.get("txid"):
+                raw_by_hash[str(tx["txid"])] = tx
+
+        found_cb_page0 = any((tx.get("inputs") or [{}])[0].get("coinbase") for tx in first_txs)
+
+        if (
+            total_tx > page_limit
+            and len(raw_by_hash) < self.max_txs
+            and (total_tx <= 5000 or not found_cb_page0)
+        ):
+            oldest_offset = max(page_limit, total_tx - page_limit)
+            oldest_txs = self._fetch_haskoin_btc_page(address, page_limit, oldest_offset)
+            for tx in oldest_txs:
+                if tx.get("txid"):
+                    raw_by_hash.setdefault(str(tx["txid"]), tx)
+
+            next_offset = page_limit
+            while len(raw_by_hash) < self.max_txs and next_offset < oldest_offset:
+                try:
+                    mid_txs = self._fetch_haskoin_btc_page(address, page_limit, next_offset)
+                except Exception as mid_err:
+                    notes.append(f"Intermediate Haskoin BTC pagination stopped early ({mid_err}).")
+                    break
+                if not mid_txs:
+                    break
+                for tx in mid_txs:
+                    if tx.get("txid"):
+                        raw_by_hash.setdefault(str(tx["txid"]), tx)
+                next_offset += page_limit
+
+        if total_tx > len(raw_by_hash):
+            notes.append(
+                f"Address has {total_tx} total txs via Haskoin BTC; analyzed {len(raw_by_hash)} "
+                "(including newest and oldest pages to preserve early coinbases)."
+            )
+
+        txs = [_normalize_haskoin_btc_tx(raw) for raw in raw_by_hash.values()]
         return total_tx, txs, notes
 
     def _fetch_esplora_address_txs(self, address: str) -> tuple[int, list[TxRecord], list[str]]:
@@ -1119,6 +1274,7 @@ class BitcoinFetcher:
                     self.build_block_record,
                     height=h,
                     fetch_prev_timestamp=False,
+                    persist_era_index=False,
                 )
                 for h in to_fetch
             ]
@@ -1183,9 +1339,16 @@ class BitcoinFetcher:
                 total_tx, txs, addr_notes = self._fetch_legacy_address_txs(normalized)
                 notes.extend(addr_notes)
             except Exception as bc_err:
-                notes.append(f"blockchain.info failed ({bc_err}); fell back to Blockstream/Mempool.")
-                total_tx, txs, addr_notes = self._fetch_esplora_address_txs(normalized)
-                notes.extend(addr_notes)
+                try:
+                    total_tx, txs, addr_notes = self._fetch_haskoin_btc_address_txs(normalized)
+                    notes.append(
+                        f"blockchain.info failed ({bc_err}); recovered legacy/P2PK history via Haskoin BTC."
+                    )
+                    notes.extend(addr_notes)
+                except Exception:
+                    notes.append(f"blockchain.info failed ({bc_err}); fell back to Blockstream/Mempool.")
+                    total_tx, txs, addr_notes = self._fetch_esplora_address_txs(normalized)
+                    notes.extend(addr_notes)
         else:
             total_tx, txs, addr_notes = self._fetch_esplora_address_txs(normalized)
             notes.extend(addr_notes)

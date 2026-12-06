@@ -19,6 +19,7 @@ from miner_forensics.report import (
     render_terminal_report,
 )
 from miner_forensics.scorer import analyze_wallets
+from miner_forensics.web import serve_web
 
 DEMO_TARGETS = [
     "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",  # Satoshi-era Block 9 (Patoshi)
@@ -113,6 +114,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_idx.add_argument("--rpc-url", type=str, default=None, help="Bitcoin Core JSON-RPC URL")
     p_idx.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
     p_idx.add_argument("--no-cache", action="store_true", help="Disable persistent SQLite cache")
+
+    p_serve = sub.add_parser("serve", help="Launch minimalist local white & black MinerDNA Web UI")
+    p_serve.add_argument("--host", type=str, default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p_serve.add_argument("--port", type=int, default=8000, help="Listen port (default: 8000)")
+    p_serve.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
+    p_serve.add_argument("--era-index", type=str, default=None, help="Optional pre-BIP34 SQLite era index path")
+    p_serve.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
 
     p_clear = sub.add_parser("cache-clear", help="Clear cached Bitcoin blocks and address responses")
     p_clear.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
@@ -218,6 +226,15 @@ def main(argv: list[str] | None = None) -> int:
     _configure_stdio()
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        return serve_web(
+            host=args.host,
+            port=args.port,
+            cache_path=args.cache,
+            era_index_path=args.era_index,
+            open_browser=not args.no_browser,
+        )
 
     if args.command == "cache-clear":
         p = Path(args.cache)

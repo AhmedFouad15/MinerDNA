@@ -18,9 +18,12 @@ from miner_forensics.analyzer import analyze_peel_chain_2hop
 from miner_forensics.backends import (
     BitcoinRpcClient,
     HostRateLimiter,
+    _pure_ripemd160,
     address_to_scripthash,
     address_to_scriptpubkey_hex,
     bits_to_difficulty,
+    derive_p2pk_address,
+    hash160,
     normalize_rpc_tx,
     parse_raw_block_header_hex,
     parse_retry_after,
@@ -28,7 +31,13 @@ from miner_forensics.backends import (
 from miner_forensics.cache import ForensicCache
 from miner_forensics.era_index import EraIndex
 from miner_forensics.extractor import build_coinbase_info
-from miner_forensics.fetcher import BitcoinFetcher
+from miner_forensics.fetcher import (
+    BLOCKCHAIN_INFO_API,
+    BLOCKSTREAM_API,
+    HASKOIN_BTC_API,
+    BitcoinFetcher,
+    _normalize_haskoin_btc_tx,
+)
 from miner_forensics.models import BlockRecord, TxInput, TxOutput, TxRecord, WalletProfile
 from miner_forensics.scorer import analyze_wallets, score_pair
 
@@ -849,3 +858,137 @@ def test_cli_tier1_flags_and_index_era_subcommand(
     ])
     assert rc_an == 0
     assert [c[3] for c in recorded] == [4, 4]
+
+
+def test_p2pk_derivation_ripemd160_and_haskoin_btc_failover(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("miner_forensics.fetcher.time.sleep", lambda _: None)
+
+    # 1. Pure-Python RIPEMD-160 & P2PK address derivation on Genesis Block 0 and Block 9
+    for sample in (b"", b"abc", b"MinerDNA-Bitcoin-Forensics"):
+        assert _pure_ripemd160(sample) == hashlib.new("ripemd160", sample).digest()
+
+    gen_spk = (
+        "4104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb"
+        "649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac"
+    )
+    b9_spk = (
+        "410411db93e1dcdb8a016b49840f8c53bc1eb68a382e97b1482ecad7b148a6909a5c"
+        "b2e0eaddfb84ccf9744464f82e160bfa9b8b64f9d4c03f999b8643f656b412a3ac"
+    )
+    comp_p2pk = "2102" + ("11" * 32) + "ac"
+    assert derive_p2pk_address(gen_spk) == "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+    assert derive_p2pk_address(b9_spk) == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+    assert derive_p2pk_address(comp_p2pk) is not None and derive_p2pk_address(comp_p2pk).startswith("1")
+    assert len(hash160(b"test")) == 20
+    assert derive_p2pk_address("76a914" + ("00" * 20) + "88ac") is None
+    assert derive_p2pk_address("41zz" + ("00" * 64) + "ac") is None
+
+    # 2. Haskoin BTC normalizer derives P2PK address when `address` is null
+    norm_hk = _normalize_haskoin_btc_tx(
+        {
+            "txid": "0437cd7f8525ceed2324359c2d0ba26006d92d856a9c20fa0241106ee5a597c9",
+            "version": 1,
+            "locktime": 0,
+            "size": 134,
+            "weight": 536,
+            "fee": 0,
+            "time": 1231473279,
+            "block": {"height": 9},
+            "inputs": [{"coinbase": True, "sigscript": "04ffff001d0134", "sequence": 0xFFFFFFFF}],
+            "outputs": [{"address": None, "pkscript": b9_spk, "value": 5_000_000_000}],
+        }
+    )
+    assert norm_hk.is_coinbase and norm_hk.block_height == 9
+    assert norm_hk.outputs[0].address == "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+    assert norm_hk.outputs[0].scriptpubkey_type == "p2pk"
+
+    # 3. blockchain.info 429 on 12cbQLT... fails over cleanly to Haskoin BTC (preserving Block 9 coinbase)
+    b9_addr = "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S"
+    partial_addr = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+
+    def fake_get(self: Any, url: str, timeout: int = 15) -> _FakeResponse:
+        if url.startswith(f"{BLOCKCHAIN_INFO_API}/rawaddr/{b9_addr}"):
+            return _FakeResponse(429, None, "rate limited")
+        if url == f"{HASKOIN_BTC_API}/address/{b9_addr}/balance":
+            return _FakeResponse(200, {"address": b9_addr, "txs": 80})
+        if url.startswith(f"{HASKOIN_BTC_API}/address/{b9_addr}/transactions/full?limit=50&offset=0"):
+            return _FakeResponse(
+                200,
+                [
+                    {
+                        "txid": f"recent_{i}",
+                        "version": 1,
+                        "locktime": 0,
+                        "time": 1_700_000_000 - i,
+                        "block": {"height": 800_000 - i},
+                        "inputs": [{"coinbase": False, "txid": f"in_{i}", "output": 0, "address": "1Spam", "value": 546, "pkscript": ""}],
+                        "outputs": [{"address": b9_addr, "pkscript": b9_spk, "value": 546}],
+                    }
+                    for i in range(5)
+                ],
+            )
+        if url.startswith(f"{HASKOIN_BTC_API}/address/{b9_addr}/transactions/full?limit=50&offset=50"):
+            return _FakeResponse(
+                200,
+                [
+                    {
+                        "txid": "cb9_tx",
+                        "version": 1,
+                        "locktime": 0,
+                        "time": 1231473279,
+                        "block": {"height": 9},
+                        "inputs": [{"coinbase": True, "sigscript": "04ffff001d0134", "sequence": 0xFFFFFFFF}],
+                        "outputs": [{"address": b9_addr, "pkscript": b9_spk, "value": 5_000_000_000}],
+                    }
+                ],
+            )
+        # Esplora block 9 build without P2PK address field -> derived on the fly!
+        if url == f"{BLOCKSTREAM_API}/block-height/9":
+            return _FakeResponse(200, None, "bhash_9")
+        if url == f"{BLOCKSTREAM_API}/block/bhash_9":
+            return _FakeResponse(200, _esplora_hdr(9, 1231473279, nonce=40))
+        if url == f"{BLOCKSTREAM_API}/block/bhash_8":
+            return _FakeResponse(200, _esplora_hdr(8, 1231472743, nonce=28))
+        if url == f"{BLOCKSTREAM_API}/tx/mrk_9":
+            cb = _esplora_cb(9, 52, "")
+            cb["vout"][0]["scriptpubkey_address"] = None
+            cb["vout"][0]["scriptpubkey"] = b9_spk
+            return _FakeResponse(200, cb)
+
+        # Partial mid-page 429 on legacy endpoint still preserves page 0 + oldest page
+        if url == f"{BLOCKCHAIN_INFO_API}/rawaddr/{partial_addr}?limit=50&offset=0":
+            return _FakeResponse(
+                200,
+                {
+                    "n_tx": 160,
+                    "txs": [{"hash": f"p0_{i}", "ver": 1, "lock_time": 0, "block_height": 700_000, "time": 1650000000, "inputs": [{"prev_out": {"tx_index": 1, "n": 0, "addr": "1D", "value": 1000}}], "out": [{"addr": partial_addr, "value": 546, "script": ""}]} for i in range(50)],
+                },
+            )
+        if url == f"{BLOCKCHAIN_INFO_API}/rawaddr/{partial_addr}?limit=50&offset=110":
+            return _FakeResponse(
+                200,
+                {
+                    "n_tx": 160,
+                    "txs": [{"hash": "oldest_cb", "ver": 1, "lock_time": 0, "block_height": 1, "time": 1231469000, "inputs": [{"prev_out": None, "script": "04ffff001d0101", "sequence": 0xFFFFFFFF}], "out": [{"addr": partial_addr, "value": 5_000_000_000, "script": gen_spk}]}],
+                },
+            )
+        if url == f"{BLOCKCHAIN_INFO_API}/rawaddr/{partial_addr}?limit=50&offset=50":
+            return _FakeResponse(429, None, "mid rate limited")
+        return _FakeResponse(404, None, "not found")
+
+    monkeypatch.setattr(requests.Session, "get", fake_get)
+
+    with ForensicCache(":memory:") as cache:
+        f = BitcoinFetcher(cache=cache, max_blocks=5, max_txs=250)
+        try:
+            prof = f.fetch_target(b9_addr)
+            assert any("Haskoin BTC" in n for n in prof.notes)
+            assert len(prof.mined_blocks) == 1 and prof.mined_blocks[0].height == 9
+            assert prof.mined_blocks[0].payout_addresses == [b9_addr]
+
+            tot_p, txs_p, notes_p = f._fetch_legacy_address_txs(partial_addr)
+            assert tot_p == 160 and len(txs_p) == 51
+            assert any(t.is_coinbase for t in txs_p)
+            assert any("pagination stopped early" in n for n in notes_p)
+        finally:
+            f.close()

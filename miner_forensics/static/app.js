@@ -1,0 +1,1877 @@
+/* MinerDNA Web UI — Minimalist White & Fancy Black Workspace + Interactive Bubble Graph */
+(function () {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  /* ── Shared DOM & Formatting Helpers ───────────────────────────────────── */
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function svgEl(tag, attrs, text) {
+    const node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        node.setAttribute(k, String(attrs[k]));
+      });
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function shortAddr(s, maxLen) {
+    const str = String(s || "");
+    const lim = maxLen || 20;
+    if (str.length <= lim) return str;
+    return str.slice(0, 7) + ".." + str.slice(-5);
+  }
+
+  function fmtTs(unixSec) {
+    if (unixSec === null || unixSec === undefined) return "n/a";
+    const d = new Date(Number(unixSec) * 1000);
+    return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    const parts = [];
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)));
+    }
+    return btoa(parts.join(""));
+  }
+
+  function makeCopyBtn(textToCopy) {
+    const btn = el("button", "btn-tiny", "Copy");
+    btn.type = "button";
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(String(textToCopy)).then(function () {
+          btn.textContent = "Copied";
+          setTimeout(function () {
+            btn.textContent = "Copy";
+          }, 1200);
+        });
+      }
+    });
+    return btn;
+  }
+
+  function formatEntityAttribution(attr) {
+    if (!attr) return null;
+    const base = attr.address_label
+      ? attr.entity_name + " \u2014 " + attr.address_label
+      : attr.entity_name;
+    const src = attr.source || "Arkham";
+    const w = attr.source_wallet || "unknown";
+    return base + " (fetched from " + src + " \u2014 wallet: " + w + ")";
+  }
+
+  function formatClusterAttribution(ca) {
+    if (!ca || !ca.attributions || !ca.attributions.length) return null;
+    const grouped = new Map();
+    ca.attributions.forEach(function (attr) {
+      const src = attr.source || "Arkham";
+      const nameKey = String(attr.entity_name || "").trim().toLowerCase();
+      const key = src + "::" + nameKey;
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          displayName: String(attr.entity_name || "").trim(),
+          source: src,
+          entries: [],
+          seenWallets: new Set(),
+        });
+      }
+      const grp = grouped.get(key);
+      const w = String(attr.source_wallet || "").trim();
+      if (w && !grp.seenWallets.has(w)) {
+        grp.seenWallets.add(w);
+        grp.entries.push({ wallet: w, label: attr.address_label ? String(attr.address_label).trim() : null });
+      }
+    });
+
+    const parts = [];
+    grouped.forEach(function (grp) {
+      const wallets = grp.entries.map(function (e) { return e.wallet; });
+      const labels = grp.entries.map(function (e) { return e.label; }).filter(Boolean);
+      let display = grp.displayName;
+      if (labels.length && new Set(labels).size === 1 && grp.entries.every(function (e) { return e.label === labels[0]; })) {
+        display += " \u2014 " + labels[0];
+      }
+      if (wallets.length === 1) {
+        parts.push(display + " (fetched from " + grp.source + " \u2014 wallet: " + wallets[0] + ")");
+      } else {
+        parts.push(display + " (fetched from " + grp.source + " \u2014 wallets: " + wallets.join(", ") + ")");
+      }
+    });
+
+    if (!parts.length) return null;
+    let joined = parts.join(" vs. ");
+    if (ca.conflict) joined += " [CONFLICTING ENTITIES]";
+    return joined;
+  }
+
+  function makeScorePill(score, labelText) {
+    if (score === null || score === undefined) {
+      return el("span", "pill pill-muted", labelText || "N/A");
+    }
+    const n = Number(score);
+    const cls = n >= 75 ? "pill pill-solid" : n >= 45 ? "pill pill-outline" : "pill pill-muted";
+    return el("span", cls, labelText || n.toFixed(1) + "/100");
+  }
+
+  function showError(boxId, message) {
+    const box = document.getElementById(boxId);
+    box.textContent = message;
+    box.classList.remove("hidden");
+  }
+
+  function hideError(boxId) {
+    const box = document.getElementById(boxId);
+    box.classList.add("hidden");
+    box.textContent = "";
+  }
+
+  function setButtonLoading(btn, statusNode, loading, idleText, busyText) {
+    clearNode(btn);
+    if (loading) {
+      btn.disabled = true;
+      btn.appendChild(el("span", "spinner"));
+      btn.appendChild(el("span", "", busyText || "Analyzing..."));
+      if (statusNode) statusNode.textContent = busyText || "Running on-chain queries...";
+    } else {
+      btn.disabled = false;
+      btn.textContent = idleText;
+      if (statusNode) statusNode.textContent = "Ready";
+    }
+  }
+
+  async function apiJson(url, options) {
+    const resp = await fetch(url, options);
+    const text = await resp.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch (_e) {
+      throw new Error("Invalid server response (" + resp.status + ")");
+    }
+    if (!resp.ok) {
+      throw new Error(data.error || "Request failed with HTTP " + resp.status);
+    }
+    return data;
+  }
+
+  /* ── SPA View & Tab Routing (/ vs /investigate vs /inspect vs /era-index) ─ */
+  const landingView = document.getElementById("view-landing");
+  const appView = document.getElementById("view-app");
+
+  function setActiveTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tabName);
+    });
+    document.querySelectorAll(".tab-panel").forEach(function (p) {
+      p.classList.toggle("active", p.id === "panel-" + tabName);
+    });
+    if (tabName === "era") {
+      loadEraStatus();
+    }
+  }
+
+  function navigateTo(routePath, pushState) {
+    const norm = routePath || "/";
+    if (pushState && window.history && window.history.pushState) {
+      window.history.pushState({ path: norm }, "", norm);
+    }
+    if (norm === "/") {
+      landingView.classList.remove("hidden");
+      appView.classList.add("hidden");
+      return;
+    }
+    landingView.classList.add("hidden");
+    appView.classList.remove("hidden");
+    if (norm === "/inspect") {
+      setActiveTab("inspect");
+    } else if (norm === "/era-index") {
+      setActiveTab("era");
+    } else {
+      setActiveTab("compare");
+    }
+  }
+
+  window.addEventListener("popstate", function () {
+    navigateTo(window.location.pathname, false);
+  });
+
+  document.getElementById("cta-start-investigating").addEventListener("click", function () {
+    navigateTo("/investigate", true);
+    const activeInput = document.getElementById("active-wallet-addr");
+    if (activeInput) activeInput.focus();
+  });
+
+  document.getElementById("nav-start-btn").addEventListener("click", function () {
+    navigateTo("/investigate", true);
+  });
+
+  document.getElementById("cta-inspect-single").addEventListener("click", function () {
+    navigateTo("/inspect", true);
+  });
+
+  document.getElementById("app-brand-home").addEventListener("click", function (ev) {
+    ev.preventDefault();
+    navigateTo("/", true);
+  });
+
+  document.getElementById("landing-brand-link").addEventListener("click", function (ev) {
+    ev.preventDefault();
+    navigateTo("/", true);
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const targetTab = btn.getAttribute("data-tab");
+      const route = targetTab === "inspect" ? "/inspect" : targetTab === "era" ? "/era-index" : "/investigate";
+      navigateTo(route, true);
+    });
+  });
+
+  /* ── Progressive Wallet Stack (+ Add More / Minimized Rows) ────────────── */
+  let nextWalletId = 1;
+  let walletEntries = [
+    { id: nextWalletId++, address: "", label: "", expanded: true, isNew: true },
+  ];
+
+  function countReadyWallets() {
+    let count = 0;
+    walletEntries.forEach(function (item) {
+      if (item.expanded) {
+        const inp = document.getElementById("active-wallet-addr");
+        const val = inp ? inp.value.trim() : item.address.trim();
+        if (val) count += 1;
+      } else if (item.address.trim()) {
+        count += 1;
+      }
+    });
+    return count;
+  }
+
+  function updateWalletCounter() {
+    const badge = document.getElementById("wallet-count-badge");
+    const n = countReadyWallets();
+    badge.textContent = n === 1 ? "1 wallet" : n + " wallets";
+  }
+
+  function ensureTrailingActiveBox() {
+    const hasExpanded = walletEntries.some(function (w) { return w.expanded; });
+    if (!hasExpanded) {
+      walletEntries.push({ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true });
+    }
+  }
+
+  function commitActiveBoxAndAddMore() {
+    hideError("compare-error");
+    const activeIdx = walletEntries.findIndex(function (w) { return w.expanded; });
+    if (activeIdx === -1) {
+      ensureTrailingActiveBox();
+      renderWalletStack(true);
+      return;
+    }
+
+    const addrInp = document.getElementById("active-wallet-addr");
+    const lblInp = document.getElementById("active-wallet-label");
+    const addr = addrInp ? addrInp.value.trim() : "";
+    const lbl = lblInp ? lblInp.value.trim() : "";
+
+    if (!addr) {
+      if (addrInp) {
+        addrInp.classList.add("input-error");
+        addrInp.focus();
+      }
+      return;
+    }
+
+    const dup = walletEntries.some(function (w, idx) {
+      return idx !== activeIdx && !w.expanded && w.address.trim() === addr;
+    });
+    if (dup) {
+      showError("compare-error", "Target already in list: " + addr);
+      if (addrInp) addrInp.focus();
+      return;
+    }
+
+    walletEntries[activeIdx].address = addr;
+    walletEntries[activeIdx].label = lbl;
+    walletEntries[activeIdx].expanded = false;
+    walletEntries[activeIdx].isNew = false;
+
+    const alreadyHasEmptyEnd = walletEntries.some(function (w) { return w.isNew && !w.address.trim(); });
+    if (!alreadyHasEmptyEnd) {
+      walletEntries.push({ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true });
+    }
+    renderWalletStack(true);
+  }
+
+  function collectTargetsAndLabels() {
+    hideError("compare-error");
+    // Sync currently typed active box if non-empty
+    const activeIdx = walletEntries.findIndex(function (w) { return w.expanded; });
+    if (activeIdx !== -1) {
+      const addrInp = document.getElementById("active-wallet-addr");
+      const lblInp = document.getElementById("active-wallet-label");
+      if (addrInp) walletEntries[activeIdx].address = addrInp.value.trim();
+      if (lblInp) walletEntries[activeIdx].label = lblInp.value.trim();
+    }
+
+    const targets = [];
+    const labelMap = {};
+    const seen = new Set();
+    walletEntries.forEach(function (w) {
+      const a = String(w.address || "").trim();
+      const l = String(w.label || "").trim();
+      if (a && !seen.has(a)) {
+        seen.add(a);
+        targets.push(a);
+        if (l) labelMap[a] = l;
+      }
+    });
+    return { targets: targets, labelMap: labelMap };
+  }
+
+  function loadWalletsIntoStack(items) {
+    nextWalletId = 1;
+    walletEntries = (items || []).map(function (it) {
+      return {
+        id: nextWalletId++,
+        address: String(it.address || "").trim(),
+        label: String(it.label || "").trim(),
+        expanded: false,
+        isNew: false,
+      };
+    }).filter(function (w) { return Boolean(w.address); });
+    walletEntries.push({ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true });
+    renderWalletStack(false);
+  }
+
+  function renderWalletStack(focusActive) {
+    const stack = document.getElementById("wallet-stack");
+    clearNode(stack);
+
+    ensureTrailingActiveBox();
+
+    let miniNum = 0;
+    walletEntries.forEach(function (entry, idx) {
+      if (!entry.expanded) {
+        miniNum += 1;
+        const row = el("div", "wallet-row-mini");
+
+        const main = el("div", "wallet-mini-main");
+        main.appendChild(el("span", "wallet-idx-pill", "#" + miniNum));
+        const addrSpan = el("span", "wallet-mini-addr", entry.address);
+        addrSpan.title = entry.address;
+        main.appendChild(addrSpan);
+        if (entry.label) {
+          main.appendChild(el("span", "wallet-mini-label", entry.label));
+        }
+        row.appendChild(main);
+
+        const acts = el("div", "wallet-mini-actions");
+        const editBtn = el("button", "btn-tiny", "Edit");
+        editBtn.type = "button";
+        editBtn.addEventListener("click", function () {
+          // Minimize any currently expanded non-empty row, drop trailing blank while editing an existing row
+          const curExpanded = walletEntries.findIndex(function (w) { return w.expanded; });
+          if (curExpanded !== -1) {
+            const addrInp = document.getElementById("active-wallet-addr");
+            const lblInp = document.getElementById("active-wallet-label");
+            const typedAddr = addrInp ? addrInp.value.trim() : "";
+            const typedLbl = lblInp ? lblInp.value.trim() : "";
+            if (typedAddr) {
+              walletEntries[curExpanded].address = typedAddr;
+              walletEntries[curExpanded].label = typedLbl;
+              walletEntries[curExpanded].expanded = false;
+              walletEntries[curExpanded].isNew = false;
+            } else if (walletEntries[curExpanded].isNew) {
+              walletEntries.splice(curExpanded, 1);
+            } else {
+              walletEntries[curExpanded].expanded = false;
+            }
+          }
+          const targetIdx = walletEntries.indexOf(entry);
+          if (targetIdx !== -1) {
+            walletEntries[targetIdx].expanded = true;
+          }
+          renderWalletStack(true);
+        });
+
+        const delBtn = el("button", "btn-tiny", "\u00d7");
+        delBtn.type = "button";
+        delBtn.title = "Remove wallet";
+        delBtn.addEventListener("click", function () {
+          const rmIdx = walletEntries.indexOf(entry);
+          if (rmIdx !== -1) walletEntries.splice(rmIdx, 1);
+          renderWalletStack(false);
+        });
+
+        acts.appendChild(editBtn);
+        acts.appendChild(delBtn);
+        row.appendChild(acts);
+        stack.appendChild(row);
+        return;
+      }
+
+      /* Active Expanded Card */
+      const activeCard = el("div", "wallet-row-active");
+      const grid = el("div", "wallet-active-grid");
+
+      const addrWrap = el("div", "wallet-active-field");
+      const addrLbl = el("label", "", entry.isNew ? "Next Wallet Address / Block" : "Edit Wallet Address / Block");
+      addrLbl.setAttribute("for", "active-wallet-addr");
+      const addrInput = el("input");
+      addrInput.type = "text";
+      addrInput.id = "active-wallet-addr";
+      addrInput.spellcheck = false;
+      addrInput.value = entry.address;
+      addrInput.placeholder = "Enter Bitcoin address (1..., 3..., bc1q...) or block:<height>";
+      addrInput.addEventListener("input", function () {
+        addrInput.classList.remove("input-error");
+        updateWalletCounter();
+      });
+      addrInput.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          commitActiveBoxAndAddMore();
+        }
+      });
+      addrWrap.appendChild(addrLbl);
+      addrWrap.appendChild(addrInput);
+
+      const lblWrap = el("div", "wallet-active-field");
+      const lblTag = el("label", "", "Label (Optional)");
+      lblTag.setAttribute("for", "active-wallet-label");
+      const lblInput = el("input");
+      lblInput.type = "text";
+      lblInput.id = "active-wallet-label";
+      lblInput.value = entry.label;
+      lblInput.placeholder = "e.g. Satoshi Block 9";
+      lblInput.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          commitActiveBoxAndAddMore();
+        }
+      });
+      lblWrap.appendChild(lblTag);
+      lblWrap.appendChild(lblInput);
+
+      const actionBtn = el("button", "btn-add-more", entry.isNew ? "+ Add More" : "Save Row");
+      actionBtn.type = "button";
+      actionBtn.id = "wallet-add-more-btn";
+      actionBtn.addEventListener("click", commitActiveBoxAndAddMore);
+
+      grid.appendChild(addrWrap);
+      grid.appendChild(lblWrap);
+      grid.appendChild(actionBtn);
+      activeCard.appendChild(grid);
+
+      const hintTxt = entry.isNew
+        ? "Press Enter or click + Add More to fold this wallet above and open the next row."
+        : "Edit address or label above, then click Save Row.";
+      activeCard.appendChild(el("div", "wallet-input-hint", hintTxt));
+
+      stack.appendChild(activeCard);
+      if (focusActive) {
+        setTimeout(function () {
+          const node = document.getElementById("active-wallet-addr");
+          if (node) node.focus();
+        }, 0);
+      }
+      // Guard unused idx lint
+      void idx;
+    });
+
+    updateWalletCounter();
+  }
+
+  /* ── Excel (.xlsx) & JSON Import Handlers ──────────────────────────────── */
+  function showImportNotice(text) {
+    const box = document.getElementById("import-notice");
+    box.textContent = text;
+    box.classList.remove("hidden");
+  }
+
+  function hideImportNotice() {
+    const box = document.getElementById("import-notice");
+    box.classList.add("hidden");
+    box.textContent = "";
+  }
+
+  async function handleWalletImportFile(file) {
+    if (!file) return;
+    hideError("compare-error");
+    hideImportNotice();
+    try {
+      const buf = await file.arrayBuffer();
+      const b64 = arrayBufferToBase64(buf);
+      const res = await apiJson("/api/import-wallets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          content_base64: b64,
+        }),
+      });
+      const existing = collectTargetsAndLabels();
+      const mergedMap = new Map();
+      existing.targets.forEach(function (addr) {
+        mergedMap.set(addr, existing.labelMap[addr] || "");
+      });
+      (res.wallets || []).forEach(function (w) {
+        if (!mergedMap.has(w.address)) {
+          mergedMap.set(w.address, w.label || "");
+        } else if (w.label && !mergedMap.get(w.address)) {
+          mergedMap.set(w.address, w.label);
+        }
+      });
+      const mergedList = [];
+      mergedMap.forEach(function (lbl, addr) {
+        mergedList.push({ address: addr, label: lbl });
+      });
+      loadWalletsIntoStack(mergedList.slice(0, 20));
+      let msg = "Imported " + (res.wallets || []).length + " wallet(s) from " + file.name + " (" + String(res.format || "").toUpperCase() + ").";
+      if (res.skipped && res.skipped.length) {
+        msg += " Skipped " + res.skipped.length + " invalid/duplicate/overflow row(s).";
+      }
+      showImportNotice(msg);
+    } catch (err) {
+      showError("compare-error", err.message);
+    }
+  }
+
+  const fileInput = document.getElementById("wallet-file-input");
+  const importZone = document.getElementById("wallet-import-zone");
+
+  document.getElementById("wallet-file-btn").addEventListener("click", function () {
+    fileInput.click();
+  });
+
+  fileInput.addEventListener("change", function () {
+    if (fileInput.files && fileInput.files[0]) {
+      handleWalletImportFile(fileInput.files[0]);
+      fileInput.value = "";
+    }
+  });
+
+  importZone.addEventListener("dragover", function (ev) {
+    ev.preventDefault();
+    importZone.classList.add("drag-over");
+  });
+
+  importZone.addEventListener("dragleave", function () {
+    importZone.classList.remove("drag-over");
+  });
+
+  importZone.addEventListener("drop", function (ev) {
+    ev.preventDefault();
+    importZone.classList.remove("drag-over");
+    if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
+      handleWalletImportFile(ev.dataTransfer.files[0]);
+    }
+  });
+
+  document.getElementById("wallet-clear-all").addEventListener("click", function () {
+    hideError("compare-error");
+    hideImportNotice();
+    nextWalletId = 1;
+    walletEntries = [{ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true }];
+    renderWalletStack(true);
+  });
+
+  /* ── Arkham Toggle & Metadata Presets ──────────────────────────────────── */
+  function bindArkhamToggle(chkId, wrapId) {
+    const chk = document.getElementById(chkId);
+    const wrap = document.getElementById(wrapId);
+    chk.addEventListener("change", function () {
+      wrap.classList.toggle("visible", chk.checked);
+    });
+  }
+  bindArkhamToggle("compare-arkham", "compare-arkham-key-wrap");
+  bindArkhamToggle("inspect-arkham", "inspect-arkham-key-wrap");
+
+  async function initMeta() {
+    try {
+      const health = await apiJson("/api/health");
+      if (health.arkham_env_configured) {
+        document.getElementById("compare-arkham-hint").textContent =
+          "Server ARKHAM_API_KEY detected; leave blank to use it or override per request.";
+      }
+    } catch (_e) {}
+
+    try {
+      const data = await apiJson("/api/presets");
+      const wrap = document.getElementById("compare-presets");
+      clearNode(wrap);
+      (data.presets || []).forEach(function (preset) {
+        const pill = el("button", "preset-pill", preset.title);
+        pill.type = "button";
+        pill.title = preset.subtitle || "";
+        pill.addEventListener("click", function () {
+          hideError("compare-error");
+          hideImportNotice();
+          const labels = preset.labels || {};
+          const items = (preset.targets || []).map(function (t) {
+            return { address: t, label: labels[t] || "" };
+          });
+          loadWalletsIntoStack(items);
+          document.getElementById("compare-deep").checked = Boolean(preset.deep);
+          document.getElementById("compare-hops").value = String(preset.trace_hops || 1);
+          document.getElementById("compare-neighbor-window").value = String(preset.neighbor_window || 0);
+        });
+        wrap.appendChild(pill);
+      });
+    } catch (_e) {}
+  }
+
+  /* ── Interactive SVG Bubble & Edge Relationship Network ────────────────── */
+  function computeBubbleLayout(wallets, edges, clusterMap, width, height) {
+    const n = wallets.length;
+    const nodes = wallets.map(function (w, i) {
+      const clSize = (clusterMap.get(w.target_id) || { size: 1 }).size;
+      const angle = (2 * Math.PI * i) / Math.max(1, n) - Math.PI / 2;
+      const rad = Math.min(width, height) * (n <= 4 ? 0.28 : 0.34);
+      return {
+        id: w.target_id,
+        x: width / 2 + rad * Math.cos(angle),
+        y: height / 2 + rad * Math.sin(angle),
+        vx: 0,
+        vy: 0,
+        r: clSize > 1 ? 35 : 30,
+        isClustered: clSize > 1,
+      };
+    });
+
+    const byId = new Map();
+    nodes.forEach(function (nd) { byId.set(nd.id, nd); });
+
+    const padX = 74;
+    const padY = 64;
+    const strongEdges = edges.filter(function (e) { return e.strong; });
+
+    for (let iter = 0; iter < 160; iter += 1) {
+      const cooling = 1 - iter / 170;
+
+      // Pairwise repulsion between every pair of bubbles
+      for (let i = 0; i < n; i += 1) {
+        for (let j = i + 1; j < n; j += 1) {
+          const a = nodes[i];
+          const b = nodes[j];
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let dist = Math.hypot(dx, dy);
+          if (dist < 0.01) {
+            dx = (i + 1) * 0.5;
+            dy = (j + 1) * 0.5;
+            dist = Math.hypot(dx, dy);
+          }
+          const minSep = 135;
+          const force = dist < minSep ? (minSep - dist) * 0.24 : 3800 / (dist * dist);
+          const ux = dx / dist;
+          const uy = dy / dist;
+          a.vx -= ux * force;
+          a.vy -= uy * force;
+          b.vx += ux * force;
+          b.vy += uy * force;
+        }
+      }
+
+      // Spring attraction along strong related edges
+      strongEdges.forEach(function (edge) {
+        const a = byId.get(edge.a);
+        const b = byId.get(edge.b);
+        if (!a || !b) return;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const desired = 152;
+        const pull = (dist - desired) * 0.085;
+        const ux = dx / dist;
+        const uy = dy / dist;
+        a.vx += ux * pull;
+        a.vy += uy * pull;
+        b.vx -= ux * pull;
+        b.vy -= uy * pull;
+      });
+
+      // Gentle pull toward center + clamp within viewBox
+      nodes.forEach(function (nd) {
+        nd.vx += (width / 2 - nd.x) * 0.016;
+        nd.vy += (height / 2 - nd.y) * 0.016;
+        nd.x += nd.vx * cooling;
+        nd.y += nd.vy * cooling;
+        nd.vx *= 0.45;
+        nd.vy *= 0.45;
+        nd.x = Math.max(padX, Math.min(width - padX, nd.x));
+        nd.y = Math.max(padY, Math.min(height - padY, nd.y));
+      });
+    }
+    return nodes;
+  }
+
+  function renderBubbleGraph(parentContainer, rep, labelMap, saByTarget, threshold) {
+    const wallets = rep.wallets || [];
+    const pairs = rep.pairs || [];
+    const clusters = rep.clusters || [];
+
+    const card = el("div", "card");
+    const toolbar = el("div", "graph-toolbar");
+    const leftHead = el("div");
+    leftHead.appendChild(el("h2", "section-title", "Wallet Relationship Network"));
+
+    const legend = el("div", "graph-legend");
+    [
+      { cls: "legend-dot-solid", txt: "Clustered wallet" },
+      { cls: "legend-dot-open", txt: "Singleton" },
+      { cls: "legend-line-solid", txt: "Related edge (>=" + threshold + ")" },
+      { cls: "legend-line-dashed", txt: "Weak edge (45-" + threshold + ")" },
+    ].forEach(function (item) {
+      const sp = el("span", "legend-item");
+      sp.appendChild(el("span", item.cls));
+      sp.appendChild(document.createTextNode(item.txt));
+      legend.appendChild(sp);
+    });
+    leftHead.appendChild(legend);
+    toolbar.appendChild(leftHead);
+
+    const ctrls = el("div", "graph-controls");
+    const weakLabel = el("label", "toggle-label");
+    weakLabel.style.fontSize = "0.8rem";
+    const weakChk = el("input");
+    weakChk.type = "checkbox";
+    weakLabel.appendChild(weakChk);
+    weakLabel.appendChild(el("span", "", "Show weak edges"));
+    ctrls.appendChild(weakLabel);
+
+    const resetBtn = el("button", "btn-secondary", "Reset Layout");
+    resetBtn.type = "button";
+    ctrls.appendChild(resetBtn);
+    toolbar.appendChild(ctrls);
+    card.appendChild(toolbar);
+
+    const clusterMap = new Map();
+    clusters.forEach(function (cl, idx) {
+      cl.forEach(function (addr) {
+        clusterMap.set(addr, { index: idx + 1, size: cl.length });
+      });
+    });
+
+    const edges = [];
+    pairs.forEach(function (p, idx) {
+      const sc = Number(p.overall_score || 0);
+      const isStrong = p.verdict !== "Insufficient / No Link Evidence" && sc >= threshold;
+      const isWeak = !isStrong && sc >= 45.0;
+      if (isStrong || isWeak) {
+        edges.push({
+          idx: idx,
+          a: p.wallet_a,
+          b: p.wallet_b,
+          score: sc,
+          strong: isStrong,
+          pair: p,
+        });
+      }
+    });
+
+    const layoutGrid = el("div", "graph-layout");
+    const canvasWrap = el("div", "graph-canvas-wrap");
+    const inspector = el("div", "inspector-panel");
+
+    const VB_W = 860;
+    const VB_H = 460;
+    const svg = svgEl("svg", {
+      viewBox: "0 0 " + VB_W + " " + VB_H,
+      class: "graph-svg",
+      role: "img",
+      "aria-label": "Interactive Bitcoin Miner Wallet Relationship Graph",
+    });
+
+    const defs = svgEl("defs");
+    const pat = svgEl("pattern", { id: "graphDotGrid", width: 20, height: 20, patternUnits: "userSpaceOnUse" });
+    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "#ebebeb" }));
+    defs.appendChild(pat);
+    svg.appendChild(defs);
+    svg.appendChild(svgEl("rect", { width: VB_W, height: VB_H, fill: "url(#graphDotGrid)" }));
+
+    const edgeLayer = svgEl("g", { class: "graph-edges" });
+    const nodeLayer = svgEl("g", { class: "graph-nodes" });
+    svg.appendChild(edgeLayer);
+    svg.appendChild(nodeLayer);
+    canvasWrap.appendChild(svg);
+
+    layoutGrid.appendChild(canvasWrap);
+    layoutGrid.appendChild(inspector);
+    card.appendChild(layoutGrid);
+    parentContainer.appendChild(card);
+
+    let nodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
+    const nodeById = new Map();
+    nodes.forEach(function (nd) { nodeById.set(nd.id, nd); });
+
+    const walletById = new Map();
+    wallets.forEach(function (w) { walletById.set(w.target_id, w); });
+
+    let selectedBubbleId = wallets.length ? wallets[0].target_id : null;
+    let selectedEdgeIdx = null;
+
+    const edgeVisuals = [];
+    const nodeVisuals = new Map();
+
+    function renderInspectorDefault() {
+      clearNode(inspector);
+      inspector.appendChild(el("h3", "section-title", "Graph Inspector"));
+      inspector.appendChild(
+        el(
+          "p",
+          "section-desc",
+          "Drag any wallet bubble to arrange the map. Click a bubble or scored edge to inspect Patoshi checks, Arkham naming, and evidence."
+        )
+      );
+    }
+
+    function showBubbleInspector(addr) {
+      selectedBubbleId = addr;
+      selectedEdgeIdx = null;
+      refreshSelectionRings();
+
+      const w = walletById.get(addr);
+      if (!w) return;
+      const sa = saByTarget.get(addr) || {};
+      const clInfo = clusterMap.get(addr) || { index: 1, size: 1 };
+      const customLbl = labelMap[addr] || "";
+
+      clearNode(inspector);
+      const headRow = el("div", "cluster-head");
+      headRow.appendChild(el("strong", "", customLbl || "Wallet Details"));
+      headRow.appendChild(
+        el("span", clInfo.size > 1 ? "pill pill-solid" : "pill pill-muted", clInfo.size > 1 ? "Cluster " + clInfo.index : "Singleton")
+      );
+      inspector.appendChild(headRow);
+
+      const chip = el("div", "addr-chip", addr);
+      chip.appendChild(makeCopyBtn(addr));
+      inspector.appendChild(chip);
+
+      const heights = (w.mined_blocks || []).map(function (b) { return b.height; });
+      const blkStr = heights.length
+        ? heights.length + " (#" + Math.min.apply(null, heights) + (heights.length > 1 ? "..#" + Math.max.apply(null, heights) : "") + ")"
+        : "0 mined";
+
+      [
+        { k: "Patoshi Score", v: sa.satoshi_score !== null && sa.satoshi_score !== undefined ? Number(sa.satoshi_score).toFixed(1) + "/100" : "N/A" },
+        { k: "Classification", v: sa.classification || "-" },
+        { k: "Mined Blocks", v: blkStr },
+        { k: "Fetched / Total Txs", v: (w.txs || []).length + " / " + (w.total_tx_count || 0) },
+        { k: "Coinbase Status", v: sa.coinbase_spend_status || "-" },
+      ].forEach(function (kv) {
+        const r = el("div", "inspector-kv");
+        r.appendChild(el("span", "inspector-k", kv.k));
+        r.appendChild(el("span", "inspector-v", kv.v));
+        inspector.appendChild(r);
+      });
+
+      const entTxt = formatEntityAttribution(w.entity_attribution);
+      if (entTxt) {
+        const entBox = el("div", "import-notice");
+        entBox.style.margin = "4px 0";
+        entBox.appendChild(el("strong", "", "Entity (OSINT): "));
+        entBox.appendChild(document.createTextNode(entTxt));
+        inspector.appendChild(entBox);
+      }
+
+      const relEdges = edges.filter(function (e) {
+        return (e.a === addr || e.b === addr) && (e.strong || weakChk.checked);
+      });
+      inspector.appendChild(el("div", "field-label", "Connected Edges (" + relEdges.length + ")"));
+      if (!relEdges.length) {
+        inspector.appendChild(el("div", "status-note", "No links above the current display threshold."));
+      } else {
+        const lst = el("div", "inspector-link-list");
+        relEdges.forEach(function (e) {
+          const other = e.a === addr ? e.b : e.a;
+          const otherLbl = labelMap[other] || shortAddr(other, 16);
+          const btn = el("button", "inspector-link-btn");
+          btn.type = "button";
+          btn.appendChild(el("span", "", otherLbl));
+          btn.appendChild(makeScorePill(e.score, e.score.toFixed(1)));
+          btn.addEventListener("click", function () {
+            showEdgeInspector(e);
+          });
+          lst.appendChild(btn);
+        });
+        inspector.appendChild(lst);
+      }
+    }
+
+    function showEdgeInspector(edge) {
+      selectedBubbleId = null;
+      selectedEdgeIdx = edge.idx;
+      refreshSelectionRings();
+
+      const p = edge.pair;
+      clearNode(inspector);
+      const head = el("div", "cluster-head");
+      head.appendChild(el("strong", "", "Pairwise Relationship"));
+      head.appendChild(makeScorePill(p.overall_score, p.overall_score.toFixed(1) + "/100"));
+      inspector.appendChild(head);
+
+      const nameA = labelMap[p.wallet_a] || shortAddr(p.wallet_a, 16);
+      const nameB = labelMap[p.wallet_b] || shortAddr(p.wallet_b, 16);
+      inspector.appendChild(el("div", "addr-chip", nameA + "  \u2194  " + nameB));
+
+      [
+        { k: "Verdict", v: p.verdict + " (" + p.confidence + ")" },
+        { k: "Miner Fingerprint", v: p.miner_score !== null && p.miner_score !== undefined ? p.miner_score.toFixed(1) + "/100" : "N/A" },
+        { k: "On-Chain Graph", v: p.onchain_score !== null && p.onchain_score !== undefined ? p.onchain_score.toFixed(1) + "/100" : "N/A" },
+      ].forEach(function (kv) {
+        const r = el("div", "inspector-kv");
+        r.appendChild(el("span", "inspector-k", kv.k));
+        r.appendChild(el("span", "inspector-v", kv.v));
+        inspector.appendChild(r);
+      });
+
+      const activeSigs = (p.signals || []).filter(function (s) { return s.score !== null && s.score !== undefined; });
+      activeSigs.sort(function (a, b) { return (b.score * b.weight) - (a.score * a.weight); });
+      if (activeSigs.length) {
+        inspector.appendChild(el("div", "field-label", "Top Active Signals"));
+        const lst = el("div", "inspector-link-list");
+        activeSigs.slice(0, 4).forEach(function (sig) {
+          const item = el("div", "card-subtle");
+          item.style.padding = "8px 10px";
+          const row = el("div", "cluster-head");
+          row.style.marginBottom = "3px";
+          row.appendChild(el("strong", "", sig.name));
+          row.appendChild(makeScorePill(sig.score, sig.score.toFixed(1)));
+          item.appendChild(row);
+          item.appendChild(el("div", "status-note", sig.summary || ""));
+          lst.appendChild(item);
+        });
+        inspector.appendChild(lst);
+      }
+
+      const jumpBtn = el("button", "btn-primary", "View Full 18-Signal Table \u2193");
+      jumpBtn.type = "button";
+      jumpBtn.style.marginTop = "6px";
+      jumpBtn.addEventListener("click", function () {
+        const cardNode = document.getElementById("pair-card-" + edge.idx);
+        if (cardNode) {
+          cardNode.open = true;
+          cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+      inspector.appendChild(jumpBtn);
+    }
+
+    function refreshSelectionRings() {
+      nodeVisuals.forEach(function (nv, id) {
+        nv.ring.setAttribute("stroke-opacity", id === selectedBubbleId ? "0.9" : nv.nd.isClustered ? "0.14" : "0");
+        nv.ring.setAttribute("stroke-width", id === selectedBubbleId ? "2.6" : "2");
+      });
+      edgeVisuals.forEach(function (ev) {
+        const isSel = ev.edge.idx === selectedEdgeIdx;
+        ev.line.setAttribute("stroke-width", isSel ? "4.6" : ev.baseWidth);
+        if (ev.edge.strong) {
+          ev.line.setAttribute("stroke", "#0a0a0a");
+        }
+        ev.badgeRect.setAttribute("stroke-width", isSel ? "2.2" : "1.2");
+      });
+    }
+
+    function updateEdgePositions() {
+      const showWeak = weakChk.checked;
+      edgeVisuals.forEach(function (ev) {
+        const visible = ev.edge.strong || showWeak;
+        ev.group.style.display = visible ? "" : "none";
+        if (!visible) return;
+        const a = nodeById.get(ev.edge.a);
+        const b = nodeById.get(ev.edge.b);
+        if (!a || !b) return;
+        ev.line.setAttribute("x1", a.x.toFixed(1));
+        ev.line.setAttribute("y1", a.y.toFixed(1));
+        ev.line.setAttribute("x2", b.x.toFixed(1));
+        ev.line.setAttribute("y2", b.y.toFixed(1));
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        ev.badgeGroup.setAttribute("transform", "translate(" + mx.toFixed(1) + "," + my.toFixed(1) + ")");
+      });
+    }
+
+    /* Build SVG Edges */
+    edges.forEach(function (edge) {
+      const g = svgEl("g", { class: "graph-edge-group" });
+      const baseWidth = edge.strong
+        ? (2.0 + Math.max(0, edge.score - threshold) / 18).toFixed(2)
+        : "1.4";
+      const lineAttrs = {
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 0,
+        stroke: edge.strong ? "#0a0a0a" : "#a1a1aa",
+        "stroke-width": baseWidth,
+      };
+      if (!edge.strong) lineAttrs["stroke-dasharray"] = "5 4";
+      const line = svgEl("line", lineAttrs);
+
+      const badgeGroup = svgEl("g");
+      const badgeRect = svgEl("rect", {
+        x: -20,
+        y: -10,
+        width: 40,
+        height: 20,
+        rx: 10,
+        fill: "#ffffff",
+        stroke: edge.strong ? "#0a0a0a" : "#a1a1aa",
+        "stroke-width": "1.2",
+      });
+      const badgeTxt = svgEl(
+        "text",
+        {
+          x: 0,
+          y: 3.5,
+          "text-anchor": "middle",
+          "font-family": "monospace",
+          "font-size": "10",
+          "font-weight": "700",
+          fill: edge.strong ? "#0a0a0a" : "#52525b",
+        },
+        edge.score.toFixed(1)
+      );
+      badgeGroup.appendChild(badgeRect);
+      badgeGroup.appendChild(badgeTxt);
+
+      g.appendChild(line);
+      g.appendChild(badgeGroup);
+      g.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        showEdgeInspector(edge);
+      });
+      edgeLayer.appendChild(g);
+
+      edgeVisuals.push({
+        edge: edge,
+        group: g,
+        line: line,
+        badgeGroup: badgeGroup,
+        badgeRect: badgeRect,
+        baseWidth: baseWidth,
+      });
+    });
+
+    /* Build Draggable SVG Bubbles */
+    function clientToSvg(clientX, clientY) {
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return { x: VB_W / 2, y: VB_H / 2 };
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const res = pt.matrixTransform(ctm.inverse());
+      return { x: res.x, y: res.y };
+    }
+
+    nodes.forEach(function (nd) {
+      const g = svgEl("g", {
+        class: "bubble-node",
+        transform: "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")",
+      });
+
+      const ring = svgEl("circle", {
+        cx: 0,
+        cy: 0,
+        r: nd.r + 6,
+        fill: "none",
+        stroke: "#0a0a0a",
+        "stroke-opacity": nd.isClustered ? "0.14" : "0",
+        "stroke-width": "2",
+      });
+
+      const circle = svgEl("circle", {
+        cx: 0,
+        cy: 0,
+        r: nd.r,
+        fill: nd.isClustered ? "#0a0a0a" : "#ffffff",
+        stroke: "#0a0a0a",
+        "stroke-width": nd.isClustered ? "1.5" : "2.2",
+      });
+
+      const customLbl = labelMap[nd.id] || "";
+      const innerLabel = customLbl
+        ? (customLbl.length > 13 ? customLbl.slice(0, 12) + ".." : customLbl)
+        : shortAddr(nd.id, 11);
+
+      const insideText = svgEl(
+        "text",
+        {
+          x: 0,
+          y: 3.5,
+          "text-anchor": "middle",
+          "font-family": customLbl ? "sans-serif" : "monospace",
+          "font-size": customLbl ? "9.5" : "9",
+          "font-weight": "700",
+          fill: nd.isClustered ? "#ffffff" : "#0a0a0a",
+        },
+        innerLabel
+      );
+
+      const w = walletById.get(nd.id) || {};
+      const sa = saByTarget.get(nd.id) || {};
+      let subCaption = shortAddr(nd.id, 14);
+      if (w.entity_attribution && w.entity_attribution.entity_name) {
+        subCaption = w.entity_attribution.entity_name + " (Arkham)";
+      } else if (sa.satoshi_score !== null && sa.satoshi_score !== undefined && Number(sa.satoshi_score) >= 70) {
+        subCaption = "Patoshi " + Number(sa.satoshi_score).toFixed(0);
+      } else if (!customLbl) {
+        const cl = clusterMap.get(nd.id);
+        subCaption = cl && cl.size > 1 ? "Cluster " + cl.index : "Singleton";
+      }
+
+      const subText = svgEl(
+        "text",
+        {
+          x: 0,
+          y: nd.r + 18,
+          "text-anchor": "middle",
+          "font-family": "sans-serif",
+          "font-size": "10",
+          "font-weight": "500",
+          fill: "#52525b",
+        },
+        subCaption
+      );
+
+      g.appendChild(ring);
+      g.appendChild(circle);
+      g.appendChild(insideText);
+      g.appendChild(subText);
+
+      let dragging = false;
+      let startClient = null;
+      let movedDist = 0;
+
+      g.addEventListener("pointerdown", function (ev) {
+        ev.stopPropagation();
+        dragging = true;
+        movedDist = 0;
+        startClient = { x: ev.clientX, y: ev.clientY };
+        if (g.setPointerCapture) g.setPointerCapture(ev.pointerId);
+      });
+
+      g.addEventListener("pointermove", function (ev) {
+        if (!dragging) return;
+        movedDist = Math.max(movedDist, Math.hypot(ev.clientX - startClient.x, ev.clientY - startClient.y));
+        const pos = clientToSvg(ev.clientX, ev.clientY);
+        nd.x = Math.max(nd.r + 12, Math.min(VB_W - nd.r - 12, pos.x));
+        nd.y = Math.max(nd.r + 12, Math.min(VB_H - nd.r - 28, pos.y));
+        g.setAttribute("transform", "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")");
+        updateEdgePositions();
+      });
+
+      g.addEventListener("pointerup", function () {
+        if (!dragging) return;
+        dragging = false;
+        if (movedDist < 6) {
+          showBubbleInspector(nd.id);
+        }
+      });
+
+      nodeLayer.appendChild(g);
+      nodeVisuals.set(nd.id, { nd: nd, group: g, ring: ring });
+    });
+
+    svg.addEventListener("click", function () {
+      selectedBubbleId = null;
+      selectedEdgeIdx = null;
+      refreshSelectionRings();
+      renderInspectorDefault();
+    });
+
+    weakChk.addEventListener("change", function () {
+      updateEdgePositions();
+      if (selectedBubbleId) showBubbleInspector(selectedBubbleId);
+    });
+
+    resetBtn.addEventListener("click", function () {
+      nodes = computeBubbleLayout(wallets, edges, clusterMap, VB_W, VB_H);
+      nodes.forEach(function (fresh) {
+        const nv = nodeVisuals.get(fresh.id);
+        if (nv) {
+          nv.nd.x = fresh.x;
+          nv.nd.y = fresh.y;
+          nv.group.setAttribute("transform", "translate(" + fresh.x.toFixed(1) + "," + fresh.y.toFixed(1) + ")");
+        }
+      });
+      updateEdgePositions();
+    });
+
+    updateEdgePositions();
+    if (selectedBubbleId) {
+      showBubbleInspector(selectedBubbleId);
+    } else {
+      renderInspectorDefault();
+    }
+  }
+
+  /* ── Render Full Forensic Report ───────────────────────────────────────── */
+  function renderCompareReport(payload, labelMap, threshold) {
+    const container = document.getElementById("compare-results");
+    clearNode(container);
+    container.classList.remove("hidden");
+
+    const rep = payload.report;
+    const reportId = payload.report_id;
+    const sigExps = payload.signal_explanations || {};
+    const wallets = rep.wallets || [];
+    const pairs = rep.pairs || [];
+    const clusters = rep.clusters || [];
+    const assessments = rep.satoshi_assessments || [];
+    const clusterAttrs = rep.cluster_attributions || [];
+    const caByIndex = new Map();
+    clusterAttrs.forEach(function (ca) {
+      caByIndex.set(ca.cluster_index, ca);
+    });
+    const saByTarget = new Map();
+    assessments.forEach(function (sa) {
+      saByTarget.set(sa.target_id, sa);
+    });
+
+    /* Interactive Bubble & Edge Network Graph FIRST */
+    renderBubbleGraph(container, rep, labelMap || {}, saByTarget, threshold);
+
+    const topScore = pairs.length
+      ? Math.max.apply(null, pairs.map(function (p) { return Number(p.overall_score || 0); })).toFixed(1)
+      : "0.0";
+    const matchedEntities = wallets.filter(function (w) { return Boolean(w.entity_attribution); }).length;
+
+    /* Export Bar & KPI Strip */
+    const expCard = el("div", "card");
+    const expBar = el("div", "export-bar");
+    const metaDiv = el("div");
+    metaDiv.appendChild(el("h2", "section-title", "Forensic Summary & Exports"));
+    metaDiv.appendChild(el("div", "status-note", "Generated " + rep.generated_at));
+    expBar.appendChild(metaDiv);
+
+    const expActions = el("div", "export-actions");
+    [
+      { fmt: "pdf", label: "Download PDF" },
+      { fmt: "html", label: "Download HTML" },
+      { fmt: "json", label: "Download JSON" },
+    ].forEach(function (btnInfo) {
+      const a = el("a", "btn-secondary", btnInfo.label);
+      a.href = "/api/export/" + encodeURIComponent(reportId) + "?format=" + btnInfo.fmt;
+      a.setAttribute("download", "");
+      expActions.appendChild(a);
+    });
+    expBar.appendChild(expActions);
+    expCard.appendChild(expBar);
+
+    if (payload.arkham_status && payload.arkham_status.status === "skipped_no_api_key") {
+      expCard.appendChild(el("div", "alert-box", "Arkham lookup skipped: no API key provided and ARKHAM_API_KEY is not set."));
+    } else if (payload.arkham_status && payload.arkham_status.errors && payload.arkham_status.errors.length) {
+      expCard.appendChild(el("div", "alert-box", "Arkham API notice: " + payload.arkham_status.errors.join("; ")));
+    }
+
+    const kpiGrid = el("div", "kpi-grid");
+    [
+      { lbl: "Wallets Analyzed", val: String(wallets.length) },
+      { lbl: "Clusters Found", val: String(clusters.length) },
+      { lbl: "Top Pair Score", val: topScore + "/100" },
+      { lbl: "Arkham Matches", val: String(matchedEntities) },
+    ].forEach(function (k) {
+      const tile = el("div", "kpi-tile");
+      tile.appendChild(el("div", "kpi-label", k.lbl));
+      tile.appendChild(el("div", "kpi-value", k.val));
+      kpiGrid.appendChild(tile);
+    });
+    expCard.appendChild(kpiGrid);
+    container.appendChild(expCard);
+
+    /* Clusters */
+    const clCard = el("div", "card");
+    clCard.appendChild(el("h2", "section-title", "Detected Wallet Clusters"));
+    clCard.appendChild(el("p", "section-desc", "Connected components meeting the correlation score threshold, with explicit OSINT source-wallet provenance when enabled."));
+    clusters.forEach(function (cl, idx) {
+      const cIdx = idx + 1;
+      const box = el("div", "cluster-item");
+      const head = el("div", "cluster-head");
+      const kindLbl = cl.length > 1 ? "Cluster " + cIdx : "Singleton " + cIdx;
+      head.appendChild(el("strong", "", kindLbl));
+      head.appendChild(el("span", cl.length > 1 ? "pill pill-solid" : "pill pill-muted", cl.length + " wallet(s)"));
+      box.appendChild(head);
+
+      const list = el("div", "addr-list");
+      cl.forEach(function (addr) {
+        const lbl = (labelMap || {})[addr];
+        const chipText = lbl ? lbl + " (" + shortAddr(addr, 16) + ")" : addr;
+        const chip = el("span", "addr-chip", chipText);
+        chip.title = addr;
+        chip.appendChild(makeCopyBtn(addr));
+        list.appendChild(chip);
+      });
+      box.appendChild(list);
+
+      const ca = caByIndex.get(cIdx);
+      const caTxt = formatClusterAttribution(ca);
+      if (caTxt) {
+        const line = el("div", "entity-line");
+        line.appendChild(el("strong", "", "Entity (OSINT): "));
+        line.appendChild(document.createTextNode(caTxt));
+        box.appendChild(line);
+      }
+      clCard.appendChild(box);
+    });
+    container.appendChild(clCard);
+
+    /* Inventory & Patoshi Attribution Table */
+    const invCard = el("div", "card");
+    invCard.appendChild(el("h2", "section-title", "Wallet Inventory & Satoshi / Patoshi Attribution"));
+    const invWrap = el("div", "table-wrap");
+    const invTbl = el("table");
+    const thead = el("thead");
+    const htr = el("tr");
+    ["Target", "Entity (OSINT)", "Blocks", "Fetched / Total Txs", "Patoshi Score", "Classification", "Spend Status"].forEach(function (col) {
+      htr.appendChild(el("th", "", col));
+    });
+    thead.appendChild(htr);
+    invTbl.appendChild(thead);
+
+    const tbody = el("tbody");
+    wallets.forEach(function (w) {
+      const sa = saByTarget.get(w.target_id) || {};
+      const tr = el("tr");
+
+      const tdAddr = el("td");
+      const userLbl = (labelMap || {})[w.target_id];
+      if (userLbl) {
+        tdAddr.appendChild(el("strong", "", userLbl));
+        tdAddr.appendChild(el("div"));
+      }
+      tdAddr.appendChild(el("code", "", shortAddr(w.target_id, 22)));
+      tdAddr.appendChild(makeCopyBtn(w.target_id));
+      tr.appendChild(tdAddr);
+
+      const entTxt = formatEntityAttribution(w.entity_attribution);
+      tr.appendChild(el("td", "", entTxt || "-"));
+
+      const heights = (w.mined_blocks || []).map(function (b) { return b.height; });
+      const blkTxt = heights.length
+        ? heights.length + " (#" + Math.min.apply(null, heights) + (heights.length > 1 ? "..#" + Math.max.apply(null, heights) : "") + ")"
+        : "0";
+      tr.appendChild(el("td", "", blkTxt));
+
+      tr.appendChild(el("td", "", (w.txs || []).length + " / " + (w.total_tx_count || 0)));
+
+      const tdPat = el("td");
+      tdPat.appendChild(makeScorePill(sa.satoshi_score));
+      tr.appendChild(tdPat);
+
+      tr.appendChild(el("td", "", sa.classification || "-"));
+      tr.appendChild(el("td", "", sa.coinbase_spend_status || "-"));
+      tbody.appendChild(tr);
+    });
+    invTbl.appendChild(tbody);
+    invWrap.appendChild(invTbl);
+    invCard.appendChild(invWrap);
+    container.appendChild(invCard);
+
+    /* Monochrome Pairwise Matrix */
+    const pairScoreMap = new Map();
+    const pairCardIdMap = new Map();
+    pairs.forEach(function (p, i) {
+      pairScoreMap.set(p.wallet_a + "::" + p.wallet_b, p.overall_score);
+      pairScoreMap.set(p.wallet_b + "::" + p.wallet_a, p.overall_score);
+      pairCardIdMap.set(p.wallet_a + "::" + p.wallet_b, "pair-card-" + i);
+      pairCardIdMap.set(p.wallet_b + "::" + p.wallet_a, "pair-card-" + i);
+    });
+
+    if (wallets.length >= 2) {
+      const matCard = el("div", "card");
+      matCard.appendChild(el("h2", "section-title", "Pairwise Correlation Matrix"));
+      matCard.appendChild(el("p", "section-desc", "Click any cell to jump directly to the full 18-test breakdown below."));
+      const matWrap = el("div", "table-wrap");
+      const matTbl = el("table", "matrix");
+
+      const mHead = el("thead");
+      const mHr = el("tr");
+      mHr.appendChild(el("th", "", "Target"));
+      wallets.forEach(function (w) {
+        const lbl = (labelMap || {})[w.target_id] || shortAddr(w.target_id, 12);
+        mHr.appendChild(el("th", "", lbl));
+      });
+      mHead.appendChild(mHr);
+      matTbl.appendChild(mHead);
+
+      const mBody = el("tbody");
+      wallets.forEach(function (wa) {
+        const r = el("tr");
+        const rowLbl = (labelMap || {})[wa.target_id] || shortAddr(wa.target_id, 14);
+        r.appendChild(el("th", "", rowLbl));
+        wallets.forEach(function (wb) {
+          if (wa.target_id === wb.target_id) {
+            r.appendChild(el("td", "diag", "100"));
+          } else {
+            const sc = Number(pairScoreMap.get(wa.target_id + "::" + wb.target_id) || 0);
+            const td = el("td", "matrix-cell", sc.toFixed(1));
+            const ratio = Math.max(0, Math.min(1, sc / 100));
+            const lum = Math.round(255 - ratio * 235);
+            td.style.backgroundColor = "rgb(" + lum + "," + lum + "," + lum + ")";
+            td.style.color = sc >= 52 ? "#ffffff" : "#0a0a0a";
+            td.addEventListener("click", function () {
+              const targetId = pairCardIdMap.get(wa.target_id + "::" + wb.target_id);
+              const node = targetId ? document.getElementById(targetId) : null;
+              if (node) {
+                node.open = true;
+                node.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            });
+            r.appendChild(td);
+          }
+        });
+        mBody.appendChild(r);
+      });
+      matTbl.appendChild(mBody);
+      matWrap.appendChild(matTbl);
+      matCard.appendChild(matWrap);
+      container.appendChild(matCard);
+    }
+
+    /* Detailed Pairwise Breakdown Cards */
+    const pairsCard = el("div", "card");
+    pairsCard.appendChild(el("h2", "section-title", "Pairwise Forensic Evidence (18 Signals)"));
+    pairs.forEach(function (p, idx) {
+      const det = el("details", "pair-card");
+      det.id = "pair-card-" + idx;
+      if (idx === 0) det.open = true;
+
+      const sum = el("summary");
+      const nameA = (labelMap || {})[p.wallet_a] ? (labelMap || {})[p.wallet_a] + " (" + shortAddr(p.wallet_a, 13) + ")" : shortAddr(p.wallet_a, 18);
+      const nameB = (labelMap || {})[p.wallet_b] ? (labelMap || {})[p.wallet_b] + " (" + shortAddr(p.wallet_b, 13) + ")" : shortAddr(p.wallet_b, 18);
+      sum.appendChild(el("span", "", nameA + "  \u2194  " + nameB));
+      sum.appendChild(makeScorePill(p.overall_score, p.overall_score.toFixed(1) + "/100 \u2022 " + p.verdict + " (" + p.confidence + ")"));
+      det.appendChild(sum);
+
+      const body = el("div", "pair-body");
+      const sub = el("div", "subscore-strip");
+      sub.appendChild(el("span", "", "Miner Fingerprint: " + (p.miner_score !== null && p.miner_score !== undefined ? p.miner_score.toFixed(1) + "/100" : "N/A")));
+      sub.appendChild(el("span", "", "On-Chain Graph: " + (p.onchain_score !== null && p.onchain_score !== undefined ? p.onchain_score.toFixed(1) + "/100" : "N/A")));
+      body.appendChild(sub);
+
+      const tblWrap = el("div", "table-wrap");
+      const tbl = el("table");
+      const th = el("thead");
+      const thr = el("tr");
+      ["Signal", "Score", "Wt", "Explanation & Evidence"].forEach(function (c) { thr.appendChild(el("th", "", c)); });
+      th.appendChild(thr);
+      tbl.appendChild(th);
+
+      const tb = el("tbody");
+      (p.signals || []).forEach(function (sig) {
+        const tr = el("tr");
+        tr.appendChild(el("td", "", sig.name));
+
+        const tdSc = el("td");
+        if (sig.score !== null && sig.score !== undefined) {
+          const track = el("span", "bar-track");
+          const fill = el("span", "bar-fill");
+          fill.style.width = Math.max(0, Math.min(100, sig.score)) + "%";
+          track.appendChild(fill);
+          tdSc.appendChild(track);
+          tdSc.appendChild(document.createTextNode(sig.score.toFixed(1)));
+        } else {
+          tdSc.appendChild(el("span", "status-note", "N/A"));
+        }
+        tr.appendChild(tdSc);
+
+        tr.appendChild(el("td", "", Number(sig.weight || 0).toFixed(2)));
+
+        const tdDesc = el("td");
+        tdDesc.appendChild(el("div", "", sig.summary || ""));
+        if (sigExps[sig.name]) {
+          tdDesc.appendChild(el("div", "hint", sigExps[sig.name]));
+        }
+        tr.appendChild(tdDesc);
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      tblWrap.appendChild(tbl);
+      body.appendChild(tblWrap);
+
+      if (p.caveats && p.caveats.length) {
+        const ul = el("ul", "caveat-list");
+        p.caveats.forEach(function (cav) {
+          ul.appendChild(el("li", "", cav));
+        });
+        body.appendChild(ul);
+      }
+      det.appendChild(body);
+      pairsCard.appendChild(det);
+    });
+    container.appendChild(pairsCard);
+  }
+
+  /* ── Render Single Inspect Report ──────────────────────────────────────── */
+  function renderInspectReport(payload) {
+    const container = document.getElementById("inspect-results");
+    clearNode(container);
+    container.classList.remove("hidden");
+
+    const prof = payload.profile;
+    const sa = payload.satoshi_assessment;
+    const checkExps = payload.patoshi_check_explanations || {};
+    const inspectId = payload.inspect_id;
+
+    const topCard = el("div", "card");
+    const bar = el("div", "export-bar");
+    const titleBox = el("div");
+    titleBox.appendChild(el("h2", "section-title", "Target Inspection: " + prof.target_id));
+    titleBox.appendChild(el("div", "status-note", "Type: " + prof.address_type + " | Total Txs: " + prof.total_tx_count));
+    bar.appendChild(titleBox);
+
+    const actions = el("div", "export-actions");
+    [
+      { fmt: "pdf", label: "Download PDF" },
+      { fmt: "json", label: "Download JSON" },
+    ].forEach(function (b) {
+      const a = el("a", "btn-secondary", b.label);
+      a.href = "/api/export/" + encodeURIComponent(inspectId) + "?format=" + b.fmt;
+      a.setAttribute("download", "");
+      actions.appendChild(a);
+    });
+    bar.appendChild(actions);
+    topCard.appendChild(bar);
+
+    if (prof.entity_attribution) {
+      const entLine = el("div", "alert-box");
+      entLine.appendChild(el("strong", "", "Entity (OSINT): "));
+      entLine.appendChild(document.createTextNode(formatEntityAttribution(prof.entity_attribution)));
+      topCard.appendChild(entLine);
+    }
+
+    const kpiGrid = el("div", "kpi-grid");
+    [
+      { lbl: "Patoshi Score", val: sa.satoshi_score !== null && sa.satoshi_score !== undefined ? Number(sa.satoshi_score).toFixed(1) + "/100" : "N/A" },
+      { lbl: "Classification", val: sa.classification },
+      { lbl: "Patoshi LSB %", val: sa.patoshi_lsb_rate !== null && sa.patoshi_lsb_rate !== undefined ? (sa.patoshi_lsb_rate * 100).toFixed(1) + "%" : "n/a" },
+      { lbl: "Coinbase Status", val: sa.coinbase_spend_status },
+    ].forEach(function (k) {
+      const tile = el("div", "kpi-tile");
+      tile.appendChild(el("div", "kpi-label", k.lbl));
+      tile.appendChild(el("div", "kpi-value", k.val));
+      tile.style.wordBreak = "break-word";
+      if (String(k.val).length > 14) tile.querySelector(".kpi-value").style.fontSize = "1.05rem";
+      kpiGrid.appendChild(tile);
+    });
+    topCard.appendChild(kpiGrid);
+    container.appendChild(topCard);
+
+    const chkCard = el("div", "card");
+    chkCard.appendChild(el("h2", "section-title", "Patoshi & Hardware Check Breakdown"));
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const th = el("thead");
+    const htr = el("tr");
+    ["Check", "Status", "Finding"].forEach(function (c) { htr.appendChild(el("th", "", c)); });
+    th.appendChild(htr);
+    tbl.appendChild(th);
+
+    const tb = el("tbody");
+    (sa.checks || []).forEach(function (chk) {
+      const tr = el("tr");
+      tr.appendChild(el("td", "", chk.name));
+      const flag = chk.passed === true ? "PASS" : chk.passed === false ? "FAIL" : "INFO";
+      const tdFlag = el("td");
+      tdFlag.appendChild(el("span", chk.passed === true ? "pill pill-solid" : chk.passed === false ? "pill pill-outline" : "pill pill-muted", flag));
+      tr.appendChild(tdFlag);
+
+      const tdDet = el("td");
+      tdDet.appendChild(el("div", "", chk.detail));
+      if (checkExps[chk.name]) tdDet.appendChild(el("div", "hint", checkExps[chk.name]));
+      tr.appendChild(tdDet);
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    wrap.appendChild(tbl);
+    chkCard.appendChild(wrap);
+
+    if (sa.caveats && sa.caveats.length) {
+      const ul = el("ul", "caveat-list");
+      sa.caveats.forEach(function (c) { ul.appendChild(el("li", "", c)); });
+      chkCard.appendChild(ul);
+    }
+    container.appendChild(chkCard);
+
+    if (prof.mined_blocks && prof.mined_blocks.length) {
+      const blkCard = el("div", "card");
+      blkCard.appendChild(el("h2", "section-title", "Sampled Mined Blocks (" + prof.mined_blocks.length + ")"));
+      const bWrap = el("div", "table-wrap");
+      const bTbl = el("table");
+      const bTh = el("thead");
+      const bHr = el("tr");
+      ["Height", "Timestamp", "Nonce Hex", "LSB", "ExtraNonce", "Payout"].forEach(function (c) { bHr.appendChild(el("th", "", c)); });
+      bTh.appendChild(bHr);
+      bTbl.appendChild(bTh);
+
+      const bTb = el("tbody");
+      prof.mined_blocks.forEach(function (b) {
+        const r = el("tr");
+        r.appendChild(el("td", "", String(b.height)));
+        r.appendChild(el("td", "", fmtTs(b.timestamp)));
+        r.appendChild(el("td", "", "0x" + Number(b.nonce >>> 0).toString(16).padStart(8, "0")));
+        r.appendChild(el("td", "", String(b.nonce & 255)));
+        const cb = b.coinbase || {};
+        r.appendChild(el("td", "", cb.extra_nonce_int !== null && cb.extra_nonce_int !== undefined ? String(cb.extra_nonce_int) : (cb.extra_nonce_hex || "-")));
+        r.appendChild(el("td", "", (b.payout_addresses || []).join(", ") || "-"));
+        bTb.appendChild(r);
+      });
+      bTbl.appendChild(bTb);
+      bWrap.appendChild(bTbl);
+      blkCard.appendChild(bWrap);
+      container.appendChild(blkCard);
+    }
+  }
+
+  /* ── Start Analyzing Action ────────────────────────────────────────────── */
+  document.getElementById("compare-run").addEventListener("click", async function () {
+    const collected = collectTargetsAndLabels();
+    const targets = collected.targets;
+    const labelMap = collected.labelMap;
+
+    if (targets.length < 2) {
+      showError("compare-error", "Please enter at least 2 valid Bitcoin addresses or block:<height> targets.");
+      return;
+    }
+
+    const btn = document.getElementById("compare-run");
+    const status = document.getElementById("compare-status");
+    const threshold = Number(document.getElementById("compare-threshold").value || 65);
+
+    const body = {
+      targets: targets,
+      deep: document.getElementById("compare-deep").checked,
+      trace_hops: Number(document.getElementById("compare-hops").value || 1),
+      neighbor_window: Number(document.getElementById("compare-neighbor-window").value || 0),
+      max_blocks: Number(document.getElementById("compare-max-blocks").value || 10),
+      max_txs: Number(document.getElementById("compare-max-txs").value || 250),
+      threshold: threshold,
+      use_arkham: document.getElementById("compare-arkham").checked,
+      arkham_api_key: document.getElementById("compare-arkham-key").value || null,
+      esplora_url: document.getElementById("compare-esplora").value || null,
+      electrum_url: document.getElementById("compare-electrum").value || null,
+      rpc_url: document.getElementById("compare-rpc").value || null,
+      era_index: document.getElementById("compare-era-index").value || null,
+    };
+
+    setButtonLoading(btn, status, true, "Start Analyzing", "Analyzing wallets...");
+    try {
+      const res = await apiJson("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      renderCompareReport(res, labelMap, threshold);
+    } catch (err) {
+      showError("compare-error", err.message);
+    } finally {
+      setButtonLoading(btn, status, false, "Start Analyzing", "");
+    }
+  });
+
+  /* ── Inspect Sample Pills & Action ─────────────────────────────────────── */
+  document.querySelectorAll(".inspect-sample").forEach(function (pill) {
+    pill.addEventListener("click", function () {
+      document.getElementById("inspect-target").value = pill.getAttribute("data-target") || "";
+    });
+  });
+
+  document.getElementById("inspect-run").addEventListener("click", async function () {
+    hideError("inspect-error");
+    const btn = document.getElementById("inspect-run");
+    const status = document.getElementById("inspect-status");
+    const target = document.getElementById("inspect-target").value.trim();
+
+    if (!target) {
+      showError("inspect-error", "Please enter a Bitcoin address or block:<height>.");
+      return;
+    }
+
+    const body = {
+      target: target,
+      deep: document.getElementById("inspect-deep").checked,
+      use_arkham: document.getElementById("inspect-arkham").checked,
+      arkham_api_key: document.getElementById("inspect-arkham-key").value || null,
+    };
+
+    setButtonLoading(btn, status, true, "Inspect Target", "Inspecting target...");
+    try {
+      const res = await apiJson("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      renderInspectReport(res);
+    } catch (err) {
+      showError("inspect-error", err.message);
+    } finally {
+      setButtonLoading(btn, status, false, "Inspect Target", "");
+    }
+  });
+
+  /* ── Era Index Actions ─────────────────────────────────────────────────── */
+  function renderEraStats(st) {
+    const grid = document.getElementById("era-stats-grid");
+    clearNode(grid);
+    const rangeStr = st.min_height !== null && st.max_height !== null ? "#" + st.min_height + "..#" + st.max_height : "empty";
+    [
+      { lbl: "Indexed Blocks", val: String(st.total_blocks || 0) },
+      { lbl: "Height Range", val: rangeStr },
+      { lbl: "Patoshi-Band Blocks", val: String(st.patoshi_lsb_blocks || 0) },
+      { lbl: "Payout Addresses", val: String(st.distinct_payout_addresses || 0) },
+    ].forEach(function (k) {
+      const tile = el("div", "kpi-tile");
+      tile.appendChild(el("div", "kpi-label", k.lbl));
+      tile.appendChild(el("div", "kpi-value", k.val));
+      grid.appendChild(tile);
+    });
+  }
+
+  async function loadEraStatus() {
+    hideError("era-error");
+    try {
+      const p = document.getElementById("era-path").value.trim();
+      const qs = p ? "?path=" + encodeURIComponent(p) : "";
+      const st = await apiJson("/api/era-index/status" + qs);
+      renderEraStats(st);
+    } catch (err) {
+      showError("era-error", err.message);
+    }
+  }
+
+  function renderSlopeDiscovery(res) {
+    const box = document.getElementById("era-results");
+    clearNode(box);
+    box.classList.remove("hidden");
+
+    const card = el("div", "card");
+    card.appendChild(el("h2", "section-title", "RANSAC Sibling Discovery Around Block #" + res.target_height));
+    if (res.warning) {
+      card.appendChild(el("div", "alert-box", res.warning));
+      box.appendChild(card);
+      return;
+    }
+
+    const tr = res.matched_track;
+    if (!tr) {
+      card.appendChild(el("p", "section-desc", "Scanned " + res.window_blocks_scanned + " local blocks; no continuous CPU extraNonce track matched block #" + res.target_height + "."));
+      box.appendChild(card);
+      return;
+    }
+
+    card.appendChild(
+      el(
+        "p",
+        "section-desc",
+        "Matched track #" + tr.height_range[0] + "..#" + tr.height_range[1] +
+          " (" + tr.inlier_count + " inliers, R^2=" + tr.r2 + ", ~" + tr.estimated_hashrate_mhs + " MH/s)."
+      )
+    );
+
+    const wrap = el("div", "table-wrap");
+    const tbl = el("table");
+    const th = el("thead");
+    const htr = el("tr");
+    ["Height", "Timestamp", "ExtraNonce", "Nonce LSB", "Patoshi Band", "Derived Payout Address"].forEach(function (c) { htr.appendChild(el("th", "", c)); });
+    th.appendChild(htr);
+    tbl.appendChild(th);
+
+    const tb = el("tbody");
+    (res.sibling_blocks || []).forEach(function (b) {
+      const r = el("tr");
+      r.appendChild(el("td", "", String(b.height)));
+      r.appendChild(el("td", "", fmtTs(b.timestamp)));
+      r.appendChild(el("td", "", b.extra_nonce_int !== null && b.extra_nonce_int !== undefined ? String(b.extra_nonce_int) : "-"));
+      r.appendChild(el("td", "", String(b.nonce_lsb)));
+      r.appendChild(el("td", "", b.patoshi_lsb ? "Yes" : "No"));
+      r.appendChild(el("td", "", (b.payout_addresses || []).join(", ") || "-"));
+      tb.appendChild(r);
+    });
+    tbl.appendChild(tb);
+    wrap.appendChild(tbl);
+    card.appendChild(wrap);
+    box.appendChild(card);
+  }
+
+  document.getElementById("era-refresh").addEventListener("click", loadEraStatus);
+
+  document.getElementById("slope-run").addEventListener("click", async function () {
+    hideError("era-error");
+    const btn = document.getElementById("slope-run");
+    setButtonLoading(btn, null, true, "Find Sibling Blocks", "Scanning...");
+    try {
+      const res = await apiJson("/api/era-index/find-slope", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          height: Number(document.getElementById("slope-height").value || 9),
+          window: Number(document.getElementById("slope-window").value || 200),
+          path: document.getElementById("era-path").value.trim() || null,
+        }),
+      });
+      renderSlopeDiscovery(res);
+    } catch (err) {
+      showError("era-error", err.message);
+    } finally {
+      setButtonLoading(btn, null, false, "Find Sibling Blocks", "");
+    }
+  });
+
+  document.getElementById("idx-run").addEventListener("click", async function () {
+    hideError("era-error");
+    const btn = document.getElementById("idx-run");
+    setButtonLoading(btn, null, true, "Index Height Range", "Indexing...");
+    try {
+      const res = await apiJson("/api/era-index/index", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          start: Number(document.getElementById("idx-start").value || 0),
+          end: Number(document.getElementById("idx-end").value || 50),
+          path: document.getElementById("era-path").value.trim() || null,
+        }),
+      });
+      if (res.stats) renderEraStats(res.stats);
+      const box = document.getElementById("era-results");
+      clearNode(box);
+      box.classList.remove("hidden");
+      const ir = res.index_result || {};
+      const c = el("div", "card");
+      c.appendChild(el("h2", "section-title", "Indexing Complete (#" + ir.start + "..#" + ir.end + ")"));
+      c.appendChild(el("p", "section-desc", "Newly indexed: " + ir.newly_indexed + " | Already cached: " + ir.already_indexed + " | Failed: " + (ir.failed_heights || []).length));
+      box.appendChild(c);
+    } catch (err) {
+      showError("era-error", err.message);
+    } finally {
+      setButtonLoading(btn, null, false, "Index Height Range", "");
+    }
+  });
+
+  /* ── Initialize Workspace ──────────────────────────────────────────────── */
+  renderWalletStack(false);
+  initMeta();
+  navigateTo(window.location.pathname, false);
+})();

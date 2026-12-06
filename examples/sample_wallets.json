@@ -1,0 +1,35 @@
+{
+  "description": "MinerDNA wallet import template. Required field per item: 'address' (Bitcoin address 1..., 3..., bc1q..., bc1p..., or block:<height>). Optional fields: 'label', 'notes'. Provide 2 to 20 targets.",
+  "wallets": [
+    {
+      "address": "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S",
+      "label": "Satoshi Block 9",
+      "notes": "Jan 9, 2009 Patoshi coinbase"
+    },
+    {
+      "address": "15yN7NPEpu82sHhB6TzCW5z5aXoamiKeGy",
+      "label": "Satoshi Block 10",
+      "notes": "Jan 9, 2009 Patoshi coinbase"
+    },
+    {
+      "address": "16pLdM4yWFkW4XSGJv5RT9HzL7J8bUapjM",
+      "label": "Dec 2009 Blk 30178",
+      "notes": "Arkham Dec 2009 awakening miner #1"
+    },
+    {
+      "address": "1NWSAnv355LZG9rv15eVezs8EPRKgK4dU",
+      "label": "Dec 2009 Sibling",
+      "notes": "Arkham Dec 2009 awakening miner #2"
+    },
+    {
+      "address": "1AiBYt8XbsdyPAELFpcSwRpu45eb2bArMf",
+      "label": "Hal Finney Blk 78",
+      "notes": "Jan 11, 2009 non-Patoshi negative control"
+    },
+    {
+      "address": "1NEU779yvLaFk39k4Q3QdLjwpWTdWCbzqL",
+      "label": "Slush/Braiins 2012",
+      "notes": "2012-2013 /slush/ pool coinbase"
+    }
+  ]
+}

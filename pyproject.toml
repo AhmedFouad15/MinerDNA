@@ -25,6 +25,9 @@ btc-forensics = "miner_forensics.cli:main"
 [tool.setuptools.packages.find]
 include = ["miner_forensics*"]
 
+[tool.setuptools.package-data]
+miner_forensics = ["static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
