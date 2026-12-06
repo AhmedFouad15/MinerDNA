@@ -104,6 +104,20 @@ python -m miner_forensics cache-clear
 17. **Circadian Rhythm & Sleep-Window Profiling (`circadian_sleep`)**: Applies finite-sample Rayleigh tests, circular `6h/8h` sleep-gap scans (including Karaivanov's `05:00-11:00 UTC` benchmark), and Mardia–Watson–Wheeler two-sample tests across outgoing spends, `extraNonce` restarts, and mined blocks.
 18. **Wallet Construction & Pubkey-Era Habits (`tx_behavior`)**: Supporting comparison of outgoing tx versions, RBF, anti-fee-sniping locktime, BIP69 ordering, guarded change index bias (`GetRand(2)` vs. fixed index), zero/legacy fee tiers, and `65B` uncompressed vs. `33B` compressed pubkeys.
 
+## Testing
+
+Run the fast offline test suite (unit, branch-coverage, mocked HTTP fetcher/fork/CLI, PDF/HTML export, and ~200-tx Satoshi-era & adversarial scenario tests):
+
+```bash
+pytest -v -m "not live"
+```
+
+Run the full suite including live Bitcoin mainnet calibration smoke tests (`blockchain.info` / `blockstream.info` / `mempool.space`):
+
+```bash
+pytest -v
+```
+
 ## Honest Limitations
 
 - Bitcoin blocks contain **no explicit hardware IDs** (no CPU/GPU serial numbers, MAC addresses, or IPs).

@@ -90,7 +90,9 @@ class CrossChainForkFetcher:
             inputs = tx.get("inputs") or []
             in_addrs = {str(inp.get("address")) for inp in inputs if inp.get("address")}
             if cashaddr in in_addrs or address in in_addrs:
-                post_fork_spend_txids.append(str(tx.get("txid") or ""))
+                txid = str(tx.get("txid") or "")
+                if txid:
+                    post_fork_spend_txids.append(txid)
                 co_inputs.update(in_addrs - {cashaddr, address})
                 for out in tx.get("outputs") or []:
                     out_addr = out.get("address")

@@ -403,18 +403,6 @@ def detect_guarded_change_output(
             "confidence": "high",
             "reason": "single_output_sweep",
         }
-    if len(spendable) != 2:
-        return {
-            "change_index": None,
-            "change_pos_01": None,
-            "change_address": None,
-            "is_single_output_sweep": False,
-            "sweep_index": None,
-            "sweep_address": None,
-            "votes": {},
-            "confidence": "low",
-            "reason": "multi_output_not_2",
-        }
 
     in_addrs = {inp.address for inp in tx.inputs if inp.address}
     val_counts = Counter(out.value for _, out in spendable if out.value > 0)
@@ -429,6 +417,19 @@ def detect_guarded_change_output(
             "votes": {},
             "confidence": "low",
             "reason": "coinjoin",
+        }
+
+    if len(spendable) != 2:
+        return {
+            "change_index": None,
+            "change_pos_01": None,
+            "change_address": None,
+            "is_single_output_sweep": False,
+            "sweep_index": None,
+            "sweep_address": None,
+            "votes": {},
+            "confidence": "low",
+            "reason": "multi_output_not_2",
         }
 
     (idx0, o0), (idx1, o1) = spendable[0], spendable[1]
