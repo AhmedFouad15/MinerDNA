@@ -764,6 +764,12 @@ select:focus {
   margin-bottom: 14px;
 }
 
+.control-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .toggle-label {
   display: inline-flex;
   align-items: center;

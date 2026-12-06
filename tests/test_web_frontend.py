@@ -160,7 +160,7 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "wallet-scale-warning" in r_inv.text
             and "Confidentiality &amp; Non-Disclosure Notice" in r_inv.text
             and ">Ready<" not in r_inv.text
-            and r_inv.text.count('class="help-tooltip"') == 8
+            and r_inv.text.count('class="help-tooltip"') == 11
         )
         r_css = requests.get(f"{base_url}/static/styles.css", timeout=5)
         assert r_css.status_code == 200 and "--bg: #ffffff" in r_css.text

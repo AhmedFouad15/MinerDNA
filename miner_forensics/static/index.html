@@ -182,11 +182,15 @@
               <option value="3">3 hops (bidirectional)</option>
               <option value="4">4 hops (bidirectional)</option>
             </select>
+            <span class="help-badge" tabindex="0" aria-label="Explain Trace Hops">?<span class="help-tooltip" role="tooltip">Controls how many indirect intermediate wallet hops (1–4) MinerDNA traces along non-hub, non-dust sweep and funding paths. Higher hops uncover multi-step consolidations at the cost of extra API requests.</span></span>
           </div>
-          <label class="toggle-label">
-            <input type="checkbox" id="compare-arkham" />
-            <span>Arkham Entity Names (OSINT)</span>
-          </label>
+          <div class="control-with-help">
+            <label class="toggle-label">
+              <input type="checkbox" id="compare-arkham" />
+              <span>Arkham Entity Names (OSINT)</span>
+            </label>
+            <span class="help-badge" tabindex="0" aria-label="Explain Arkham Entity Names">?<span class="help-tooltip" role="tooltip">Optionally queries Arkham's official API (uses ARKHAM_API_KEY or your pasted key) to label recognized entities with exact source-wallet provenance. Never alters forensic correlation scores.</span></span>
+          </div>
         </div>
 
         <div id="compare-arkham-key-wrap" class="arkham-key-row">
@@ -289,10 +293,13 @@
             <input type="checkbox" id="inspect-deep" />
             <span>Deep Inspection (+-50 Neighbor Blocks)</span>
           </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="inspect-arkham" />
-            <span>Arkham Entity Name (OSINT)</span>
-          </label>
+          <div class="control-with-help">
+            <label class="toggle-label">
+              <input type="checkbox" id="inspect-arkham" />
+              <span>Arkham Entity Name (OSINT)</span>
+            </label>
+            <span class="help-badge" tabindex="0" aria-label="Explain Arkham Entity Name">?<span class="help-tooltip" role="tooltip">Optionally queries Arkham's official API (uses ARKHAM_API_KEY or your pasted key) to label recognized entities with exact source-wallet provenance. Never alters Patoshi scores.</span></span>
+          </div>
         </div>
 
         <div id="inspect-arkham-key-wrap" class="arkham-key-row">
