@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "minerdna"
+version = "0.1.0"
+description = "MinerDNA: Multi-layer Satoshi-era Bitcoin miner fingerprinting, Patoshi attribution, and wallet correlation engine"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28",
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.urls]
+Homepage = "https://github.com/AhmedFouad15/MinerDNA"
+Repository = "https://github.com/AhmedFouad15/MinerDNA"
+
+[project.scripts]
+minerdna = "miner_forensics.cli:main"
+btc-forensics = "miner_forensics.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["miner_forensics*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "live: live mainnet API smoke tests",
+]

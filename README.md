@@ -1,0 +1,81 @@
+# MinerDNA
+
+**Multi-layer Satoshi-era Bitcoin miner fingerprinting, Patoshi attribution, and wallet correlation engine.**
+
+**MinerDNA** investigates whether multiple BTC wallets (Legacy `1...`, P2SH `3...`, Bech32 `bc1q...`, Taproot `bc1p...`, or `block:<height>` targets) were mined by the same physical device, mining firmware, pool setup, or controlled by the same on-chain entity across **16 research-backed forensic approaches (18 correlation analyzers)**.
+
+## Installation
+
+```bash
+git clone https://github.com/AhmedFouad15/MinerDNA.git
+cd MinerDNA
+pip install -e .
+```
+
+Or run directly from the repository root without installing entrypoints:
+
+```bash
+python -m miner_forensics --help
+```
+
+## Quick Start
+
+Compare two or more wallets or blocks (with `--deep` enabling `--neighbor-window 50`, `--cross-chain`, and `--trace-hops 2`, plus `--pdf` for an explanatory Warm Alabaster PDF):
+
+```bash
+minerdna analyze <addr1> <addr2> [<addr3> ...] --deep --pdf report.pdf --html report.html --json report.json
+```
+
+Or invoke via module mode without shell script aliases:
+
+```bash
+python -m miner_forensics analyze <addr1> <addr2> --trace-hops 2 --cross-chain --pdf report.pdf
+```
+
+Inspect a single wallet or mined block:
+
+```bash
+python -m miner_forensics inspect 1PuJjnF476W3zXfVYmJfGnouzFDAXakkL4 --max-blocks 5 --pdf inspect.pdf
+```
+
+Run the built-in live demonstration (comparing Block 9 Patoshi, Block 10 Patoshi, Block 78 Hal Finney non-Patoshi, and modern ViaBTC Block 900000):
+
+```bash
+python -m miner_forensics demo --deep --pdf MinerDNA_Demo_Report.pdf
+```
+
+Default transaction window is `--max-txs 250` (capturing 100% of transactions for typical ~200-tx Satoshi-era wallets). See [SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf](SATOSHI_ERA_FORENSICS_KNOWLEDGE_BASE.pdf), [PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf](PHASE3_DEEP_DIVE_APPROACHES_3_9_11.pdf), [MinerDNA_Sample_Report.pdf](MinerDNA_Sample_Report.pdf), and [RESEARCH_METHODOLOGY.md](RESEARCH_METHODOLOGY.md) for full academic citations, mathematical specifications, and methodology details.
+
+Clear the local SQLite cache:
+
+```bash
+python -m miner_forensics cache-clear
+```
+
+## Forensic Signals & Satoshi Attribution Analyzed (16 / 16 Approaches Covered Across 18 Analyzers)
+
+0. **Per-Wallet Satoshi / Patoshi Attribution (`patoshi.py`)**: Scores each wallet against published Patoshi criteria — active block window (`0..54,316`), OrganOfCorti/TechMiX nonce LSB subranges (`[0..9] U [19..58]`), zero timestamp inversions, 300s inter-block floor (`>= #500`), coinbase spend dormancy (Whale Alert 2020), and BitMEX Research (2018) late-window sensitivity caveats.
+1. **Nonce & Patoshi LSB Distribution (`nonce_patterns`)**: Checks restricted 32-bit nonce byte patterns (such as the historical Patoshi `[0..9] U [19..58]` LSB band and subbands) and runs Kolmogorov-Smirnov distribution tests when sample sizes permit.
+2. **Nonce Hex Nibbles (`nonce_nibbles`)**: Tests Oskarsdottir & Mallett (2021) Z-Anomaly (penultimate zero) and P-Anomaly (first-nibble `0..3`) distributions.
+3. **CPU vs. 2010 GPU Hardware Generation (`hardware_generation`)**: Classifies 2009–mid-2010 host little-endian CPUs (`MSB < 16`) vs. late-2010 `ByteReverse`/`getwork` GPUs (`LSB < 16` outside Patoshi) and rapid multi-GPU `extraNonce` turnover.
+4. **ExtraNonce Continuity & Implied Hash Rate (`extranonce_continuity`)**: In pre-BIP34 blocks, interleaves timestamps and coinbase `extraNonce` values across wallets to detect continuous linear progression and estimate implied device MH/s; post-BIP34 compares Stratum `extraNonce` slot sizes.
+5. **Neighbor-Block RANSAC Slope Cloud (`neighbor_ransac_cloud`)**: Fetches `+-N` surrounding pre-BIP34 blocks (`--neighbor-window 50` / `--deep`) and decomposes continuous linear extraNonce slopes via RANSAC to match even 1-block non-Patoshi wallets.
+6. **Version-Rolling / AsicBoost Bitmasks (`version_rolling`)**: Decomposes block `nVersion` into BIP320 (`0x1fffe000`) and non-standard firmware bits.
+7. **Coinbase Pool & Template Structure (`coinbase_structure`)**: Parses BIP34 height, push tokens, ASCII pool/worker tags, AuxPoW commitments (`fabe6d6d`), witness data, and tx version/sequence defaults.
+8. **Coinbase Output & Merged-Mining Protocols (`coinbase_outputs`)**: Identifies SegWit witness commitments, `RSKBLOCK`, `syscoin`, `EXSAT`, `COREDAO`, and payout script types.
+9. **Clock Skew & Temporal Era (`clock_skew_and_era`)**: Penalizes multi-year gaps (implausible for one physical device) and compares `timestamp - mediantime` distributions.
+10. **Inter-Block Time Differences (`block_time_differences`)**: Tests cross-wallet timestamp inversions (Lerner 2020), consecutive ultra-short intervals (Neudecker & Hartenstein 2019; Li et al. 2020), Patoshi `>= 300s` floor consistency, and UTC schedule cosine similarity.
+11. **Block Construction Policy (`block_policy`)**: Compares empty-block rate and weight utilization within overlapping eras.
+12. **On-Chain Transaction Graph + Dust Hygiene (`onchain_graph`)**: Detects Common-Input-Ownership (CIOH) co-spends (excluding CoinJoin heuristics), direct transfers, shared sweep destinations, and shared non-dust funding sources (filtering `<50,000` sat tribute/spam dust).
+13. **Precision-Guarded 2-Hop Peel Chains (`peel_chain_2hop`)**: Traces up to 5 low-degree (`tx_count <= 10`) Hop-1 sweep or consensus change outputs (Moser & Narayanan 2022; Kappos et al. 2022 `findNext2`) when `--trace-hops 2` / `--deep` is enabled.
+14. **ECDSA DER Signature Forensics (`ecdsa_signatures`)**: Parses outgoing DER `(r, s)` signatures for legacy High-S, modern Low-R grinding, DER byte lengths, `65B`/`33B` pubkeys, and nonce `r`-value collisions (Breitner & Heninger 2019).
+15. **Synchronized Dormant Awakening (`dormant_awakening`)**: Detects long-dormant (`>= 1y`) wallets awakening in the same block window without co-spending.
+16. **Cross-Chain Hard-Fork Key Reuse (`crosschain_fork_reuse`)**: Queries Bitcoin Cash (Haskoin) and Bitcoin SV (WhatsOnChain) with `--cross-chain` / `--deep` to detect shared post-fork key sweeps.
+17. **Circadian Rhythm & Sleep-Window Profiling (`circadian_sleep`)**: Applies finite-sample Rayleigh tests, circular `6h/8h` sleep-gap scans (including Karaivanov's `05:00-11:00 UTC` benchmark), and Mardia–Watson–Wheeler two-sample tests across outgoing spends, `extraNonce` restarts, and mined blocks.
+18. **Wallet Construction & Pubkey-Era Habits (`tx_behavior`)**: Supporting comparison of outgoing tx versions, RBF, anti-fee-sniping locktime, BIP69 ordering, guarded change index bias (`GetRand(2)` vs. fixed index), zero/legacy fee tiers, and `65B` uncompressed vs. `33B` compressed pubkeys.
+
+## Honest Limitations
+
+- Bitcoin blocks contain **no explicit hardware IDs** (no CPU/GPU serial numbers, MAC addresses, or IPs).
+- Modern pool mining hides individual worker hardware behind the pool's own coinbase template; two wallets paid by the same public pool share pool-level signatures, not proof of one physical device.
+- Uniform random 32-bit nonces across standard ASICs are non-discriminating and are deliberately given low weight.
