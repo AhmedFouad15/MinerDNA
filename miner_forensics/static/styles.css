@@ -41,6 +41,14 @@ html, body {
   color: var(--ink);
 }
 
+.brand-logo-mark {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
 .brand-mark {
   display: inline-flex;
   align-items: center;

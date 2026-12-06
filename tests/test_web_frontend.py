@@ -136,7 +136,18 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
     try:
         # 1. Landing, SPA subpages, static files & path traversal protection
         r_idx = requests.get(f"{base_url}/", timeout=5)
-        assert r_idx.status_code == 200 and "MinerDNA" in r_idx.text and "Start Investigating" in r_idx.text
+        assert (
+            r_idx.status_code == 200
+            and "MinerDNA" in r_idx.text
+            and "Start Investigating" in r_idx.text
+            and "minerdna-mark.png" in r_idx.text
+        )
+        r_mark = requests.get(f"{base_url}/static/minerdna-mark.png", timeout=5)
+        assert r_mark.status_code == 200 and r_mark.content.startswith(b"\x89PNG")
+        r_logo = requests.get(f"{base_url}/static/minerdna-logo.png", timeout=5)
+        assert r_logo.status_code == 200 and r_logo.content.startswith(b"\x89PNG")
+        r_fav = requests.get(f"{base_url}/favicon.ico", timeout=5)
+        assert r_fav.status_code == 200 and r_fav.content.startswith(b"\x89PNG")
         r_inv = requests.get(f"{base_url}/investigate", timeout=5)
         assert (
             r_inv.status_code == 200

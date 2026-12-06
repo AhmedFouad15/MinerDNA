@@ -43,6 +43,8 @@ ALLOWED_STATIC_FILES: dict[str, str] = {
     "index.html": "text/html; charset=utf-8",
     "styles.css": "text/css; charset=utf-8",
     "app.js": "application/javascript; charset=utf-8",
+    "minerdna-logo.png": "image/png",
+    "minerdna-mark.png": "image/png",
 }
 MAX_BODY_BYTES = 262_144
 MAX_IMPORT_BYTES = 2_097_152
@@ -543,6 +545,10 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
 
             if path in ("/", "/investigate", "/inspect", "/era-index"):
                 self._serve_static("index.html")
+                return
+
+            if path == "/favicon.ico":
+                self._serve_static("minerdna-mark.png")
                 return
 
             if path.startswith("/static/"):

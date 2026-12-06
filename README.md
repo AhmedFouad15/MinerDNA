@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="miner_forensics/static/minerdna-logo.png" alt="MinerDNA Logo" width="220" />
+</p>
+
 # MinerDNA
 
 **Multi-layer Satoshi-era Bitcoin miner fingerprinting, Patoshi attribution, and wallet correlation engine.**
