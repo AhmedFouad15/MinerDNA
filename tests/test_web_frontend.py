@@ -14,6 +14,7 @@ from typing import Any
 import pymupdf
 import pytest
 import requests
+from PIL import Image
 
 from miner_forensics import cli
 from miner_forensics.era_index import EraIndex
@@ -142,6 +143,9 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "MinerDNA" in r_idx.text
             and "Start Investigating" in r_idx.text
             and "data:image/png;base64," in r_idx.text
+            and "brand-logo-dark" in r_idx.text
+            and "theme-toggle-btn" in r_idx.text
+            and "minerdna-theme" in r_idx.text
             and "How it works" in r_idx.text
             and "landing-hero-svg" in r_idx.text
             and "DRAG BUBBLES" in r_idx.text
@@ -151,6 +155,20 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
         assert r_mark.status_code == 200 and r_mark.content.startswith(b"\x89PNG")
         r_logo = requests.get(f"{base_url}/static/minerdna-logo.png", timeout=5)
         assert r_logo.status_code == 200 and r_logo.content.startswith(b"\x89PNG")
+        r_mark_dk = requests.get(f"{base_url}/static/minerdna-mark-dark.png", timeout=5)
+        assert r_mark_dk.status_code == 200 and r_mark_dk.content.startswith(b"\x89PNG")
+        r_logo_dk = requests.get(f"{base_url}/static/minerdna-logo-dark.png", timeout=5)
+        assert r_logo_dk.status_code == 200 and r_logo_dk.content.startswith(b"\x89PNG")
+        for mask_name in ("venom-tendrils.webp", "venom-droplets.webp"):
+            r_msk = requests.get(f"{base_url}/static/{mask_name}", timeout=5)
+            assert (
+                r_msk.status_code == 200
+                and r_msk.headers.get("Content-Type", "").startswith("image/webp")
+                and r_msk.content[:4] == b"RIFF"
+                and r_msk.content[8:12] == b"WEBP"
+            )
+            msk_im = Image.open(io.BytesIO(r_msk.content))
+            assert msk_im.size == (1024, 1024) and msk_im.mode == "RGBA"
         r_fav = requests.get(f"{base_url}/favicon.ico", timeout=5)
         assert r_fav.status_code == 200 and r_fav.content.startswith(b"\x89PNG")
         r_inv = requests.get(f"{base_url}/investigate", timeout=5)
@@ -172,7 +190,8 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "analyze-progress-eta" in r_inv.text
             and 'role="progressbar"' in r_inv.text
             and "mode-intro-modal" in r_inv.text
-            and "mode-intro-goal" in r_inv.text
+            and "brand-logo-dark" in r_inv.text
+            and "theme-toggle-btn" in r_inv.text
             and "Thanks, Got it" in r_inv.text
             and "Learn More" in r_inv.text
             and "panel-guide" in r_inv.text
@@ -202,6 +221,10 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and ".mode-modal-backdrop" in r_css.text
             and ".guide-grid" in r_css.text
             and ".advanced-grid .field-label-row .field-label" in r_css.text
+            and "html.dark" in r_css.text
+            and "html.venom-transition::view-transition-new(root)" in r_css.text
+            and "mask-composite: add, add" in r_css.text
+            and "-webkit-mask-composite: source-over, source-over" in r_css.text
         )
         r_js = requests.get(f"{base_url}/static/app.js", timeout=5)
         assert (
@@ -212,11 +235,17 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "estimateAnalysisSeconds" in r_js.text
             and "It's taking longer than expected, please be patient." in r_js.text
             and "initLandingHeroGraph" in r_js.text
+            and "startViewTransition" in r_js.text
+            and "venom-tendrils.webp" in r_js.text
+            and "venom-droplets.webp" in r_js.text
+            and "preloadMask" in r_js.text
+            and "toggleTheme" in r_js.text
+            and "2400" in r_js.text
             and "syncCanvasBounds" in r_js.text
             and "closeInspector" in r_js.text
             and "ResizeObserver" in r_js.text
             and "openModeIntroModal" in r_js.text
-            and "related to the same miner" in r_js.text
+            and "belong to the same miner" in r_js.text
             and "renderModeGuide" in r_js.text
             and "/guide/investigate" in r_js.text
             and "/guide/inspect" in r_js.text

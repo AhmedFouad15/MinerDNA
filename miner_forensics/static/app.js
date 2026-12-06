@@ -4,6 +4,152 @@
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MAX_WALLETS = 200;
+  const THEME_STORAGE_KEY = "minerdna-theme";
+  const VENOM_MASK_1_URL = "/static/venom-tendrils.webp";
+  const VENOM_MASK_2_URL = "/static/venom-droplets.webp";
+
+  function preloadMask(url) {
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.src = url;
+      if (typeof img.decode === "function") {
+        img.decode().then(resolve, resolve);
+      } else {
+        img.onload = resolve;
+        img.onerror = resolve;
+      }
+    });
+  }
+
+  const masksReadyPromise = Promise.all([
+    preloadMask(VENOM_MASK_1_URL),
+    preloadMask(VENOM_MASK_2_URL),
+  ]);
+
+  const faviconEl = document.getElementById("app-favicon");
+  const LIGHT_FAVICON_URI = faviconEl ? faviconEl.getAttribute("href") : "";
+  const darkLogoSample = document.querySelector(".brand-logo-dark");
+  const DARK_FAVICON_URI = darkLogoSample ? darkLogoSample.getAttribute("src") : LIGHT_FAVICON_URI;
+
+  function applyMatrixCellTheme(td, score, isDark) {
+    const ratio = Math.max(0, Math.min(1, Number(score || 0) / 100));
+    if (isDark) {
+      const lum = Math.round(17 + ratio * 227);
+      td.style.backgroundColor = "rgb(" + lum + "," + lum + "," + lum + ")";
+      td.style.color = score >= 58 ? "#070708" : "#f4f4f5";
+    } else {
+      const lum = Math.round(255 - ratio * 235);
+      td.style.backgroundColor = "rgb(" + lum + "," + lum + "," + lum + ")";
+      td.style.color = score >= 52 ? "#ffffff" : "#0a0a0a";
+    }
+  }
+
+  function syncMatrixHeatmapTheme(isDark) {
+    document.querySelectorAll(".matrix-cell[data-score]").forEach(function (td) {
+      applyMatrixCellTheme(td, Number(td.getAttribute("data-score") || 0), isDark);
+    });
+  }
+
+  function applyThemeDom(isDark) {
+    document.documentElement.classList.toggle("dark", isDark);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+    } catch (_e) {}
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+      btn.setAttribute("title", isDark ? "Switch to Light Mode" : "Switch to Dark Mode");
+    });
+    if (faviconEl) {
+      const nextFav = isDark ? DARK_FAVICON_URI : LIGHT_FAVICON_URI;
+      if (nextFav) faviconEl.setAttribute("href", nextFav);
+    }
+    syncMatrixHeatmapTheme(isDark);
+  }
+
+  let isThemeTransitioning = false;
+
+  async function toggleTheme(ev) {
+    if (isThemeTransitioning) return;
+    const triggerEl = ev && ev.currentTarget ? ev.currentTarget : null;
+    const rect = triggerEl && triggerEl.getBoundingClientRect
+      ? triggerEl.getBoundingClientRect()
+      : { left: window.innerWidth - 40, top: 28, width: 32, height: 32 };
+    const ox = rect.left + rect.width / 2;
+    const oy = rect.top + rect.height / 2;
+
+    const nextIsDark = !document.documentElement.classList.contains("dark");
+    const reducedMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (typeof document.startViewTransition !== "function" || reducedMotion) {
+      applyThemeDom(nextIsDark);
+      return;
+    }
+
+    isThemeTransitioning = true;
+    const root = document.documentElement;
+    try {
+      await masksReadyPromise;
+      const maxCorner = Math.hypot(
+        Math.max(ox, window.innerWidth - ox),
+        Math.max(oy, window.innerHeight - oy)
+      );
+      const s1End = Math.ceil(maxCorner * 4.6);
+      const s2End = Math.ceil(maxCorner * 5.2);
+      const s3End = Math.ceil(maxCorner * 4.4);
+      const s1Mid = Math.ceil(s1End * 0.46);
+      const s2Mid = Math.ceil(s2End * 0.55);
+      const s3Mid = Math.ceil(s3End * 0.12);
+
+      const pos = function (s1, s2, s3) {
+        return (
+          (ox - s1 / 2).toFixed(1) + "px " + (oy - s1 / 2).toFixed(1) + "px, " +
+          (ox - s2 / 2).toFixed(1) + "px " + (oy - s2 / 2).toFixed(1) + "px, " +
+          (ox - s3 / 2).toFixed(1) + "px " + (oy - s3 / 2).toFixed(1) + "px"
+        );
+      };
+      const size = function (s1, s2, s3) {
+        return s1 + "px " + s1 + "px, " + s2 + "px " + s2 + "px, " + s3 + "px " + s3 + "px";
+      };
+
+      const sz0 = size(0, 0, 0);
+      const p0 = pos(0, 0, 0);
+      const szMid = size(s1Mid, s2Mid, s3Mid);
+      const pMid = pos(s1Mid, s2Mid, s3Mid);
+      const szEnd = size(s1End, s2End, s3End);
+      const pEnd = pos(s1End, s2End, s3End);
+
+      root.style.setProperty("--venom-mask-1", 'url("' + VENOM_MASK_1_URL + '")');
+      root.style.setProperty("--venom-mask-2", 'url("' + VENOM_MASK_2_URL + '")');
+      root.classList.add("venom-transition");
+
+      const transition = document.startViewTransition(function () {
+        applyThemeDom(nextIsDark);
+      });
+
+      await transition.ready;
+      root.animate(
+        [
+          { maskSize: sz0, maskPosition: p0, offset: 0 },
+          { maskSize: szMid, maskPosition: pMid, offset: 0.55 },
+          { maskSize: szEnd, maskPosition: pEnd, offset: 1 },
+        ],
+        {
+          duration: 2400,
+          easing: "cubic-bezier(0.28, 0.68, 0.32, 1)",
+          pseudoElement: "::view-transition-new(root)",
+          fill: "forwards",
+        }
+      );
+      await transition.finished.catch(function () {});
+    } catch (_err) {
+      applyThemeDom(nextIsDark);
+    } finally {
+      root.classList.remove("venom-transition");
+      isThemeTransitioning = false;
+    }
+  }
 
   /* ── Shared DOM & Formatting Helpers ───────────────────────────────────── */
   function el(tag, className, text) {
@@ -232,10 +378,8 @@
       route: "/investigate",
       guideRoute: "/guide/investigate",
       eyebrow: "MODE 01 \u00b7 MULTI-WALLET FORENSICS",
-      goal:
-        "Detect whether multiple Bitcoin wallets or mined blocks are related to the same miner or entity.",
       brief:
-        "Compare 2 to 200 Bitcoin addresses or mined blocks across 18 independent forensic signals to determine if they belong to the same miner, share hardware rigs, or form a connected cluster.",
+        "Use Investigate Mode to determine whether multiple Bitcoin wallets or mined blocks belong to the same miner or entity. Compare 2 to 200 addresses or blocks across 18 independent forensic signals to uncover shared hardware rigs and connected clusters.",
       highlights: [
         "Tests hardware nonces, pre-BIP34 RANSAC CPU extraNonce slopes, coinbase templates, and K-hop on-chain flow.",
         "Groups correlated targets into clusters with interactive bubble network inspection and Arkham OSINT links.",
@@ -288,10 +432,8 @@
       route: "/inspect",
       guideRoute: "/guide/inspect",
       eyebrow: "MODE 02 \u00b7 SINGLE-TARGET AUDIT",
-      goal:
-        "Determine whether a single Bitcoin wallet or mined block matches Satoshi Nakamoto's Patoshi miner fingerprint and audit its coinbase profile.",
       brief:
-        "Evaluate one Bitcoin address or coinbase block height against 7 Patoshi / Satoshi attribution criteria, header signatures, and sampled mined-block telemetry.",
+        "Use Inspect Mode to determine whether a single Bitcoin wallet or mined block matches Satoshi Nakamoto's Patoshi miner fingerprint. Evaluate one address or block height against 7 attribution criteria, header signatures, and sampled mined-block telemetry.",
       highlights: [
         "Evaluates the Patoshi LSB band, OrganOfCorti sub-bands, and nonce nibble anomalies.",
         "Checks pre-BIP34 extraNonce monotonicity, +-50 neighbor RANSAC tracks, and spend status.",
@@ -333,10 +475,8 @@
       route: "/era-index",
       guideRoute: "/guide/era-index",
       eyebrow: "MODE 03 \u00b7 LOCAL PRE-BIP34 ARCHIVE",
-      goal:
-        "Discover sibling blocks mined by the same early CPU/rig and accelerate pre-BIP34 forensic lookups offline with zero API calls.",
       brief:
-        "Build and query a local SQLite archive of early Bitcoin blocks (#0 .. #227,835) to recover same-miner extraNonce tracks in milliseconds.",
+        "Use Era Index Mode to discover sibling blocks mined by the same early CPU or rig and accelerate pre-BIP34 lookups offline. Build and query a local SQLite archive of early Bitcoin blocks (#0 .. #227,835) to recover continuous extraNonce tracks in milliseconds with zero API calls.",
       highlights: [
         "Resumable SQLite ingestion of pre-BIP34 coinbase headers, extraNonce, and P2PK payout addresses.",
         "Runs RANSAC linear slope discovery around any target height to reveal co-mined sibling blocks.",
@@ -408,12 +548,6 @@
     activeIntroModeKey = modeKey;
     document.getElementById("mode-intro-eyebrow").textContent = guide.eyebrow;
     document.getElementById("mode-intro-title").textContent = guide.name + " Mode";
-    const goalEl = document.getElementById("mode-intro-goal");
-    if (goalEl) {
-      clearNode(goalEl);
-      goalEl.appendChild(el("strong", "", "Goal: "));
-      goalEl.appendChild(document.createTextNode(guide.goal || ""));
-    }
     document.getElementById("mode-intro-summary").textContent = guide.brief;
 
     const ul = document.getElementById("mode-intro-bullets");
@@ -1226,7 +1360,7 @@
 
     const defs = svgEl("defs");
     const pat = svgEl("pattern", { id: "graphDotGrid", width: 20, height: 20, patternUnits: "userSpaceOnUse" });
-    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "#ebebeb" }));
+    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "var(--graph-dot)" }));
     defs.appendChild(pat);
     svg.appendChild(defs);
     const bgRect = svgEl("rect", { width: vbW, height: vbH, fill: "url(#graphDotGrid)" });
@@ -1574,7 +1708,7 @@
         const isSel = ev.edge.idx === selectedEdgeIdx;
         ev.line.setAttribute("stroke-width", isSel ? "4.6" : ev.baseWidth);
         if (ev.edge.strong) {
-          ev.line.setAttribute("stroke", "#0a0a0a");
+          ev.line.setAttribute("stroke", "var(--ink)");
         }
         ev.badgeRect.setAttribute("stroke-width", isSel ? "2.2" : "1.2");
       });
@@ -1610,7 +1744,7 @@
         y1: 0,
         x2: 0,
         y2: 0,
-        stroke: edge.strong ? "#0a0a0a" : "#a1a1aa",
+        stroke: edge.strong ? "var(--ink)" : "var(--graph-edge-weak)",
         "stroke-width": baseWidth,
       };
       if (!edge.strong) lineAttrs["stroke-dasharray"] = "5 4";
@@ -1623,8 +1757,8 @@
         width: 40,
         height: 20,
         rx: 10,
-        fill: "#ffffff",
-        stroke: edge.strong ? "#0a0a0a" : "#a1a1aa",
+        fill: "var(--bg)",
+        stroke: edge.strong ? "var(--ink)" : "var(--graph-edge-weak)",
         "stroke-width": "1.2",
       });
       const badgeTxt = svgEl(
@@ -1636,7 +1770,7 @@
           "font-family": "monospace",
           "font-size": "10",
           "font-weight": "700",
-          fill: edge.strong ? "#0a0a0a" : "#52525b",
+          fill: edge.strong ? "var(--ink)" : "var(--graph-sub-ink)",
         },
         edge.score.toFixed(1)
       );
@@ -1926,7 +2060,7 @@
         cy: 0,
         r: nd.r + 6,
         fill: "none",
-        stroke: "#0a0a0a",
+        stroke: "var(--ink)",
         "stroke-opacity": nd.isClustered ? "0.14" : "0",
         "stroke-width": "2",
       });
@@ -1936,8 +2070,8 @@
         cx: 0,
         cy: 0,
         r: nd.r,
-        fill: nd.isClustered ? "#0a0a0a" : "#ffffff",
-        stroke: "#0a0a0a",
+        fill: nd.isClustered ? "var(--ink)" : "var(--bg)",
+        stroke: "var(--ink)",
         "stroke-width": nd.isClustered ? "1.5" : "2.2",
       });
 
@@ -1955,7 +2089,7 @@
           "font-family": customLbl ? "sans-serif" : "monospace",
           "font-size": customLbl ? "9.5" : "9",
           "font-weight": "700",
-          fill: nd.isClustered ? "#ffffff" : "#0a0a0a",
+          fill: nd.isClustered ? "var(--bg)" : "var(--ink)",
         },
         innerLabel
       );
@@ -1981,7 +2115,7 @@
           "font-family": "sans-serif",
           "font-size": "10",
           "font-weight": "500",
-          fill: "#52525b",
+          fill: "var(--graph-sub-ink)",
         },
         subCaption
       );
@@ -2398,10 +2532,8 @@
           } else {
             const sc = Number(pairScoreMap.get(wa.target_id + "::" + wb.target_id) || 0);
             const td = el("td", "matrix-cell", sc.toFixed(1));
-            const ratio = Math.max(0, Math.min(1, sc / 100));
-            const lum = Math.round(255 - ratio * 235);
-            td.style.backgroundColor = "rgb(" + lum + "," + lum + "," + lum + ")";
-            td.style.color = sc >= 52 ? "#ffffff" : "#0a0a0a";
+            td.setAttribute("data-score", sc.toFixed(1));
+            applyMatrixCellTheme(td, sc, document.documentElement.classList.contains("dark"));
             td.addEventListener("click", function () {
               const targetId = pairCardIdMap.get(wa.target_id + "::" + wb.target_id);
               openMoreDetailsCategory("evidence", targetId);
@@ -3268,7 +3400,7 @@
 
     const defs = svgEl("defs");
     const pat = svgEl("pattern", { id: "heroDots", width: 18, height: 18, patternUnits: "userSpaceOnUse" });
-    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "#e5e5e5" }));
+    pat.appendChild(svgEl("circle", { cx: 2, cy: 2, r: 1, fill: "var(--hero-dot)" }));
     defs.appendChild(pat);
     svg.appendChild(defs);
     svg.appendChild(svgEl("rect", { width: W, height: H, fill: "url(#heroDots)" }));
@@ -3309,7 +3441,7 @@
         y1: 0,
         x2: 0,
         y2: 0,
-        stroke: e.dashed ? "#a1a1aa" : "#0a0a0a",
+        stroke: e.dashed ? "var(--graph-edge-weak)" : "var(--ink)",
         "stroke-width": e.width,
       };
       if (e.dashed) attrs["stroke-dasharray"] = "5 4";
@@ -3325,8 +3457,8 @@
           width: 38,
           height: 18,
           rx: 9,
-          fill: "#ffffff",
-          stroke: "#0a0a0a",
+          fill: "var(--bg)",
+          stroke: "var(--ink)",
           "stroke-width": "1.2",
         }));
         badge.appendChild(svgEl("text", {
@@ -3336,7 +3468,7 @@
           "font-family": "monospace",
           "font-size": "10",
           "font-weight": "700",
-          fill: "#0a0a0a",
+          fill: "var(--ink)",
         }, e.score));
         edgeLayer.appendChild(badge);
       }
@@ -3499,7 +3631,7 @@
           cy: 0,
           r: nd.ringR,
           fill: "none",
-          stroke: "#0a0a0a",
+          stroke: "var(--ink)",
           "stroke-opacity": "0.16",
           "stroke-width": "2",
         }));
@@ -3510,10 +3642,10 @@
         cx: 0,
         cy: 0,
         r: nd.r,
-        fill: nd.solid ? "#0a0a0a" : "#ffffff",
+        fill: nd.solid ? "var(--ink)" : "var(--bg)",
       };
       if (!nd.solid) {
-        circleAttrs.stroke = "#0a0a0a";
+        circleAttrs.stroke = "var(--ink)";
         circleAttrs["stroke-width"] = "2";
       }
       g.appendChild(svgEl("circle", circleAttrs));
@@ -3525,7 +3657,7 @@
         "font-family": "monospace",
         "font-size": "10",
         "font-weight": "700",
-        fill: nd.solid ? "#ffffff" : "#0a0a0a",
+        fill: nd.solid ? "var(--bg)" : "var(--ink)",
       }, nd.label));
 
       if (nd.sub) {
@@ -3535,7 +3667,7 @@
           "text-anchor": "middle",
           "font-family": "sans-serif",
           "font-size": "9.5",
-          fill: "#71717a",
+          fill: "var(--ink-muted)",
         }, nd.sub));
       }
 
@@ -3595,7 +3727,11 @@
     updateEdges();
   }
 
-  /* ── Initialize Workspace ──────────────────────────────────────────────── */
+  /* ── Initialize Workspace & Theme Toggle ───────────────────────────────── */
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", toggleTheme);
+  });
+  applyThemeDom(document.documentElement.classList.contains("dark"));
   renderWalletStack(false);
   initMeta();
   initLandingHeroGraph();

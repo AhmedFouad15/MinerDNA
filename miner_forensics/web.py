@@ -47,6 +47,10 @@ ALLOWED_STATIC_FILES: dict[str, str] = {
     "app.js": "application/javascript; charset=utf-8",
     "minerdna-logo.png": "image/png",
     "minerdna-mark.png": "image/png",
+    "minerdna-logo-dark.png": "image/png",
+    "minerdna-mark-dark.png": "image/png",
+    "venom-tendrils.webp": "image/webp",
+    "venom-droplets.webp": "image/webp",
 }
 ALLOWED_STATIC_EXT_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
@@ -55,6 +59,7 @@ ALLOWED_STATIC_EXT_TYPES: dict[str, str] = {
     ".png": "image/png",
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
+    ".webp": "image/webp",
 }
 MAX_BODY_BYTES = 262_144
 MAX_IMPORT_BYTES = 2_097_152
