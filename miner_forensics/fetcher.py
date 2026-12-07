@@ -474,6 +474,7 @@ class BitcoinFetcher:
         fetch_prev_timestamp: bool = True,
         persist_era_index: bool = True,
         fetch_block_template: bool = False,
+        fetch_next_timestamp: bool = False,
     ) -> BlockRecord:
         if block_hash is None and height is None:
             raise ValueError("Either block_hash or height must be provided")
@@ -485,6 +486,10 @@ class BitcoinFetcher:
                     prev_rec = self.era_index.get_block(height - 1)
                     if prev_rec is not None:
                         indexed.prev_block_timestamp = prev_rec.timestamp
+                if fetch_next_timestamp and indexed.next_block_timestamp is None and (height + 1) < BIP34_ACTIVATION_HEIGHT:
+                    next_rec = self.era_index.get_block(height + 1)
+                    if next_rec is not None:
+                        indexed.next_block_timestamp = next_rec.timestamp
                 return indexed
 
         if block_hash is None:
@@ -520,6 +525,20 @@ class BitcoinFetcher:
                     prev_ts = int(prev_header["timestamp"])
                 except Exception:
                     prev_ts = None
+
+        next_ts: int | None = None
+        if fetch_next_timestamp:
+            if self.era_index is not None and (blk_height + 1) < BIP34_ACTIVATION_HEIGHT:
+                next_rec = self.era_index.get_block(blk_height + 1)
+                if next_rec is not None:
+                    next_ts = next_rec.timestamp
+            if next_ts is None:
+                try:
+                    next_hash = self.fetch_block_hash(blk_height + 1)
+                    next_header = self.fetch_block_header(next_hash)
+                    next_ts = int(next_header["timestamp"])
+                except Exception:
+                    next_ts = None
 
         payout_addresses: list[str] = []
         for out in coinbase_tx.get("vout") or []:
@@ -565,6 +584,7 @@ class BitcoinFetcher:
             coinbase=coinbase_info,
             payout_addresses=payout_addresses,
             block_template=block_template,
+            next_block_timestamp=next_ts,
         )
         if persist_era_index and self.era_index is not None and rec.height < BIP34_ACTIVATION_HEIGHT:
             self.era_index.put_block(rec)
@@ -1345,6 +1365,7 @@ class BitcoinFetcher:
                 height=height,
                 fetch_prev_timestamp=True,
                 fetch_block_template=True,
+                fetch_next_timestamp=(neighbor_window == 0),
             )
             payout_hint = ", ".join(block_rec.payout_addresses[:2]) if block_rec.payout_addresses else "unparsed"
             neighbors = (
@@ -1352,6 +1373,12 @@ class BitcoinFetcher:
                 if neighbor_window > 0 and height < BIP34_ACTIVATION_HEIGHT
                 else []
             )
+            if neighbors:
+                nbr_by_h = {nb.height: nb.timestamp for nb in neighbors}
+                if block_rec.prev_block_timestamp is None and (height - 1) in nbr_by_h:
+                    block_rec.prev_block_timestamp = nbr_by_h[height - 1]
+                if block_rec.next_block_timestamp is None and (height + 1) in nbr_by_h:
+                    block_rec.next_block_timestamp = nbr_by_h[height + 1]
             notes = [f"Direct block target #{height} (coinbase payout: {payout_hint})."]
             if neighbors:
                 notes.append(f"Fetched {len(neighbors)} pre-BIP34 neighbor blocks (+-{neighbor_window}) for RANSAC slope context.")
@@ -1420,6 +1447,7 @@ class BitcoinFetcher:
 
         fetch_prev = len(coinbase_refs) <= 25
         fetch_tpl = len(coinbase_refs) <= 5
+        fetch_next = len(coinbase_refs) <= 5 and neighbor_window == 0
         mined_blocks: list[BlockRecord] = []
         if coinbase_refs:
             with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
@@ -1430,6 +1458,7 @@ class BitcoinFetcher:
                         height=bheight,
                         fetch_prev_timestamp=fetch_prev,
                         fetch_block_template=fetch_tpl,
+                        fetch_next_timestamp=fetch_next,
                     )
                     for bheight, bhash in coinbase_refs
                 ]
@@ -1444,6 +1473,12 @@ class BitcoinFetcher:
             if early_heights:
                 neighbors = self.fetch_neighbor_window(early_heights, window=neighbor_window)
                 if neighbors:
+                    nbr_by_h = {nb.height: nb.timestamp for nb in neighbors}
+                    for mb in mined_blocks:
+                        if mb.prev_block_timestamp is None and (mb.height - 1) in nbr_by_h:
+                            mb.prev_block_timestamp = nbr_by_h[mb.height - 1]
+                        if mb.next_block_timestamp is None and (mb.height + 1) in nbr_by_h:
+                            mb.next_block_timestamp = nbr_by_h[mb.height + 1]
                     notes.append(
                         f"Fetched {len(neighbors)} pre-BIP34 neighbor blocks (+-{neighbor_window}) for RANSAC slope context."
                     )

@@ -64,8 +64,9 @@ SIGNAL_EXPLANATIONS: dict[str, str] = {
         "65B uncompressed vs. 33B compressed formats, output slot ordering, and payout script types."
     ),
     "clock_skew_and_era": (
-        "Measures multi-year mining era gaps (penalizing >5 year gaps as implausible for one physical machine) "
-        "and compares header timestamp minus Median Time Past offsets."
+        "Measures multi-year mining era gaps (penalizing >5 year gaps as implausible for one physical machine), "
+        "compares two-sided neighbor-bracket residuals (h-1/h+1 spikes & reversals) to catch extreme unsynced PC "
+        "clocks while staying neutral on NTP-synced clocks, and evaluates header timestamp minus Median Time Past."
     ),
     "block_time_differences": (
         "Evaluates height-ordered cross-wallet timestamp inversions (Lerner single-clock rule), "

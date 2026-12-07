@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from miner_forensics.extractor import BIP34_ACTIVATION_HEIGHT, is_patoshi_lsb
+from miner_forensics.extractor import BIP34_ACTIVATION_HEIGHT, fit_clock_drift_ppm, is_patoshi_lsb
 from miner_forensics.models import BlockRecord
 
 SECONDS_PER_DAY = 86_400
@@ -28,7 +28,9 @@ def fit_ransac_extranonce_tracks(
     the same continuous mining run — including for non-Patoshi 2009-2010 miners.
     """
     by_height: dict[int, BlockRecord] = {}
+    all_ts_by_height: dict[int, int] = {}
     for blk in blocks:
+        all_ts_by_height[blk.height] = blk.timestamp
         if blk.height < BIP34_ACTIVATION_HEIGHT and blk.coinbase.extra_nonce_int is not None:
             by_height[blk.height] = blk
 
@@ -151,6 +153,10 @@ def fit_ransac_extranonce_tracks(
         else:
             hw_regime = "uniform"
 
+        used = set(heights)
+        ext_neighbor_ts = {h: ts for h, ts in all_ts_by_height.items() if h not in used}
+        rtc_clock_profile = fit_clock_drift_ppm(by_h, ext_neighbor_ts)
+
         tracks.append(
             {
                 "track_id": len(tracks) + 1,
@@ -170,10 +176,10 @@ def fit_ransac_extranonce_tracks(
                 "nonce_msbs": msbs,
                 "clock_skews": skews,
                 "timestamps": timestamps,
+                "rtc_clock_profile": rtc_clock_profile,
             }
         )
 
-        used = set(heights)
         remaining = [b for b in remaining if b.height not in used]
 
     return tracks
@@ -337,6 +343,56 @@ def compare_track_cohorts(track_a: dict[str, Any], track_b: dict[str, Any]) -> d
     elif skew_diff <= 180 and len(skews_a) >= 4 and len(skews_b) >= 4:
         pts += 8.0
         reasons.append(f"aligned cohort clock offset ({med_skew_a:.0f}s vs {med_skew_b:.0f}s)")
+
+    # Unsynced RTC crystal-clock drift extrapolation across rebooted tracks (outlier-only; silent for NTP-synced PCs)
+    rtc_a = track_a.get("rtc_clock_profile") or {}
+    rtc_b = track_b.get("rtc_clock_profile") or {}
+    if (
+        (rtc_a.get("significant_clock_signal") or rtc_b.get("significant_clock_signal"))
+        and int(rtc_a.get("n_bracketed") or 0) >= 4
+        and int(rtc_b.get("n_bracketed") or 0) >= 4
+        and gap_days <= 90.0
+    ):
+        med_r_a = rtc_a.get("median_residual_sec")
+        med_r_b = rtc_b.get("median_residual_sec")
+        if med_r_a is not None and med_r_b is not None:
+            # Extrapolate chronologically earlier track's fitted RTC line to the later track's midpoint
+            earlier, later = (rtc_a, rtc_b) if (tr_a[0] <= tr_b[0]) else (rtc_b, rtc_a)
+            earlier_tr, later_tr = (tr_a, tr_b) if (tr_a[0] <= tr_b[0]) else (tr_b, tr_a)
+            t_mid_later = 0.5 * (later_tr[0] + later_tr[1])
+            t0_e = earlier.get("t0") if earlier.get("t0") is not None else earlier_tr[0]
+            intercept_e = float(earlier.get("intercept_sec") if earlier.get("intercept_sec") is not None else earlier["median_residual_sec"])
+            ppm_e = earlier.get("drift_ppm")
+            obs_later = float(later["median_residual_sec"])
+            if ppm_e is not None:
+                pred_later = intercept_e + (float(ppm_e) * 1e-6) * (t_mid_later - float(t0_e))
+            else:
+                pred_later = float(earlier["median_residual_sec"])
+            err_sec = abs(pred_later - obs_later)
+            tol_sec = max(180.0, 0.30 * max(abs(pred_later), abs(obs_later)))
+            evidence["rtc_clock_a"] = {
+                "median_residual_sec": med_r_a,
+                "drift_ppm": rtc_a.get("drift_ppm"),
+                "mad_sec": rtc_a.get("mad_sec"),
+            }
+            evidence["rtc_clock_b"] = {
+                "median_residual_sec": med_r_b,
+                "drift_ppm": rtc_b.get("drift_ppm"),
+                "mad_sec": rtc_b.get("mad_sec"),
+            }
+            evidence["rtc_predicted_later_sec"] = round(pred_later, 1)
+            evidence["rtc_extrapolation_err_sec"] = round(err_sec, 1)
+
+            same_sign_outlier = (pred_later * obs_later > 0) and (abs(obs_later) >= 280.0)
+            if same_sign_outlier and err_sec <= tol_sec:
+                pts += 12.0
+                evidence["rtc_drift_match"] = True
+                ppm_txt = f" at {ppm_e:+.0f} ppm" if ppm_e is not None else ""
+                reasons.append(f"matching unsynced RTC clock/drift (pred {pred_later:+.0f}s vs obs {obs_later:+.0f}s{ppm_txt})")
+            elif err_sec >= 540.0 and (abs(float(med_r_a)) >= 600.0 or abs(float(med_r_b)) >= 600.0):
+                pts -= 16.0
+                evidence["rtc_drift_match"] = False
+                reasons.append(f"contradictory unsynced RTC clock offset ({float(med_r_a):+.0f}s vs {float(med_r_b):+.0f}s)")
 
     if circ_diff_h is not None and len(ts_a) >= 6 and len(ts_b) >= 6 and r_a >= 0.35 and r_b >= 0.35:
         if circ_diff_h <= 3.0:

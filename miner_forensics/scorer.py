@@ -195,6 +195,7 @@ def score_pair(
                 ("coinbase_outputs", 80.0),
                 ("block_policy", 74.0),
                 ("version_rolling", 80.0),
+                ("clock_skew_and_era", 76.0),
             )
         )
         if not has_breakthrough and overall > 62.0:

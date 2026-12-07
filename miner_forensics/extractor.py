@@ -1323,3 +1323,153 @@ def extract_circadian_profile(timestamps: list[int], seed: int = 42) -> dict[str
         "satoshi_05_11_binom_p": round(sat_binom_p, 6) if sat_binom_p is not None else None,
         "dst_shift_hours": dst_shift,
     }
+
+
+def compute_two_sided_clock_residual(
+    block: BlockRecord,
+    neighbor_ts_by_height: dict[int, int] | None = None,
+) -> dict[str, Any]:
+    """
+    Estimate a block's local PC clock offset against surrounding blocks (h-1..h+1 or h-5..h+5).
+
+    Cancels the ~55-minute one-sided lag of Median Time Past and explicitly detects
+    two-sided fast-clock spikes (t[h+1] < t[h]) and slow-clock dips (t[h] < t[h-1]).
+    """
+    h = block.height
+    nmap = neighbor_ts_by_height or {}
+    prev_ts = block.prev_block_timestamp if block.prev_block_timestamp is not None else nmap.get(h - 1)
+    next_ts = block.next_block_timestamp if block.next_block_timestamp is not None else nmap.get(h + 1)
+
+    before_pts = [(nh - h, float(nmap[nh])) for nh in range(h - 5, h) if nh in nmap]
+    after_pts = [(nh - h, float(nmap[nh])) for nh in range(h + 1, h + 6) if nh in nmap]
+
+    baseline: float | None = None
+    bracket_kind = "none"
+    if len(before_pts) >= 2 and len(after_pts) >= 2:
+        pts = before_pts + after_pts
+        xs = np.array([p[0] for p in pts], dtype=float)
+        ys = np.array([p[1] for p in pts], dtype=float)
+        try:
+            res = stats.theilslopes(ys, xs)
+            baseline = float(res.intercept)
+        except Exception:
+            slope, intercept = np.polyfit(xs, ys, 1)
+            baseline = float(intercept)
+        bracket_kind = f"wide_{len(pts)}"
+    elif prev_ts is not None and next_ts is not None:
+        baseline = 0.5 * (float(prev_ts) + float(next_ts))
+        bracket_kind = "immediate_pair"
+
+    residual = (float(block.timestamp) - baseline) if baseline is not None else None
+    next_rev = (int(block.timestamp) - int(next_ts)) if next_ts is not None else None
+    prev_rev = (int(prev_ts) - int(block.timestamp)) if prev_ts is not None else None
+
+    is_fast_spike = bool(residual is not None and residual >= 600.0 and next_rev is not None and next_rev > 0)
+    is_slow_dip = bool(residual is not None and residual <= -600.0 and prev_rev is not None and prev_rev > 0)
+    outlier_confirmed = is_fast_spike or is_slow_dip
+
+    if residual is None:
+        clock_class = "no_two_sided_bracket"
+    elif is_fast_spike:
+        clock_class = "fast_outlier_spike"
+    elif is_slow_dip:
+        clock_class = "slow_outlier_dip"
+    elif residual >= 600.0:
+        clock_class = "fast_residual_only"
+    elif residual <= -600.0:
+        clock_class = "slow_residual_only"
+    elif abs(residual) < 360.0:
+        clock_class = "normal_synced"
+    else:
+        clock_class = "mild_offset"
+
+    return {
+        "height": h,
+        "residual_sec": round(residual, 1) if residual is not None else None,
+        "bracket_kind": bracket_kind,
+        "prev_reversal_sec": prev_rev,
+        "next_reversal_sec": next_rev,
+        "is_fast_spike": is_fast_spike,
+        "is_slow_dip": is_slow_dip,
+        "outlier_confirmed": outlier_confirmed,
+        "clock_class": clock_class,
+    }
+
+
+def fit_clock_drift_ppm(
+    blocks: list[BlockRecord],
+    neighbor_ts_by_height: dict[int, int] | None = None,
+) -> dict[str, Any]:
+    """
+    Fit a robust Theil-Sen RTC clock offset + crystal drift rate (ppm) across a multi-block track.
+
+    Only marks `significant_clock_signal=True` when the unsynced offset (>=300s) or monotonic
+    crystal drift (>=20 ppm with non-zero confidence interval) clearly exceeds Poisson noise.
+    """
+    pts: list[tuple[int, float]] = []
+    confirmed_spikes = 0
+    for blk in sorted(blocks, key=lambda b: b.height):
+        info = compute_two_sided_clock_residual(blk, neighbor_ts_by_height)
+        if info["residual_sec"] is not None:
+            pts.append((blk.timestamp, float(info["residual_sec"])))
+            if info["outlier_confirmed"]:
+                confirmed_spikes += 1
+
+    if not pts:
+        return {
+            "n_bracketed": 0,
+            "t0": None,
+            "span_days": 0.0,
+            "median_residual_sec": None,
+            "mad_sec": None,
+            "intercept_sec": None,
+            "drift_ppm": None,
+            "confirmed_outlier_spikes": 0,
+            "significant_clock_signal": False,
+        }
+
+    ys = np.array([p[1] for p in pts], dtype=float)
+    ts = np.array([p[0] for p in pts], dtype=float)
+    med_r = float(np.median(ys))
+    t0 = int(ts[0])
+    span_sec = float(ts[-1] - ts[0])
+    span_days = span_sec / 86_400.0
+
+    intercept_sec: float | None = med_r
+    drift_ppm: float | None = None
+    mad_sec = float(np.median(np.abs(ys - med_r)))
+    significant = False
+
+    if len(pts) >= 6 and span_sec >= 2.0 * 86_400.0:
+        xs = ts - float(t0)
+        try:
+            res = stats.theilslopes(ys, xs, alpha=0.90)
+            slope = float(res.slope)
+            intercept_sec = float(res.intercept)
+            lo_s = float(res.low_slope)
+            hi_s = float(res.high_slope)
+            preds = intercept_sec + slope * xs
+            mad_sec = float(np.median(np.abs(ys - preds)))
+            raw_ppm = slope * 1e6
+            if abs(raw_ppm) <= 2000.0:
+                drift_ppm = round(raw_ppm, 2)
+                ci_nonzero = (lo_s > 0 and hi_s > 0) or (lo_s < 0 and hi_s < 0)
+                if abs(raw_ppm) >= 20.0 and ci_nonzero and mad_sec <= 240.0:
+                    significant = True
+        except Exception:
+            drift_ppm = None
+
+    if abs(med_r) >= 300.0 and mad_sec <= max(240.0, 0.45 * abs(med_r)):
+        significant = True
+
+    return {
+        "n_bracketed": len(pts),
+        "t0": t0,
+        "span_days": round(span_days, 2),
+        "median_residual_sec": round(med_r, 1),
+        "mad_sec": round(mad_sec, 1),
+        "intercept_sec": round(intercept_sec, 1) if intercept_sec is not None else None,
+        "drift_ppm": drift_ppm,
+        "confirmed_outlier_spikes": confirmed_spikes,
+        "significant_clock_signal": significant,
+    }

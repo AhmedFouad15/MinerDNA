@@ -67,6 +67,7 @@ def _deserialize_block_record(raw_json: str) -> BlockRecord:
         coinbase=cb,
         payout_addresses=list(d.get("payout_addresses") or []),
         block_template=dict(d.get("block_template") or {}),
+        next_block_timestamp=d.get("next_block_timestamp"),
     )
 
 

@@ -7,6 +7,7 @@ from typing import Any
 
 from miner_forensics.analyzer import (
     analyze_block_policy,
+    analyze_clock_skew_and_era,
     analyze_coinbase_outputs,
     analyze_coinbase_structure,
     analyze_crosschain_fork_reuse,
@@ -17,7 +18,9 @@ from miner_forensics.analyzer import (
 from miner_forensics.era_index import EraIndex
 from miner_forensics.extractor import (
     build_coinbase_info,
+    compute_two_sided_clock_residual,
     extract_block_template_fingerprint,
+    fit_clock_drift_ppm,
     parse_scriptsig,
 )
 from miner_forensics.fork_checker import (
@@ -397,6 +400,7 @@ def test_bayesian_lr_disjoint_bip320_and_single_block_ceiling() -> None:
         coinbase_payout_sats=5_000_000_000,
     )
     blk_rich = _make_block(12345, T0_2009 + 50_000, 42, 5, coinbase=cb_rich, block_template={"ordering_mode": "priority_mixed"})
+    blk_rich.next_block_timestamp = T0_2009 + 50_600
     with EraIndex(":memory:") as idx:
         idx.put_block(blk_rich)
         got = idx.get_block(12345)
@@ -407,3 +411,123 @@ def test_bayesian_lr_disjoint_bip320_and_single_block_ceiling() -> None:
         assert got.coinbase.non_minimal_push is True
         assert got.coinbase.extra_nonce_offset == 5
         assert got.block_template == {"ordering_mode": "priority_mixed"}
+        assert got.next_block_timestamp == T0_2009 + 50_600
+
+
+# ---------------------------------------------------------------------------
+# 7. Two-Sided Neighbor-Bracket Clock Outliers & Unsynced RTC Crystal Drift
+# ---------------------------------------------------------------------------
+
+
+def test_two_sided_clock_bracket_fast_spike_slow_dip_and_synced_deadzone() -> None:
+    """Verify two-sided fast-clock spikes, slow-clock dips, outlier exclusion, and synced dead-zone neutrality."""
+    # Block A: PC clock is +1,000s fast -> parent is 600s earlier in true time, next block reverses backward by 400s!
+    b_fast_a = _make_block(5000, T0_2009 + 10_000 + 1000, 0x11223344, 10)
+    b_fast_a.prev_block_timestamp = T0_2009 + 10_000 - 600
+    b_fast_a.next_block_timestamp = T0_2009 + 10_000 + 600  # < b_fast_a.timestamp (reversal!)
+
+    res_fa = compute_two_sided_clock_residual(b_fast_a)
+    assert res_fa["is_fast_spike"] is True
+    assert res_fa["outlier_confirmed"] is True
+    assert res_fa["residual_sec"] == 1000.0
+    assert res_fa["clock_class"] == "fast_outlier_spike"
+
+    # Block B (3 days later): Same unsynced PC (+1,040s fast)
+    b_fast_b = _make_block(5430, T0_2009 + 270_000 + 1040, 0x22334455, 12)
+    b_fast_b.prev_block_timestamp = T0_2009 + 270_000 - 600
+    b_fast_b.next_block_timestamp = T0_2009 + 270_000 + 600
+
+    # Block C (same week): Slow-clock PC (-950s slow -> reverses backward against parent!)
+    b_slow_c = _make_block(5200, T0_2009 + 130_000 - 950, 0x33445566, 15)
+    b_slow_c.prev_block_timestamp = T0_2009 + 130_000 - 600  # > b_slow_c.timestamp (reversal!)
+    b_slow_c.next_block_timestamp = T0_2009 + 130_000 + 600
+    res_sc = compute_two_sided_clock_residual(b_slow_c)
+    assert res_sc["is_slow_dip"] is True
+    assert res_sc["clock_class"] == "slow_outlier_dip"
+
+    # Block D & E: Normal NTP-synced PCs (+30s and -25s) -> must stay in neutral dead-zone!
+    b_sync_d = _make_block(5100, T0_2009 + 70_000 + 30, 0x44556677, 20)
+    b_sync_d.prev_block_timestamp = T0_2009 + 70_000 - 600
+    b_sync_d.next_block_timestamp = T0_2009 + 70_000 + 600
+    b_sync_e = _make_block(5150, T0_2009 + 100_000 - 25, 0x55667788, 22)
+    b_sync_e.prev_block_timestamp = T0_2009 + 100_000 - 600
+    b_sync_e.next_block_timestamp = T0_2009 + 100_000 + 600
+    assert compute_two_sided_clock_residual(b_sync_d)["clock_class"] == "normal_synced"
+
+    wa = WalletProfile("1FastA", "p2pkh_or_p2pk", 1, mined_blocks=[b_fast_a])
+    wb = WalletProfile("1FastB", "p2pkh_or_p2pk", 1, mined_blocks=[b_fast_b])
+    wc = WalletProfile("1SlowC", "p2pkh_or_p2pk", 1, mined_blocks=[b_slow_c])
+    wd = WalletProfile("1SyncD", "p2pkh_or_p2pk", 1, mined_blocks=[b_sync_d])
+    we = WalletProfile("1SyncE", "p2pkh_or_p2pk", 1, mined_blocks=[b_sync_e])
+
+    # Matching extreme fast-clock spikes -> corroboration (78.0)
+    sig_match = analyze_clock_skew_and_era(wa, wb)
+    assert sig_match.score == 78.0
+    assert sig_match.evidence["two_sided_confirmed_spikes"] == [1, 1]
+
+    # Fast-clock outlier vs slow-clock outlier OR synced PC -> strong exclusion (16.0)
+    assert analyze_clock_skew_and_era(wa, wc).score == 16.0
+    assert analyze_clock_skew_and_era(wa, wd).score == 16.0
+
+    # Two normal synced PCs -> strictly neutral small-sample score (60.0, low confidence)
+    sig_sync = analyze_clock_skew_and_era(wd, we)
+    assert sig_sync.score == 60.0 and sig_sync.confidence == "low"
+
+
+def test_rtc_crystal_drift_ppm_fit_and_ransac_extrapolation() -> None:
+    """Fit +100 ppm unsynced crystal clock drift on Track A and extrapolate to rebooted Track B."""
+    # True UTC timeline: 1 block every 600s. Competing miners are NTP-synced (0s offset).
+    # Unsynced miner PC starts +600s fast at T0 and drifts at +100 ppm (+8.64 s/day).
+    ppm = 100.0
+    t_origin = T0_2009 + 1_000_000
+
+    def _build_window(start_h: int, n_miner: int, step_h: int, offset_fn: Any, extra_start: int) -> tuple[list[BlockRecord], list[BlockRecord]]:
+        miner_blks: list[BlockRecord] = []
+        nbr_blks: list[BlockRecord] = []
+        for i in range(n_miner):
+            mh = start_h + i * step_h
+            true_t = t_origin + (mh - 10_000) * 600
+            off = int(round(offset_fn(true_t)))
+            mb = _make_block(
+                height=mh,
+                ts=true_t + off,
+                nonce=0x11000000 | (20 + (i % 8)),  # Patoshi band
+                extra_nonce=extra_start + i * 12,
+                mediantime=true_t - 3300,
+            )
+            mb.prev_block_timestamp = true_t - 600
+            mb.next_block_timestamp = true_t + 600
+            miner_blks.append(mb)
+            # Add synced competing neighbors at mh-2, mh-1, mh+1, mh+2
+            for dh in (-2, -1, 1, 2):
+                nh = mh + dh
+                nt = true_t + dh * 600
+                nbr_blks.append(_make_block(height=nh, ts=nt, nonce=0x88990000 + nh, extra_nonce=9000 + (nh % 17), mediantime=nt - 3300))
+        return miner_blks, nbr_blks
+
+    # Track A: 8 miner blocks spanning ~4.2 days (step 85 blocks = ~14.2h each)
+    drift_fn = lambda t: 600.0 + (ppm * 1e-6) * (t - t_origin)
+    m_a, n_a = _build_window(10_000, 8, 85, drift_fn, extra_start=10)
+    # Track B: 14 days later (~2016 blocks later), same PC after reboot, drifted to ~+755s
+    m_b, n_b = _build_window(12_100, 8, 85, drift_fn, extra_start=15)
+    # Track C: 14 days later, DIFFERENT synced PC (0s offset) with same hashrate
+    m_c, n_c = _build_window(12_100, 8, 85, lambda _t: 0.0, extra_start=15)
+
+    # Verify direct Theil-Sen ppm fit on Track A
+    nbr_map_a = {b.height: b.timestamp for b in n_a}
+    fit_a = fit_clock_drift_ppm(m_a, nbr_map_a)
+    assert fit_a["significant_clock_signal"] is True
+    assert fit_a["drift_ppm"] is not None and 85.0 <= fit_a["drift_ppm"] <= 115.0
+
+    # Verify RANSAC cohort extrapolation matches Track A -> Track B (drifted PC)
+    wa = WalletProfile("1DriftA", "p2pkh_or_p2pk", 1, mined_blocks=[m_a[2]], neighbor_blocks=m_a + n_a)
+    wb = WalletProfile("1DriftB", "p2pkh_or_p2pk", 1, mined_blocks=[m_b[3]], neighbor_blocks=m_b + n_b)
+    wc = WalletProfile("1SyncedC", "p2pkh_or_p2pk", 1, mined_blocks=[m_c[3]], neighbor_blocks=m_c + n_c)
+
+    sig_same = analyze_neighbor_ransac_cloud(wa, wb)
+    assert sig_same.evidence.get("rtc_drift_match") is True
+    assert (sig_same.score or 0.0) >= 80.0
+
+    sig_diff = analyze_neighbor_ransac_cloud(wa, wc)
+    assert sig_diff.evidence.get("rtc_drift_match") is False
+    assert (sig_diff.score or 100.0) < (sig_same.score or 0.0)

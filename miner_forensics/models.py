@@ -106,6 +106,7 @@ class BlockRecord:
     coinbase: CoinbaseInfo
     payout_addresses: list[str] = field(default_factory=list)
     block_template: dict[str, Any] = field(default_factory=dict)
+    next_block_timestamp: int | None = None
 
 
 @dataclass

@@ -13,6 +13,7 @@ from scipy import stats
 from miner_forensics.context_cloud import compare_track_cohorts, fit_ransac_extranonce_tracks
 from miner_forensics.extractor import (
     BIP34_ACTIVATION_HEIGHT,
+    compute_two_sided_clock_residual,
     extract_circadian_profile,
     extract_ecdsa_fingerprint,
     extract_extranonce_restart_timestamps,
@@ -1049,6 +1050,69 @@ def analyze_clock_skew_and_era(wa: WalletProfile, wb: WalletProfile) -> SignalRe
             summary=f"Blocks separated by {gap_years:.1f} years with no temporal overlap.",
             evidence=evidence,
         )
+
+    # Two-sided neighbor-bracket outlier PC clock test (cancels MTP lag; silent for normal synced PCs)
+    all_nbr_ts = {nb.height: nb.timestamp for nb in (wa.neighbor_blocks + wb.neighbor_blocks)}
+    heights_a_set = {b.height for b in blocks_a}
+    heights_b_set = {b.height for b in blocks_b}
+    nbr_ts_a = {h: ts for h, ts in all_nbr_ts.items() if h not in heights_a_set}
+    nbr_ts_b = {h: ts for h, ts in all_nbr_ts.items() if h not in heights_b_set}
+
+    br_a = [compute_two_sided_clock_residual(b, nbr_ts_a) for b in blocks_a]
+    br_b = [compute_two_sided_clock_residual(b, nbr_ts_b) for b in blocks_b]
+    res_a = [float(x["residual_sec"]) for x in br_a if x["residual_sec"] is not None]
+    res_b = [float(x["residual_sec"]) for x in br_b if x["residual_sec"] is not None]
+    conf_spikes_a = sum(1 for x in br_a if x["outlier_confirmed"])
+    conf_spikes_b = sum(1 for x in br_b if x["outlier_confirmed"])
+
+    if res_a or res_b:
+        evidence["two_sided_median_a_sec"] = round(float(np.median(res_a)), 1) if res_a else None
+        evidence["two_sided_median_b_sec"] = round(float(np.median(res_b)), 1) if res_b else None
+        evidence["two_sided_confirmed_spikes"] = [conf_spikes_a, conf_spikes_b]
+        evidence["two_sided_classes_a"] = [x["clock_class"] for x in br_a[:5]]
+        evidence["two_sided_classes_b"] = [x["clock_class"] for x in br_b[:5]]
+
+    if res_a and res_b:
+        med_r_a = float(np.median(res_a))
+        med_r_b = float(np.median(res_b))
+        is_outlier_a = abs(med_r_a) >= 600.0 and (conf_spikes_a >= 1 or len(res_a) >= 3)
+        is_outlier_b = abs(med_r_b) >= 600.0 and (conf_spikes_b >= 1 or len(res_b) >= 3)
+
+        if is_outlier_a and is_outlier_b and (med_r_a * med_r_b > 0):
+            tol = max(180.0, 0.25 * max(abs(med_r_a), abs(med_r_b)))
+            if abs(med_r_a - med_r_b) <= tol:
+                both_confirmed = conf_spikes_a >= 1 and conf_spikes_b >= 1
+                score_val = 78.0 if both_confirmed else 72.0
+                weight_val = 1.45 if both_confirmed else 1.15
+                spike_note = " with matching neighbor timestamp reversals" if both_confirmed else ""
+                return SignalResult(
+                    name="clock_skew_and_era",
+                    category="miner_hardware",
+                    score=score_val,
+                    weight=weight_val,
+                    confidence="medium",
+                    summary=(
+                        f"Both targets exhibit matching extreme two-sided PC clock offset "
+                        f"({med_r_a:+.0f}s vs {med_r_b:+.0f}s{spike_note})."
+                    ),
+                    evidence=evidence,
+                    citations=["lerner_2020_timestamps", "noncontinuous_2025"],
+                )
+
+        if (is_outlier_a or is_outlier_b) and abs(med_r_a - med_r_b) >= 540.0 and gap_sec <= 90 * SECONDS_PER_DAY:
+            return SignalResult(
+                name="clock_skew_and_era",
+                category="miner_hardware",
+                score=16.0,
+                weight=1.6,
+                confidence="high",
+                summary=(
+                    f"Two-sided neighbor bracket separates an outlier unsynced PC clock "
+                    f"({med_r_a:+.0f}s) from a divergent/synced clock ({med_r_b:+.0f}s)."
+                ),
+                evidence=evidence,
+                citations=["lerner_2020_timestamps", "noncontinuous_2025"],
+            )
 
     diff = abs(med_a - med_b)
     if len(skew_a) >= 4 and len(skew_b) >= 4:
