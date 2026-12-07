@@ -834,6 +834,24 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
 
         r_missing = requests.get(f"{off_url}/docs/does-not-exist-xyz", timeout=5)
         assert r_missing.status_code == 404
+
+        # Verify Technical Guide deep-links to each service's /docs subpage and alias resolution
+        r_appjs = requests.get(f"{off_url}/static/app.js", timeout=5)
+        assert r_appjs.status_code == 200
+        for expected_route in (
+            "/docs/services/investigate-mode",
+            "/docs/services/inspect-mode",
+            "/docs/services/era-index-mode",
+        ):
+            assert expected_route in r_appjs.text
+            r_svc = requests.get(f"{off_url}{expected_route}", timeout=5)
+            assert r_svc.status_code == 200
+            assert "Powered by GitBook" in r_svc.text
+        assert "guide-docs-btn" in r_appjs.text
+        assert "guide-footer-docs-btn" in r_appjs.text
+
+        r_alias = requests.get(f"{off_url}/docs/services/services/investigate-mode", timeout=5)
+        assert r_alias.status_code == 200 and "Investigate Mode" in r_alias.text
     finally:
         offline_srv.shutdown()
         offline_srv.server_close()

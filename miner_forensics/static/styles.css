@@ -2818,6 +2818,25 @@ details.more-details-card[open] .more-details-chevron {
   color: var(--ink-secondary);
 }
 
+.guide-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.guide-docs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.guide-docs-btn:hover .cta-arrow {
+  transform: translateX(3px);
+}
+
 .guide-kpi-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -3119,6 +3138,19 @@ details.more-details-card[open] .more-details-chevron {
   justify-content: space-between;
   gap: 12px;
   margin-top: 8px;
+}
+
+.guide-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-docs-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 /* View Transitions Bidirectional 3-Layer Composite Venom Wipe */

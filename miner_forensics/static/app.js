@@ -377,6 +377,7 @@
       name: "Investigate",
       route: "/investigate",
       guideRoute: "/guide/investigate",
+      docsRoute: "/docs/services/investigate-mode",
       eyebrow: "MODE 01 \u00b7 MULTI-WALLET FORENSICS",
       brief:
         "Use Investigate Mode to determine whether multiple Bitcoin wallets or mined blocks belong to the same miner or entity. Compare 2 to 200 addresses or blocks across 18 independent forensic signals to uncover shared hardware rigs and connected clusters.",
@@ -641,6 +642,7 @@
       name: "Inspect",
       route: "/inspect",
       guideRoute: "/guide/inspect",
+      docsRoute: "/docs/services/inspect-mode",
       eyebrow: "MODE 02 \u00b7 SINGLE-TARGET AUDIT",
       brief:
         "Use Inspect Mode to determine whether a single Bitcoin wallet or mined block matches Satoshi Nakamoto's Patoshi miner fingerprint. Evaluate one address or block height against 7 attribution criteria, header signatures, and sampled mined-block telemetry.",
@@ -770,6 +772,7 @@
       name: "Era Index",
       route: "/era-index",
       guideRoute: "/guide/era-index",
+      docsRoute: "/docs/services/era-index-mode",
       eyebrow: "MODE 03 \u00b7 LOCAL PRE-BIP34 ARCHIVE",
       brief:
         "Use Era Index Mode to discover sibling blocks mined by the same early CPU or rig and accelerate pre-BIP34 lookups offline. Build and query a local SQLite archive of early Bitcoin blocks (#0 .. #227,835) to recover continuous extraNonce tracks in milliseconds with zero API calls.",
@@ -995,6 +998,19 @@
     hero.appendChild(el("h2", "guide-title", guide.name + " \u2014 Technical Guide"));
     hero.appendChild(el("p", "guide-lead", guide.lead));
 
+    if (guide.docsRoute) {
+      const heroActions = el("div", "guide-hero-actions");
+      const docsBtn = el("a", "btn-primary guide-docs-btn");
+      docsBtn.id = "guide-docs-btn";
+      docsBtn.href = guide.docsRoute;
+      docsBtn.appendChild(el("span", "", "Open " + guide.name + " Docs"));
+      const docsArrow = el("span", "cta-arrow", "\u2192");
+      docsArrow.setAttribute("aria-hidden", "true");
+      docsBtn.appendChild(docsArrow);
+      heroActions.appendChild(docsBtn);
+      hero.appendChild(heroActions);
+    }
+
     if (guide.kpis && guide.kpis.length) {
       const kpiStrip = el("div", "guide-kpi-strip");
       guide.kpis.forEach(function (kpi) {
@@ -1105,13 +1121,21 @@
     }
 
     const bottomCard = el("div", "card guide-footer-cta");
-    bottomCard.appendChild(el("span", "status-note", "Ready to run " + guide.name + "? Open the interactive workspace with your current settings."));
+    bottomCard.appendChild(el("span", "status-note", "Ready to run " + guide.name + "? Open the interactive workspace or dive deeper in MinerDNA Docs."));
+    const bottomActions = el("div", "guide-footer-actions");
+    if (guide.docsRoute) {
+      const footerDocsBtn = el("a", "btn-secondary guide-docs-link", "Open " + guide.name + " Docs \u2192");
+      footerDocsBtn.id = "guide-footer-docs-btn";
+      footerDocsBtn.href = guide.docsRoute;
+      bottomActions.appendChild(footerDocsBtn);
+    }
     const openWsBtn = el("button", "btn-primary", "Open " + guide.name + " Workspace");
     openWsBtn.type = "button";
     openWsBtn.addEventListener("click", function () {
       navigateTo(guide.route, true, { showIntro: false });
     });
-    bottomCard.appendChild(openWsBtn);
+    bottomActions.appendChild(openWsBtn);
+    bottomCard.appendChild(bottomActions);
     root.appendChild(bottomCard);
   }
 

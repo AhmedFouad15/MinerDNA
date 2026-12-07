@@ -345,9 +345,35 @@ def parse_gitbook_summary(docs_dir: Path = DEFAULT_DOCS_DIR) -> list[NavItem]:
     return items
 
 
+_GITBOOK_SLUG_ALIASES: tuple[tuple[str, str], ...] = (
+    ("welcome-to-minerdna", ""),
+    ("services/services/", "services/"),
+    ("services/services", "services"),
+    ("forensic-approaches/approaches", "approaches"),
+    ("forensic-approaches/layer-1-hardware-and-nonces/", "approaches/"),
+    ("forensic-approaches/layer-4-onchain-and-cryptography/", "approaches/"),
+    ("forensic-approaches/", "approaches/"),
+    ("scoring-guardrails-and-validation/scoring-and-guardrails", "scoring-and-guardrails"),
+    ("scoring-guardrails-and-validation/", "scoring-and-guardrails/"),
+    ("research-and-citations/", "research/"),
+    ("getting-started-and-usage/", "usage/"),
+)
+
+
+def _normalize_gitbook_subpath(subpath: str) -> str:
+    clean = subpath.strip("/")
+    for src, dst in _GITBOOK_SLUG_ALIASES:
+        if src.endswith("/"):
+            if clean.startswith(src):
+                return (dst + clean[len(src) :]).strip("/")
+        elif clean == src:
+            return dst
+    return clean
+
+
 def _resolve_doc_file(subpath: str, docs_dir: Path) -> tuple[Path | None, str]:
     """Resolve a /docs/<subpath> request to a Markdown file inside docs_dir."""
-    clean = subpath.strip("/")
+    clean = _normalize_gitbook_subpath(subpath)
     root_resolved = docs_dir.resolve()
     candidates: list[str]
     if not clean:
