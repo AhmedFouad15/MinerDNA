@@ -124,11 +124,29 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
 #minerdna-docs-back-btn .md-back-arrow{display:inline-block;transition:transform .16s ease}
 #minerdna-docs-back-btn:hover .md-back-arrow{transform:translateX(-2px)}
 #minerdna-docs-back-float{position:fixed;left:16px;bottom:16px;z-index:60}
+@media (min-width:1024px){
+  aside[data-gb-table-of-contents="true"]{position:sticky!important;top:4rem!important;height:calc(100dvh - 4rem)!important;max-height:calc(100dvh - 4rem)!important;contain:layout style}
+  aside.group\\/aside{position:sticky!important;top:4rem!important;max-height:calc(100dvh - 4rem)!important;contain:layout style}
+}
+footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout style paint}
 </style>
 <script id="minerdna-docs-bridge-js">
 (function(){
   var RETURN_KEY="minerdna-docs-return";
   var LABELS={"/":"Home","/services":"Services","/investigate":"Investigate","/inspect":"Inspect","/era-index":"Era Index","/guide/investigate":"Investigate Guide","/guide/inspect":"Inspect Guide","/guide/era-index":"Era Index Guide"};
+  var BLOCKED_ROOT_VARS={"--toc-height":1,"--toc-top-offset":1,"--outline-height":1,"--outline-top-offset":1};
+  /* Prevent GitBook scroll-frame --toc-height root-style thrashing against the footer; native CSS sticky handles it at 60/120fps */
+  try{
+    var rootStyle=document.documentElement&&document.documentElement.style;
+    if(rootStyle&&typeof rootStyle.setProperty==="function"){
+      var origSetProp=rootStyle.setProperty.bind(rootStyle);
+      rootStyle.setProperty=function(prop,val,prio){
+        if(BLOCKED_ROOT_VARS[prop])return;
+        return origSetProp(prop,val,prio);
+      };
+    }
+  }catch(_e){}
+
   function parseOriginRef(){
     try{
       if(!document.referrer)return null;
@@ -156,6 +174,13 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
     }catch(_e){}
     return{path:"/",label:"Home"};
   }
+  function syncThemeBeforeLeave(){
+    try{
+      var isDarkNow=document.documentElement.classList.contains("dark");
+      localStorage.setItem("minerdna-theme",isDarkNow?"dark":"light");
+    }catch(_e){}
+  }
+
   /* Pre-paint theme sync BEFORE GitBook next-themes initializes */
   var fromApp=parseOriginRef();
   try{
@@ -171,7 +196,31 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
     rootEl.style.colorScheme=activeTheme;
   }catch(_e){}
 
+  function wireLogoToLanding(){
+    var headerContent=document.querySelector('[data-gb-header-content="true"]');
+    if(!headerContent)return;
+    var logoLink=headerContent.querySelector('a[class*="headerlogo"]')||headerContent.querySelector('a[href="/docs"]');
+    if(logoLink){
+      logoLink.setAttribute("data-minerdna-home-logo","true");
+      logoLink.setAttribute("href","/");
+      logoLink.setAttribute("title","Back to MinerDNA Landing Page");
+    }
+  }
+
+  /* Capture-phase click handler so clicking the top-left MinerDNA logo bypasses Next.js docs router and opens / */
+  document.addEventListener("click",function(ev){
+    var t=ev.target;
+    if(!t||typeof t.closest!=="function")return;
+    var logoLink=t.closest('[data-gb-header-content="true"] a[data-minerdna-home-logo="true"], [data-gb-header-content="true"] a[class*="headerlogo"]');
+    if(!logoLink)return;
+    ev.preventDefault();
+    if(typeof ev.stopImmediatePropagation==="function")ev.stopImmediatePropagation();
+    syncThemeBeforeLeave();
+    window.location.assign("/");
+  },true);
+
   function mountBackButton(){
+    wireLogoToLanding();
     if(document.getElementById("minerdna-docs-back-btn"))return;
     var info=resolveReturnInfo();
     var btn=document.createElement("a");
@@ -186,12 +235,7 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
     txt.textContent="Back to "+info.label;
     btn.appendChild(arrow);
     btn.appendChild(txt);
-    btn.addEventListener("click",function(){
-      try{
-        var isDarkNow=document.documentElement.classList.contains("dark");
-        localStorage.setItem("minerdna-theme",isDarkNow?"dark":"light");
-      }catch(_e){}
-    });
+    btn.addEventListener("click",syncThemeBeforeLeave);
     var headerContent=document.querySelector('[data-gb-header-content="true"]');
     var leftSlot=headerContent&&headerContent.firstElementChild;
     if(leftSlot){
@@ -209,16 +253,17 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
       mountBackButton();
       if(typeof MutationObserver==="function"){
         var themeObs=new MutationObserver(function(){
-          try{
-            var isDark=document.documentElement.classList.contains("dark");
-            localStorage.setItem("minerdna-theme",isDark?"dark":"light");
-          }catch(_e){}
+          syncThemeBeforeLeave();
         });
         themeObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-        var navObs=new MutationObserver(function(){
-          if(!document.getElementById("minerdna-docs-back-btn"))mountBackButton();
-        });
-        if(document.body)navObs.observe(document.body,{childList:true,subtree:true});
+        var headerEl=document.querySelector('[data-gb-site-header="true"]');
+        if(headerEl){
+          var headerObs=new MutationObserver(function(){
+            wireLogoToLanding();
+            if(!document.getElementById("minerdna-docs-back-btn"))mountBackButton();
+          });
+          headerObs.observe(headerEl,{childList:true,subtree:true});
+        }
       }
     },120);
   }
@@ -1134,8 +1179,9 @@ def render_local_gitbook_page(
     }}
     .gb-sidebar {{
       border-right: 1px solid var(--border); padding: 20px 14px 28px;
-      position: sticky; top: 60px; height: calc(100vh - 60px);
+      position: sticky; top: 60px; height: calc(100dvh - 60px);
       display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
+      contain: layout style;
     }}
     .gb-nav-group {{ margin-bottom: 18px; }}
     .gb-nav-group-title {{
@@ -1272,7 +1318,7 @@ def render_local_gitbook_page(
   </script>
   <header class="gb-topbar">
     <div class="gb-topbar-left">
-      <a class="gb-brand" href="/docs">
+      <a class="gb-brand" href="/" title="Back to MinerDNA Landing Page">
         <img class="gb-logo-light" src="/docs/.gitbook/assets/minerdna-header-logo.png" alt="MinerDNA" />
         <img class="gb-logo-dark" src="/docs/.gitbook/assets/minerdna-header-logo-dark.png" alt="MinerDNA" />
         <span class="gb-docs-pill">Docs</span>
