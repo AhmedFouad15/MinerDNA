@@ -659,6 +659,8 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             return (
                 path == DOCS_MOUNT_PREFIX
                 or path.startswith(DOCS_MOUNT_PREFIX + "/")
+                or path == "/minerdna-docs"
+                or path.startswith("/minerdna-docs/")
                 or path.startswith("/~gitbook/")
                 or path.startswith("/_next/")
             )

@@ -14,6 +14,7 @@ import requests
 
 GITBOOK_ORG_ID = "3a3oKTaxW3qGrkoV4ppP"
 GITBOOK_SITE_ID = "site_ENbDl"
+GITBOOK_PUBLISHED_URL = "https://minerdna.gitbook.io/minerdna-docs"
 GITBOOK_PROXY_ORIGIN = f"https://proxy.gitbook.site/sites/{GITBOOK_SITE_ID}"
 GITBOOK_APP_URL = f"https://app.gitbook.com/o/{GITBOOK_ORG_ID}/sites/{GITBOOK_SITE_ID}"
 GITBOOK_PREVIEW_URL = f"https://sites.gitbook.com/preview/{GITBOOK_SITE_ID}/"
@@ -104,7 +105,7 @@ def resolve_gitbook_upstream(explicit_url: str | None = None) -> str | None:
         if env_url.startswith(("http://", "https://")):
             return env_url
 
-    return GITBOOK_PROXY_ORIGIN
+    return GITBOOK_PUBLISHED_URL
 
 
 def _is_asset_path(path: str) -> bool:
@@ -115,29 +116,45 @@ def _is_asset_path(path: str) -> bool:
     return suffix in _STATIC_ASSET_EXTS
 
 
-def _rewrite_gitbook_html(raw_html: str, upstream_base: str, mount_prefix: str = DOCS_MOUNT_PREFIX) -> str:
-    """Rewrite root-relative GitBook URLs so proxied pages stay cleanly under /docs."""
+def _rewrite_gitbook_text(
+    raw_text: str,
+    upstream_base: str,
+    content_type: str = "text/html",
+    mount_prefix: str = DOCS_MOUNT_PREFIX,
+) -> str:
+    """Rewrite path-relative GitBook URLs in HTML, Next.js RSC streams, and JSON so /docs works seamlessly.
+
+    Preserves absolute ``https://<upstream_host>/<upstream_path>/~gitbook/image?...`` URLs so Next.js
+    length-prefixed Flight ``T<hex>,`` chunks retain exact byte lengths and CDN images load directly.
+    """
     parsed = urllib.parse.urlparse(upstream_base)
     upstream_origin = f"{parsed.scheme}://{parsed.netloc}"
     upstream_path = parsed.path.rstrip("/")
     prefix = mount_prefix.rstrip("/")
+    ct_low = content_type.lower()
 
-    out = raw_html
+    out = raw_text
 
-    # Rewrite absolute links pointing back to the upstream GitBook origin
-    if upstream_path:
-        out = out.replace(f'"{upstream_origin}{upstream_path}/', f'"{prefix}/')
-        out = out.replace(f"'{upstream_origin}{upstream_path}/", f"'{prefix}/")
-        out = out.replace(f'"{upstream_origin}{upstream_path}"', f'"{prefix}"')
-        out = out.replace(f"'{upstream_origin}{upstream_path}'", f"'{prefix}'")
-    out = out.replace(f'"{upstream_origin}/', f'"{prefix}/')
-    out = out.replace(f"'{upstream_origin}/", f"'{prefix}/")
+    # 1. Rewrite path-relative occurrences of upstream_path (e.g. "/minerdna-docs" -> "/docs")
+    #    in HTML attributes, Next.js __next_f flight payloads, text/x-component, and site-index JSON.
+    #    Negative lookbehind on hostname ensures https://minerdna.gitbook.io/minerdna-docs/~gitbook/image
+    #    stays untouched (preserving Flight T<hex>, chunk byte lengths).
+    if upstream_path and upstream_path != prefix:
+        out = re.sub(
+            r'(?<=["\'=:\\\s])' + re.escape(upstream_path) + r'(?=[/"\'\\?&#<,\s\]}]|$)',
+            prefix,
+            out,
+        )
 
+    if "text/html" not in ct_low:
+        return out
+
+    # 2. For HTML attributes, also catch root-relative links on root-mounted custom GitBook domains
+    #    (where upstream_path is empty or /sites/site_xxx).
     def _rewrite_attr(match: re.Match[str]) -> str:
         attr = match.group(1)
         quote = match.group(2)
         target = match.group(3)
-        # Keep protocol-relative, already-mounted, app-owned static/API, and fragment links intact
         if (
             target.startswith("//")
             or target == prefix
@@ -159,7 +176,30 @@ def _rewrite_gitbook_html(raw_html: str, upstream_base: str, mount_prefix: str =
         _rewrite_attr,
         out,
     )
+
+    # Rewrite non-image absolute navigation hrefs pointing at upstream_origin
+    def _rewrite_abs_href(match: re.Match[str]) -> str:
+        quote = match.group(1)
+        target = match.group(2)
+        if "/~gitbook/image" in target:
+            return match.group(0)
+        rem = target[len(upstream_origin) :]
+        if upstream_path and (rem == upstream_path or rem.startswith(upstream_path + "/")):
+            rem = rem[len(upstream_path) :]
+        new_target = prefix + (rem if rem.startswith("/") else ("/" + rem if rem else ""))
+        return f"href={quote}{new_target}{quote}"
+
+    out = re.sub(
+        r'\bhref=(["\'])(' + re.escape(upstream_origin) + r'(?:/[^"\']*)?)\1',
+        _rewrite_abs_href,
+        out,
+    )
     return out
+
+
+# Backward-compatible alias
+def _rewrite_gitbook_html(raw_html: str, upstream_base: str, mount_prefix: str = DOCS_MOUNT_PREFIX) -> str:
+    return _rewrite_gitbook_text(raw_html, upstream_base, "text/html", mount_prefix)
 
 
 def _rewrite_location_header(location: str, upstream_base: str, mount_prefix: str = DOCS_MOUNT_PREFIX) -> str:
@@ -204,20 +244,26 @@ def proxy_gitbook_request(
     (for instance when the GitBook site is unpublished, auth-gated, or unreachable offline).
     """
     prefix = DOCS_MOUNT_PREFIX
+    parsed_up = urllib.parse.urlparse(upstream_base)
+    upstream_path = parsed_up.path.rstrip("/")
+
     if req_path == prefix or req_path == prefix + "/":
         subpath = ""
     elif req_path.startswith(prefix + "/"):
         subpath = req_path[len(prefix) :]
+    elif upstream_path and (req_path == upstream_path or req_path.startswith(upstream_path + "/")):
+        subpath = req_path[len(upstream_path) :]
     else:
         # Passthrough for root-mounted GitBook internal paths (/~gitbook/*, /_next/*)
         subpath = req_path
 
-    # Avoid double-joining trailing slash on proxy.gitbook.site root
-    target_url = upstream_base.rstrip("/") + (subpath.rstrip("/") if subpath == "/" else subpath)
+    # Avoid trailing-slash 308 hops on GitBook routes
+    if subpath and subpath != "/" and subpath.endswith("/"):
+        subpath = subpath.rstrip("/")
+    target_url = upstream_base.rstrip("/") + ("" if subpath in ("", "/") else subpath)
     if query:
         target_url = f"{target_url}?{query}"
 
-    parsed_up = urllib.parse.urlparse(upstream_base)
     forward_headers: dict[str, str] = {
         "Host": parsed_up.netloc,
         "Accept-Encoding": "identity",
@@ -229,13 +275,26 @@ def proxy_gitbook_request(
         "Content-Type",
         "Cookie",
         "RSC",
-        "Next-Router-State-Tree",
-        "Next-URL",
+        "Next-Router-Prefetch",
+        "Next-Router-Segment-Prefetch",
         "X-Forwarded-For",
     ):
         val = req_headers.get(hdr)
         if val:
             forward_headers[hdr] = val
+
+    # Map /docs back to upstream_path inside Next.js RSC router headers so client-side navigation works
+    for rsc_hdr in ("Next-URL", "Next-Router-State-Tree"):
+        val = req_headers.get(rsc_hdr)
+        if val:
+            if upstream_path and upstream_path != prefix:
+                val = val.replace(prefix + "/", upstream_path + "/").replace(
+                    urllib.parse.quote(prefix + "/", safe=""),
+                    urllib.parse.quote(upstream_path + "/", safe=""),
+                )
+                if val == prefix:
+                    val = upstream_path
+            forward_headers[rsc_hdr] = val
 
     orig_host = req_headers.get("Host")
     if orig_host:
@@ -278,10 +337,11 @@ def proxy_gitbook_request(
         elif kl in ("etag", "last-modified", "vary", "x-gitbook-route-type", "x-gitbook-route-site"):
             extra_headers[k] = v
 
-    if "text/html" in content_type.lower() and body:
+    ct_low = content_type.lower()
+    if body and any(tok in ct_low for tok in ("text/html", "text/x-component", "application/json")):
         try:
             decoded = body.decode("utf-8", errors="replace")
-            rewritten = _rewrite_gitbook_html(decoded, upstream_base, DOCS_MOUNT_PREFIX)
+            rewritten = _rewrite_gitbook_text(decoded, upstream_base, content_type, DOCS_MOUNT_PREFIX)
             body = rewritten.encode("utf-8")
         except Exception:
             pass

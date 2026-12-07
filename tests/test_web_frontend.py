@@ -665,6 +665,8 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
     """Verify /docs reverse-proxies live GitBook (preserving Powered by GitBook) and falls back cleanly."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+    received_post_paths: list[str] = []
+
     # 1. Start a local mock GitBook upstream server
     class _MockGitBookHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
@@ -729,6 +731,7 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
             self.wfile.write(b"Not Found")
 
         def do_POST(self) -> None:
+            received_post_paths.append(self.path)
             length = int(self.headers.get("Content-Length") or 0)
             payload = self.rfile.read(length) if length else b""
             out = json.dumps({"echo": payload.decode("utf-8"), "path": self.path}).encode("utf-8")
@@ -796,7 +799,8 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
         # POST requests under /docs/* proxy cleanly (GitBook Search / AI Assistant)
         r_post = requests.post(f"{base_url}/docs/api/search", data='{"q":"patoshi"}', timeout=5)
         assert r_post.status_code == 200
-        assert r_post.json()["path"] == "/sites/site_ENbDl/api/search"
+        assert received_post_paths[-1] == "/sites/site_ENbDl/api/search"
+        assert r_post.json()["path"] == "/docs/api/search"
         assert "patoshi" in r_post.json()["echo"]
 
         # When upstream returns 404 on a valid local GitBook page, synced fallback renders it
@@ -853,6 +857,11 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
         assert "wallet-saved-dropdown" in r_appjs.text
         assert "wallet-saved-toggle" in r_appjs.text
         assert "wallet-saved-list" in r_appjs.text
+        assert "showCrtNotice" in r_appjs.text
+        assert "dismissCrtNotice" in r_appjs.text
+        assert "notice-dismiss-btn" in r_appjs.text
+        assert "is-crt-turn-on" in r_appjs.text
+        assert "is-crt-shutoff" in r_appjs.text
 
         r_alias = requests.get(f"{off_url}/docs/services/services/investigate-mode", timeout=5)
         assert r_alias.status_code == 200 and "Investigate Mode" in r_alias.text

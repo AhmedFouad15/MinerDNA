@@ -1305,6 +1305,99 @@
     return count;
   }
 
+  /* ── CRT-Animated Dismissible Notice & Warning Banners ────────────────── */
+  const CRT_NOTICE_ANIM_MS = 420;
+  const CRT_NOTICE_DURATIONS = {
+    info: 3200,
+    medium: 4200,
+    high: 5000,
+  };
+  const crtNoticeStates = new Map();
+  let lastScaleWarningKey = null;
+
+  function getCrtNoticeState(box) {
+    let st = crtNoticeStates.get(box);
+    if (!st) {
+      st = { autoTimer: null, animTimer: null, shuttingOff: false };
+      crtNoticeStates.set(box, st);
+    }
+    return st;
+  }
+
+  function clearCrtNoticeTimers(st) {
+    if (st.autoTimer) {
+      clearTimeout(st.autoTimer);
+      st.autoTimer = null;
+    }
+    if (st.animTimer) {
+      clearTimeout(st.animTimer);
+      st.animTimer = null;
+    }
+  }
+
+  function dismissCrtNotice(box, immediate) {
+    if (!box) return;
+    const st = getCrtNoticeState(box);
+    if (immediate || box.classList.contains("hidden")) {
+      clearCrtNoticeTimers(st);
+      st.shuttingOff = false;
+      box.classList.remove("is-crt-turn-on", "is-crt-shutoff");
+      box.classList.add("hidden");
+      clearNode(box);
+      return;
+    }
+    if (st.shuttingOff) return;
+    clearCrtNoticeTimers(st);
+    st.shuttingOff = true;
+    box.classList.remove("is-crt-turn-on");
+    void box.offsetWidth;
+    box.classList.add("is-crt-shutoff");
+    st.animTimer = setTimeout(function () {
+      st.animTimer = null;
+      st.shuttingOff = false;
+      box.classList.remove("is-crt-shutoff");
+      box.classList.add("hidden");
+      clearNode(box);
+    }, CRT_NOTICE_ANIM_MS);
+  }
+
+  function showCrtNotice(box, text, importance) {
+    if (!box) return;
+    const st = getCrtNoticeState(box);
+    clearCrtNoticeTimers(st);
+    st.shuttingOff = false;
+
+    clearNode(box);
+    box.classList.add("crt-notice-banner");
+
+    const closeBtn = el("button", "notice-dismiss-btn", "\u00d7");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "Dismiss message");
+    closeBtn.title = "Dismiss";
+    closeBtn.addEventListener("click", function () {
+      dismissCrtNotice(box, false);
+    });
+
+    const msgSpan = el("span", "notice-banner-text", text);
+    box.appendChild(closeBtn);
+    box.appendChild(msgSpan);
+
+    box.classList.remove("hidden", "is-crt-shutoff", "is-crt-turn-on");
+    void box.offsetWidth;
+    box.classList.add("is-crt-turn-on");
+
+    st.animTimer = setTimeout(function () {
+      st.animTimer = null;
+      box.classList.remove("is-crt-turn-on");
+    }, CRT_NOTICE_ANIM_MS);
+
+    const holdMs = CRT_NOTICE_DURATIONS[importance] || CRT_NOTICE_DURATIONS.info;
+    st.autoTimer = setTimeout(function () {
+      st.autoTimer = null;
+      dismissCrtNotice(box, false);
+    }, holdMs);
+  }
+
   function updateWalletCounter() {
     const badge = document.getElementById("wallet-count-badge");
     const n = countReadyWallets();
@@ -1314,13 +1407,18 @@
     if (!warnBox) return;
     if (n > 10) {
       const pairs = (n * (n - 1)) / 2;
-      warnBox.textContent = n >= 25
-        ? "Large batch warning: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, lookups and forensic checks become slower and may take longer than expected — consider disabling Deep Analysis or using a local node / Era Index."
-        : "Performance notice: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, fetching and analysis become slower and may take longer than expected.";
-      warnBox.classList.remove("hidden");
+      const severity = n >= 25 ? "high" : "medium";
+      const warnKey = n + ":" + severity;
+      if (warnKey !== lastScaleWarningKey) {
+        lastScaleWarningKey = warnKey;
+        const msg = n >= 25
+          ? "Large batch warning: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, lookups and forensic checks become slower and may take longer than expected \u2014 consider disabling Deep Analysis or using a local node / Era Index."
+          : "Performance notice: " + n + " wallets (" + pairs + " pairwise comparisons). As the number increases, fetching and analysis become slower and may take longer than expected.";
+        showCrtNotice(warnBox, msg, severity);
+      }
     } else {
-      warnBox.classList.add("hidden");
-      warnBox.textContent = "";
+      lastScaleWarningKey = null;
+      dismissCrtNotice(warnBox, false);
     }
   }
 
@@ -1620,16 +1718,14 @@
   }
 
   /* ── Excel (.xlsx) & JSON Import Handlers ──────────────────────────────── */
-  function showImportNotice(text) {
+  function showImportNotice(text, importance) {
     const box = document.getElementById("import-notice");
-    box.textContent = text;
-    box.classList.remove("hidden");
+    showCrtNotice(box, text, importance || "info");
   }
 
-  function hideImportNotice() {
+  function hideImportNotice(immediate) {
     const box = document.getElementById("import-notice");
-    box.classList.add("hidden");
-    box.textContent = "";
+    dismissCrtNotice(box, immediate !== false);
   }
 
   async function handleWalletImportFile(file) {
@@ -1665,10 +1761,11 @@
       });
       loadWalletsIntoStack(mergedList.slice(0, MAX_WALLETS));
       let msg = "Imported " + (res.wallets || []).length + " wallet(s) from " + file.name + " (" + String(res.format || "").toUpperCase() + ").";
-      if (res.skipped && res.skipped.length) {
+      const hasSkipped = Boolean(res.skipped && res.skipped.length);
+      if (hasSkipped) {
         msg += " Skipped " + res.skipped.length + " invalid/duplicate/overflow row(s).";
       }
-      showImportNotice(msg);
+      showImportNotice(msg, hasSkipped ? "medium" : "info");
     } catch (err) {
       showError("compare-error", err.message);
     }
