@@ -849,6 +849,10 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
             assert "Powered by GitBook" in r_svc.text
         assert "guide-docs-btn" in r_appjs.text
         assert "guide-footer-docs-btn" in r_appjs.text
+        assert "shortTarget(" not in r_appjs.text
+        assert "wallet-saved-dropdown" in r_appjs.text
+        assert "wallet-saved-toggle" in r_appjs.text
+        assert "wallet-saved-list" in r_appjs.text
 
         r_alias = requests.get(f"{off_url}/docs/services/services/investigate-mode", timeout=5)
         assert r_alias.status_code == 200 and "Investigate Mode" in r_alias.text

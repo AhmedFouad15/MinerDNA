@@ -1376,8 +1376,10 @@
     walletEntries[activeIdx].expanded = false;
     walletEntries[activeIdx].isNew = false;
 
-    const alreadyHasEmptyEnd = walletEntries.some(function (w) { return w.isNew && !w.address.trim(); });
-    if (!alreadyHasEmptyEnd) {
+    const existingEmpty = walletEntries.find(function (w) { return w.isNew && !w.address.trim(); });
+    if (existingEmpty) {
+      existingEmpty.expanded = true;
+    } else {
       walletEntries.push({ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true });
     }
     renderWalletStack(true);
@@ -1434,9 +1436,6 @@
     const savedEntries = walletEntries.filter(function (e) {
       return !e.expanded && Boolean(e.address.trim());
     });
-    if (savedEntries.length === 0) {
-      walletSavedDropdownOpen = false;
-    }
 
     const activeEntry = walletEntries.find(function (e) { return e.expanded; }) || walletEntries[walletEntries.length - 1];
 
@@ -1498,44 +1497,56 @@
       : "Edit address or label above, then click Save Row.";
     activeCard.appendChild(el("div", "wallet-input-hint", hintTxt));
 
-    /* Collapsible Dropdown of Previously Entered Wallets inside Entry Bar */
-    if (savedEntries.length > 0) {
-      const dropdownWrap = el("div", "wallet-saved-dropdown");
-      dropdownWrap.id = "wallet-saved-dropdown";
+    /* Collapsible Dropdown of Added Wallets inside Entry Bar */
+    const dropdownWrap = el("div", "wallet-saved-dropdown");
+    dropdownWrap.id = "wallet-saved-dropdown";
 
-      const latest = savedEntries[savedEntries.length - 1];
-      const latestText = latest.label ? latest.label : shortTarget(latest.address);
+    const latest = savedEntries.length > 0 ? savedEntries[savedEntries.length - 1] : null;
+    const latestText = latest
+      ? (latest.label ? latest.label : shortAddr(latest.address, 18))
+      : "None yet";
 
-      const toggleBtn = el("button", "wallet-saved-toggle");
-      toggleBtn.type = "button";
-      toggleBtn.id = "wallet-saved-toggle";
+    const toggleBtn = el("button", "wallet-saved-toggle");
+    toggleBtn.type = "button";
+    toggleBtn.id = "wallet-saved-toggle";
+    toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
+    toggleBtn.setAttribute("aria-controls", "wallet-saved-list");
+
+    const tLeft = el("span", "wallet-saved-toggle-left");
+    tLeft.appendChild(el("span", "wallet-saved-count-pill", String(savedEntries.length)));
+    tLeft.appendChild(el("span", "", savedEntries.length === 1 ? "Added Wallet" : "Added Wallets"));
+    tLeft.appendChild(
+      el(
+        "span",
+        "wallet-saved-preview",
+        latest ? "\u00b7 Latest: " + latestText : "\u00b7 Click to view saved entries"
+      )
+    );
+    toggleBtn.appendChild(tLeft);
+
+    const tRight = el("span", "wallet-saved-toggle-right");
+    const tActionLbl = el("span", "", walletSavedDropdownOpen ? "Hide" : "Show");
+    tRight.appendChild(tActionLbl);
+    const tCaret = el("span", "wallet-saved-caret", "\u25be");
+    tCaret.setAttribute("aria-hidden", "true");
+    tRight.appendChild(tCaret);
+    toggleBtn.appendChild(tRight);
+
+    const menu = el("div", "wallet-saved-menu" + (walletSavedDropdownOpen ? "" : " hidden"));
+    menu.id = "wallet-saved-list";
+
+    toggleBtn.addEventListener("click", function () {
+      walletSavedDropdownOpen = !walletSavedDropdownOpen;
       toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
-      toggleBtn.setAttribute("aria-controls", "wallet-saved-list");
+      tActionLbl.textContent = walletSavedDropdownOpen ? "Hide" : "Show";
+      menu.classList.toggle("hidden", !walletSavedDropdownOpen);
+    });
 
-      const tLeft = el("span", "wallet-saved-toggle-left");
-      tLeft.appendChild(el("span", "wallet-saved-count-pill", String(savedEntries.length)));
-      tLeft.appendChild(el("span", "", savedEntries.length === 1 ? "Entered Wallet" : "Entered Wallets"));
-      tLeft.appendChild(el("span", "wallet-saved-preview", "\u00b7 Latest: " + latestText));
-      toggleBtn.appendChild(tLeft);
-
-      const tRight = el("span", "wallet-saved-toggle-right");
-      const tActionLbl = el("span", "", walletSavedDropdownOpen ? "Hide" : "Show");
-      tRight.appendChild(tActionLbl);
-      const tCaret = el("span", "wallet-saved-caret", "\u25be");
-      tCaret.setAttribute("aria-hidden", "true");
-      tRight.appendChild(tCaret);
-      toggleBtn.appendChild(tRight);
-
-      const menu = el("div", "wallet-saved-menu" + (walletSavedDropdownOpen ? "" : " hidden"));
-      menu.id = "wallet-saved-list";
-
-      toggleBtn.addEventListener("click", function () {
-        walletSavedDropdownOpen = !walletSavedDropdownOpen;
-        toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
-        tActionLbl.textContent = walletSavedDropdownOpen ? "Hide" : "Show";
-        menu.classList.toggle("hidden", !walletSavedDropdownOpen);
-      });
-
+    if (savedEntries.length === 0) {
+      menu.appendChild(
+        el("div", "wallet-saved-empty", "No wallets added yet. Enter a wallet address above and click + Add More.")
+      );
+    } else {
       savedEntries.forEach(function (entry, idx) {
         const row = el("div", "wallet-row-mini");
 
@@ -1591,11 +1602,11 @@
         row.appendChild(acts);
         menu.appendChild(row);
       });
-
-      dropdownWrap.appendChild(toggleBtn);
-      dropdownWrap.appendChild(menu);
-      activeCard.appendChild(dropdownWrap);
     }
+
+    dropdownWrap.appendChild(toggleBtn);
+    dropdownWrap.appendChild(menu);
+    activeCard.appendChild(dropdownWrap);
 
     stack.appendChild(activeCard);
     if (focusActive) {

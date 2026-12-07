@@ -1160,6 +1160,15 @@ html.dark .theme-toggle-btn .icon-sun {
   display: none;
 }
 
+.wallet-saved-empty {
+  padding: 10px 12px;
+  border: 1px dashed var(--border-dashed);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
 /* File Import Dropzone & Sample Links */
 .import-zone {
   display: flex;
