@@ -10,9 +10,11 @@
 <body>
   <script>
     try {
-      if (localStorage.getItem("minerdna-theme") === "dark") {
+      var _isDark = localStorage.getItem("minerdna-theme") === "dark";
+      if (_isDark) {
         document.documentElement.classList.add("dark");
       }
+      localStorage.setItem("theme", _isDark ? "dark" : "light");
     } catch (_e) {}
   </script>
   <!-- LANDING PAGE VIEW (/) -->

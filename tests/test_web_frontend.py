@@ -776,6 +776,8 @@ def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
         assert 'href="/docs/docs/' not in r_docs.text
         assert 'src="/docs/~gitbook/static/app.js"' in r_docs.text
         assert 'href="/static/styles.css"' in r_docs.text
+        assert 'id="minerdna-docs-bridge-js"' in r_docs.text
+        assert "minerdna-docs-back-btn" in r_docs.text
 
         # HEAD /docs succeeds cleanly
         r_head = requests.head(f"{base_url}/docs", timeout=5)

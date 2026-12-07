@@ -52,8 +52,10 @@
 
   function applyThemeDom(isDark) {
     document.documentElement.classList.toggle("dark", isDark);
+    const mode = isDark ? "dark" : "light";
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+      localStorage.setItem("theme", mode);
     } catch (_e) {}
     document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", isDark ? "true" : "false");
@@ -1293,6 +1295,50 @@
     }
   }
 
+  const DOCS_RETURN_STORAGE_KEY = "minerdna-docs-return";
+
+  function describeMinerDnaRoute(pathname, search) {
+    const clean = (pathname || "/").replace(/\/+$/, "") || "/";
+    const q = search || "";
+    const labelMap = {
+      "/": "Home",
+      "/services": "Services",
+      "/investigate": "Investigate",
+      "/inspect": "Inspect",
+      "/era-index": "Era Index",
+      "/guide/investigate": "Investigate Guide",
+      "/guide/inspect": "Inspect Guide",
+      "/guide/era-index": "Era Index Guide",
+    };
+    const label = labelMap[clean] || "MinerDNA";
+    return { path: clean + q, label: label };
+  }
+
+  function recordDocsReturnLocation(pathname, search) {
+    const p = pathname || (window.location && window.location.pathname) || "/";
+    if (p === "/docs" || p.indexOf("/docs/") === 0) return;
+    const s = search !== undefined ? search : ((window.location && window.location.search) || "");
+    try {
+      sessionStorage.setItem(DOCS_RETURN_STORAGE_KEY, JSON.stringify(describeMinerDnaRoute(p, s)));
+    } catch (_e) {}
+  }
+
+  document.addEventListener("click", function (ev) {
+    const target = ev.target;
+    if (!target || typeof target.closest !== "function") return;
+    const link = target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (href === "/docs" || href.indexOf("/docs/") === 0) {
+      recordDocsReturnLocation();
+      try {
+        const mode = document.documentElement.classList.contains("dark") ? "dark" : "light";
+        localStorage.setItem(THEME_STORAGE_KEY, mode);
+        localStorage.setItem("theme", mode);
+      } catch (_e) {}
+    }
+  });
+
   function navigateTo(routePath, pushState, options) {
     const raw = routePath || "/";
     const qIdx = raw.indexOf("?");
@@ -1306,10 +1352,11 @@
       (!pushState && window.history && window.history.state && window.history.state.from ? window.history.state.from : null) ||
       "mode";
 
+    const urlOut = norm.indexOf("/guide/") === 0 && inferredFrom === "services" ? norm + "?from=services" : norm;
     if (pushState && window.history && window.history.pushState) {
-      const urlOut = norm.indexOf("/guide/") === 0 && inferredFrom === "services" ? norm + "?from=services" : norm;
       window.history.pushState({ path: norm, from: inferredFrom }, "", urlOut);
     }
+    recordDocsReturnLocation(norm, norm.indexOf("/guide/") === 0 && inferredFrom === "services" ? "?from=services" : "");
     if (norm === "/") {
       closeModeIntroModal();
       currentModeKey = null;

@@ -116,6 +116,133 @@ def _is_asset_path(path: str) -> bool:
     return suffix in _STATIC_ASSET_EXTS
 
 
+_GITBOOK_BRIDGE_SNIPPET = """<style id="minerdna-docs-bridge-css">
+#minerdna-docs-back-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(24,24,27,0.16);background:rgba(255,255,255,0.92);color:#18181b;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:-0.01em;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .15s ease,border-color .15s ease,transform .15s ease;box-shadow:0 1px 2px rgba(0,0,0,0.04)}
+#minerdna-docs-back-btn:hover{background:#f4f4f5;border-color:rgba(24,24,27,0.38)}
+html.dark #minerdna-docs-back-btn{border-color:rgba(244,244,245,0.18);background:rgba(24,24,28,0.92);color:#f4f4f5}
+html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244,244,245,0.38)}
+#minerdna-docs-back-btn .md-back-arrow{display:inline-block;transition:transform .16s ease}
+#minerdna-docs-back-btn:hover .md-back-arrow{transform:translateX(-2px)}
+#minerdna-docs-back-float{position:fixed;left:16px;bottom:16px;z-index:60}
+</style>
+<script id="minerdna-docs-bridge-js">
+(function(){
+  var RETURN_KEY="minerdna-docs-return";
+  var LABELS={"/":"Home","/services":"Services","/investigate":"Investigate","/inspect":"Inspect","/era-index":"Era Index","/guide/investigate":"Investigate Guide","/guide/inspect":"Inspect Guide","/guide/era-index":"Era Index Guide"};
+  function parseOriginRef(){
+    try{
+      if(!document.referrer)return null;
+      var u=new URL(document.referrer);
+      if(u.origin!==window.location.origin)return null;
+      var p=(u.pathname||"/").replace(/\\/+$/,"")||"/";
+      if(p==="/docs"||p.indexOf("/docs/")===0)return null;
+      return{path:p+(u.search||""),label:LABELS[p]||"MinerDNA"};
+    }catch(_e){return null;}
+  }
+  function resolveReturnInfo(){
+    var fromRef=parseOriginRef();
+    if(fromRef){
+      try{sessionStorage.setItem(RETURN_KEY,JSON.stringify(fromRef));}catch(_e){}
+      return fromRef;
+    }
+    try{
+      var raw=sessionStorage.getItem(RETURN_KEY);
+      if(raw){
+        var obj=JSON.parse(raw);
+        if(obj&&typeof obj.path==="string"&&obj.path.charAt(0)==="/"&&obj.path.indexOf("//")!==0&&obj.path.indexOf("/docs")!==0){
+          return{path:obj.path,label:String(obj.label||"MinerDNA")};
+        }
+      }
+    }catch(_e){}
+    return{path:"/",label:"Home"};
+  }
+  /* Pre-paint theme sync BEFORE GitBook next-themes initializes */
+  var fromApp=parseOriginRef();
+  try{
+    var siteTheme=localStorage.getItem("minerdna-theme")==="dark"?"dark":"light";
+    var curGb=localStorage.getItem("theme");
+    if(fromApp||!curGb||curGb==="system"){
+      localStorage.setItem("theme",siteTheme);
+    }
+    var activeTheme=localStorage.getItem("theme")==="dark"?"dark":"light";
+    var rootEl=document.documentElement;
+    rootEl.classList.remove("light","dark");
+    rootEl.classList.add(activeTheme);
+    rootEl.style.colorScheme=activeTheme;
+  }catch(_e){}
+
+  function mountBackButton(){
+    if(document.getElementById("minerdna-docs-back-btn"))return;
+    var info=resolveReturnInfo();
+    var btn=document.createElement("a");
+    btn.id="minerdna-docs-back-btn";
+    btn.href=info.path;
+    btn.setAttribute("aria-label","Back to "+info.label);
+    var arrow=document.createElement("span");
+    arrow.className="md-back-arrow";
+    arrow.setAttribute("aria-hidden","true");
+    arrow.textContent="\\u2190";
+    var txt=document.createElement("span");
+    txt.textContent="Back to "+info.label;
+    btn.appendChild(arrow);
+    btn.appendChild(txt);
+    btn.addEventListener("click",function(){
+      try{
+        var isDarkNow=document.documentElement.classList.contains("dark");
+        localStorage.setItem("minerdna-theme",isDarkNow?"dark":"light");
+      }catch(_e){}
+    });
+    var headerContent=document.querySelector('[data-gb-header-content="true"]');
+    var leftSlot=headerContent&&headerContent.firstElementChild;
+    if(leftSlot){
+      leftSlot.appendChild(btn);
+    }else if(document.body){
+      var wrap=document.createElement("div");
+      wrap.id="minerdna-docs-back-float";
+      wrap.appendChild(btn);
+      document.body.appendChild(wrap);
+    }
+  }
+
+  function startPostHydrationHooks(){
+    setTimeout(function(){
+      mountBackButton();
+      if(typeof MutationObserver==="function"){
+        var themeObs=new MutationObserver(function(){
+          try{
+            var isDark=document.documentElement.classList.contains("dark");
+            localStorage.setItem("minerdna-theme",isDark?"dark":"light");
+          }catch(_e){}
+        });
+        themeObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+        var navObs=new MutationObserver(function(){
+          if(!document.getElementById("minerdna-docs-back-btn"))mountBackButton();
+        });
+        if(document.body)navObs.observe(document.body,{childList:true,subtree:true});
+      }
+    },120);
+  }
+
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",startPostHydrationHooks,{once:true});
+  }else{
+    startPostHydrationHooks();
+  }
+})();
+</script>"""
+
+
+def _inject_gitbook_bridge(raw_html: str) -> str:
+    """Inject pre-paint theme sync and dynamic 'Back to <page>' bridge into proxied GitBook HTML."""
+    if 'id="minerdna-docs-bridge-js"' in raw_html:
+        return raw_html
+    m = re.search(r"<head(?:\s[^>]*)?>", raw_html, flags=re.IGNORECASE)
+    if m:
+        pos = m.end()
+        return raw_html[:pos] + _GITBOOK_BRIDGE_SNIPPET + raw_html[pos:]
+    return _GITBOOK_BRIDGE_SNIPPET + raw_html
+
+
 def _rewrite_gitbook_text(
     raw_text: str,
     upstream_base: str,
@@ -194,7 +321,7 @@ def _rewrite_gitbook_text(
         _rewrite_abs_href,
         out,
     )
-    return out
+    return _inject_gitbook_bridge(out)
 
 
 # Backward-compatible alias
@@ -1138,7 +1265,9 @@ def render_local_gitbook_page(
 <body>
   <script>
     try {{
-      if (localStorage.getItem("minerdna-theme") === "dark") document.documentElement.classList.add("dark");
+      var _siteDark = localStorage.getItem("minerdna-theme") === "dark";
+      if (_siteDark) document.documentElement.classList.add("dark");
+      localStorage.setItem("theme", _siteDark ? "dark" : "light");
     }} catch (_e) {{}}
   </script>
   <header class="gb-topbar">
@@ -1148,13 +1277,13 @@ def render_local_gitbook_page(
         <img class="gb-logo-dark" src="/docs/.gitbook/assets/minerdna-header-logo-dark.png" alt="MinerDNA" />
         <span class="gb-docs-pill">Docs</span>
       </a>
+      <a id="minerdna-docs-back-btn" class="gb-nav-btn gb-nav-btn-outline" href="/">&larr; Back to Home</a>
     </div>
     <div class="gb-search-wrap">
       <input type="search" id="gb-search" class="gb-search-input" placeholder="Search MinerDNA documentation..." autocomplete="off" />
       <div id="gb-search-results" class="gb-search-results"></div>
     </div>
     <div class="gb-topbar-right">
-      <a class="gb-nav-btn" href="/">&larr; MinerDNA App</a>
       <a class="gb-nav-btn gb-nav-btn-outline" href="{GITBOOK_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>
       <button type="button" id="gb-theme-toggle" class="gb-theme-btn" title="Toggle theme" aria-label="Toggle dark mode">&#9680;</button>
     </div>
@@ -1183,11 +1312,39 @@ def render_local_gitbook_page(
   </div>
   <script>
     (function () {{
+      var backBtn = document.getElementById("minerdna-docs-back-btn");
+      if (backBtn) {{
+        var LABELS = {{"/": "Home", "/services": "Services", "/investigate": "Investigate", "/inspect": "Inspect", "/era-index": "Era Index", "/guide/investigate": "Investigate Guide", "/guide/inspect": "Inspect Guide", "/guide/era-index": "Era Index Guide"}};
+        var info = null;
+        try {{
+          if (document.referrer) {{
+            var u = new URL(document.referrer);
+            if (u.origin === window.location.origin) {{
+              var p = (u.pathname || "/").replace(/\/+$/, "") || "/";
+              if (p !== "/docs" && p.indexOf("/docs/") !== 0) {{
+                info = {{ path: p + (u.search || ""), label: LABELS[p] || "MinerDNA" }};
+                sessionStorage.setItem("minerdna-docs-return", JSON.stringify(info));
+              }}
+            }}
+          }}
+          if (!info) {{
+            var raw = sessionStorage.getItem("minerdna-docs-return");
+            if (raw) info = JSON.parse(raw);
+          }}
+        }} catch (_e) {{}}
+        if (info && info.path && info.path.charAt(0) === "/" && info.path.indexOf("/docs") !== 0) {{
+          backBtn.href = info.path;
+          backBtn.textContent = "\u2190 Back to " + (info.label || "Home");
+        }}
+      }}
       var btn = document.getElementById("gb-theme-toggle");
       if (btn) {{
         btn.addEventListener("click", function () {{
           var dark = document.documentElement.classList.toggle("dark");
-          try {{ localStorage.setItem("minerdna-theme", dark ? "dark" : "light"); }} catch (_e) {{}}
+          try {{
+            localStorage.setItem("minerdna-theme", dark ? "dark" : "light");
+            localStorage.setItem("theme", dark ? "dark" : "light");
+          }} catch (_e) {{}}
         }});
       }}
       document.querySelectorAll(".gb-tabs").forEach(function (wrap) {{
