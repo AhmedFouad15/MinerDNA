@@ -213,7 +213,7 @@
             <span>Quick Tests on Scenarios</span>
             <span class="scenarios-caret" aria-hidden="true">&#9662;</span>
           </button>
-          <div id="compare-presets" class="scenarios-menu hidden" role="menu" aria-label="Quick Tests on Scenarios"></div>
+          <div id="compare-presets" class="scenarios-menu" role="menu" aria-hidden="true" aria-label="Quick Tests on Scenarios"></div>
         </div>
 
         <div class="controls-row">
@@ -222,13 +222,25 @@
             <span>Deep Analysis (RANSAC Cloud + Forks + Hops)</span>
           </label>
           <div class="inline-select">
-            <label for="compare-hops">Trace Hops</label>
-            <select id="compare-hops">
+            <label for="compare-hops" id="compare-hops-label">Trace Hops</label>
+            <select id="compare-hops" class="native-select-hidden" tabindex="-1" aria-hidden="true">
               <option value="1">1 hop</option>
               <option value="2" selected>2 hops</option>
               <option value="3">3 hops (bidirectional)</option>
               <option value="4">4 hops (bidirectional)</option>
             </select>
+            <div class="custom-select-dropdown" id="hops-dropdown">
+              <button type="button" id="hops-toggle-btn" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="compare-hops-label hops-trigger-label">
+                <span id="hops-trigger-label">2 hops</span>
+                <span class="custom-select-caret" aria-hidden="true">&#9662;</span>
+              </button>
+              <div id="hops-menu" class="custom-select-menu" role="listbox" aria-hidden="true" aria-label="Trace Hops">
+                <button type="button" class="custom-select-option" role="option" data-value="1" aria-selected="false">1 hop</button>
+                <button type="button" class="custom-select-option is-selected" role="option" data-value="2" aria-selected="true">2 hops</button>
+                <button type="button" class="custom-select-option" role="option" data-value="3" aria-selected="false">3 hops (bidirectional)</button>
+                <button type="button" class="custom-select-option" role="option" data-value="4" aria-selected="false">4 hops (bidirectional)</button>
+              </div>
+            </div>
             <span class="help-badge" tabindex="0" aria-label="Explain Trace Hops">?<span class="help-tooltip" role="tooltip">Controls how many indirect intermediate wallet hops (1–4) MinerDNA traces along non-hub, non-dust sweep and funding paths. Higher hops uncover multi-step consolidations at the cost of extra API requests.</span></span>
           </div>
           <div class="control-with-help">
@@ -240,10 +252,14 @@
           </div>
         </div>
 
-        <div id="compare-arkham-key-wrap" class="arkham-key-row">
-          <label class="field-label" for="compare-arkham-key">Optional Arkham API Key</label>
-          <input type="password" id="compare-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
-          <div id="compare-arkham-hint" class="hint">Keys are used only for the current lookup and never stored or echoed back.</div>
+        <div id="compare-arkham-key-wrap" class="arkham-key-row" aria-hidden="true">
+          <div class="arkham-key-inner">
+            <div class="arkham-key-card">
+              <label class="field-label" for="compare-arkham-key">Optional Arkham API Key</label>
+              <input type="password" id="compare-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
+              <div id="compare-arkham-hint" class="hint">Keys are used only for the current lookup and never stored or echoed back.</div>
+            </div>
+          </div>
         </div>
 
         <details class="advanced-drawer">
@@ -349,9 +365,13 @@
           </div>
         </div>
 
-        <div id="inspect-arkham-key-wrap" class="arkham-key-row">
-          <label class="field-label" for="inspect-arkham-key">Optional Arkham API Key</label>
-          <input type="password" id="inspect-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
+        <div id="inspect-arkham-key-wrap" class="arkham-key-row" aria-hidden="true">
+          <div class="arkham-key-inner">
+            <div class="arkham-key-card">
+              <label class="field-label" for="inspect-arkham-key">Optional Arkham API Key</label>
+              <input type="password" id="inspect-arkham-key" placeholder="Uses server ARKHAM_API_KEY env var if left blank" autocomplete="off" />
+            </div>
+          </div>
         </div>
 
         <div class="actions-bar">

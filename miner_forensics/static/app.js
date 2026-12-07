@@ -176,6 +176,147 @@
     }
   }
 
+  /* ── Universal Smooth Drawer Physics for All <details> Elements ───────── */
+  const detailsDrawerAnims = new WeakMap();
+
+  function prefersReducedMotion() {
+    return Boolean(
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  function cancelDetailsDrawerAnim(det) {
+    const running = detailsDrawerAnims.get(det);
+    if (running) {
+      running.forEach(function (anim) {
+        try { anim.cancel(); } catch (_e) {}
+      });
+      detailsDrawerAnims.delete(det);
+    }
+  }
+
+  function animateDetailsDrawer(det, shouldOpen) {
+    if (!det) return;
+    const summary = det.querySelector ? det.querySelector(":scope > summary") || det.querySelector("summary") : null;
+    if (!summary || typeof det.animate !== "function" || prefersReducedMotion()) {
+      det.classList.remove("is-drawer-animating", "is-drawer-closing");
+      det.style.height = "";
+      det.style.overflow = "";
+      det.open = Boolean(shouldOpen);
+      return;
+    }
+
+    const contentNodes = [];
+    for (let i = 0; i < det.children.length; i += 1) {
+      if (det.children[i] !== summary) contentNodes.push(det.children[i]);
+    }
+
+    cancelDetailsDrawerAnim(det);
+    const cs = window.getComputedStyle ? window.getComputedStyle(det) : null;
+    const borderY = cs
+      ? (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0)
+      : 0;
+    const padY = cs
+      ? (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+      : 0;
+
+    if (shouldOpen) {
+      const startHeight = det.offsetHeight || (summary.offsetHeight + borderY + padY);
+      det.classList.remove("is-drawer-closing");
+      det.classList.add("is-drawer-animating");
+      det.style.overflow = "hidden";
+      det.style.height = startHeight + "px";
+      det.open = true;
+
+      const endHeight = det.scrollHeight + borderY;
+      const anims = [];
+      const hAnim = det.animate(
+        [{ height: startHeight + "px" }, { height: endHeight + "px" }],
+        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      anims.push(hAnim);
+
+      contentNodes.forEach(function (node) {
+        if (typeof node.animate === "function") {
+          anims.push(
+            node.animate(
+              [
+                { transform: "translateY(-10px)", opacity: 0 },
+                { transform: "translateY(0)", opacity: 1 },
+              ],
+              { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+            )
+          );
+        }
+      });
+
+      detailsDrawerAnims.set(det, anims);
+      hAnim.onfinish = function () {
+        cancelDetailsDrawerAnim(det);
+        det.style.height = "";
+        det.style.overflow = "";
+        det.classList.remove("is-drawer-animating", "is-drawer-closing");
+      };
+      hAnim.oncancel = function () {
+        det.classList.remove("is-drawer-animating");
+      };
+    } else {
+      if (!det.open) return;
+      const startHeight = det.offsetHeight;
+      const endHeight = summary.offsetHeight + borderY + padY;
+      det.classList.add("is-drawer-animating", "is-drawer-closing");
+      det.style.overflow = "hidden";
+      det.style.height = startHeight + "px";
+
+      const anims = [];
+      const hAnim = det.animate(
+        [{ height: startHeight + "px" }, { height: endHeight + "px" }],
+        { duration: 270, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
+      );
+      anims.push(hAnim);
+
+      contentNodes.forEach(function (node) {
+        if (typeof node.animate === "function") {
+          anims.push(
+            node.animate(
+              [
+                { transform: "translateY(0)", opacity: 1 },
+                { transform: "translateY(-8px)", opacity: 0 },
+              ],
+              { duration: 230, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" }
+            )
+          );
+        }
+      });
+
+      detailsDrawerAnims.set(det, anims);
+      hAnim.onfinish = function () {
+        cancelDetailsDrawerAnim(det);
+        det.open = false;
+        det.style.height = "";
+        det.style.overflow = "";
+        det.classList.remove("is-drawer-animating", "is-drawer-closing");
+      };
+      hAnim.oncancel = function () {
+        det.classList.remove("is-drawer-animating", "is-drawer-closing");
+      };
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    const target = ev.target;
+    if (!target || typeof target.closest !== "function") return;
+    if (target.closest("a, button, input, select, textarea")) return;
+    const summary = target.closest("summary");
+    if (!summary) return;
+    const det = summary.parentElement;
+    if (!det || det.tagName !== "DETAILS") return;
+    ev.preventDefault();
+    const isClosingNow = det.classList.contains("is-drawer-closing");
+    const shouldOpen = !det.open || isClosingNow;
+    animateDetailsDrawer(det, shouldOpen);
+  });
+
   function shortAddr(s, maxLen) {
     const str = String(s || "");
     const lim = maxLen || 20;
@@ -1056,7 +1197,7 @@
       toggleAllBtn.id = "guide-toggle-all-btn";
       toggleAllBtn.addEventListener("click", function () {
         allExpanded = !allExpanded;
-        allDetails.forEach(function (d) { d.open = allExpanded; });
+        allDetails.forEach(function (d) { animateDetailsDrawer(d, allExpanded); });
         toggleAllBtn.textContent = allExpanded ? "Collapse All" : "Expand All";
       });
       deepHeader.appendChild(toggleAllBtn);
@@ -1630,14 +1771,18 @@
     tRight.appendChild(tCaret);
     toggleBtn.appendChild(tRight);
 
-    const menu = el("div", "wallet-saved-menu" + (walletSavedDropdownOpen ? "" : " hidden"));
+    const drawer = el("div", "wallet-saved-drawer" + (walletSavedDropdownOpen ? " is-open" : ""));
+    const drawerClip = el("div", "wallet-saved-drawer-clip");
+    const menu = el("div", "wallet-saved-menu");
     menu.id = "wallet-saved-list";
+    menu.setAttribute("aria-hidden", walletSavedDropdownOpen ? "false" : "true");
 
     toggleBtn.addEventListener("click", function () {
       walletSavedDropdownOpen = !walletSavedDropdownOpen;
       toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
       tActionLbl.textContent = walletSavedDropdownOpen ? "Hide" : "Show";
-      menu.classList.toggle("hidden", !walletSavedDropdownOpen);
+      drawer.classList.toggle("is-open", walletSavedDropdownOpen);
+      menu.setAttribute("aria-hidden", walletSavedDropdownOpen ? "false" : "true");
     });
 
     if (savedEntries.length === 0) {
@@ -1702,8 +1847,10 @@
       });
     }
 
+    drawerClip.appendChild(menu);
+    drawer.appendChild(drawerClip);
     dropdownWrap.appendChild(toggleBtn);
-    dropdownWrap.appendChild(menu);
+    dropdownWrap.appendChild(drawer);
     activeCard.appendChild(dropdownWrap);
 
     stack.appendChild(activeCard);
@@ -1815,12 +1962,71 @@
   function bindArkhamToggle(chkId, wrapId) {
     const chk = document.getElementById(chkId);
     const wrap = document.getElementById(wrapId);
+    if (!chk || !wrap) return;
     chk.addEventListener("change", function () {
       wrap.classList.toggle("visible", chk.checked);
+      wrap.setAttribute("aria-hidden", chk.checked ? "false" : "true");
     });
   }
   bindArkhamToggle("compare-arkham", "compare-arkham-key-wrap");
   bindArkhamToggle("inspect-arkham", "inspect-arkham-key-wrap");
+
+  /* ── Custom Pull-Down Drawer Select (Trace Hops) ──────────────────────── */
+  const hopsSelect = document.getElementById("compare-hops");
+  const hopsDropdown = document.getElementById("hops-dropdown");
+  const hopsToggleBtn = document.getElementById("hops-toggle-btn");
+  const hopsTriggerLabel = document.getElementById("hops-trigger-label");
+  const hopsMenu = document.getElementById("hops-menu");
+
+  function syncHopsDropdown() {
+    if (!hopsSelect || !hopsMenu || !hopsTriggerLabel) return;
+    const curVal = String(hopsSelect.value || "2");
+    let matchedText = curVal + " hops";
+    hopsMenu.querySelectorAll(".custom-select-option").forEach(function (opt) {
+      const isSel = opt.getAttribute("data-value") === curVal;
+      opt.classList.toggle("is-selected", isSel);
+      opt.setAttribute("aria-selected", isSel ? "true" : "false");
+      if (isSel) matchedText = opt.textContent;
+    });
+    hopsTriggerLabel.textContent = matchedText;
+  }
+
+  function openHopsMenu() {
+    if (!hopsDropdown || !hopsMenu || !hopsToggleBtn) return;
+    closeScenariosMenu();
+    hopsDropdown.classList.add("open");
+    hopsToggleBtn.setAttribute("aria-expanded", "true");
+    hopsMenu.setAttribute("aria-hidden", "false");
+  }
+
+  function closeHopsMenu() {
+    if (!hopsDropdown || !hopsMenu || !hopsToggleBtn) return;
+    hopsDropdown.classList.remove("open");
+    hopsToggleBtn.setAttribute("aria-expanded", "false");
+    hopsMenu.setAttribute("aria-hidden", "true");
+  }
+
+  if (hopsToggleBtn && hopsMenu && hopsSelect) {
+    syncHopsDropdown();
+    hopsToggleBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (hopsDropdown.classList.contains("open")) {
+        closeHopsMenu();
+      } else {
+        openHopsMenu();
+      }
+    });
+    hopsMenu.querySelectorAll(".custom-select-option").forEach(function (opt) {
+      opt.addEventListener("click", function () {
+        const val = opt.getAttribute("data-value");
+        if (val) {
+          hopsSelect.value = val;
+          syncHopsDropdown();
+        }
+        closeHopsMenu();
+      });
+    });
+  }
 
   /* ── Quick Tests on Scenarios Dropdown ────────────────────────────────── */
   const scenariosDropdown = document.getElementById("scenarios-dropdown");
@@ -1829,22 +2035,23 @@
 
   function openScenariosMenu() {
     if (!scenariosDropdown || !scenariosMenu || !scenariosToggleBtn) return;
+    closeHopsMenu();
     scenariosDropdown.classList.add("open");
-    scenariosMenu.classList.remove("hidden");
+    scenariosMenu.setAttribute("aria-hidden", "false");
     scenariosToggleBtn.setAttribute("aria-expanded", "true");
   }
 
   function closeScenariosMenu() {
     if (!scenariosDropdown || !scenariosMenu || !scenariosToggleBtn) return;
     scenariosDropdown.classList.remove("open");
-    scenariosMenu.classList.add("hidden");
+    scenariosMenu.setAttribute("aria-hidden", "true");
     scenariosToggleBtn.setAttribute("aria-expanded", "false");
   }
 
   if (scenariosToggleBtn) {
     scenariosToggleBtn.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      const isOpen = !scenariosMenu.classList.contains("hidden");
+      const isOpen = scenariosDropdown.classList.contains("open");
       if (isOpen) {
         closeScenariosMenu();
       } else {
@@ -1857,11 +2064,15 @@
     if (scenariosDropdown && !scenariosDropdown.contains(ev.target)) {
       closeScenariosMenu();
     }
+    if (hopsDropdown && !hopsDropdown.contains(ev.target)) {
+      closeHopsMenu();
+    }
   });
 
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape") {
       closeScenariosMenu();
+      closeHopsMenu();
     }
   });
 
@@ -1902,6 +2113,7 @@
           loadWalletsIntoStack(items);
           document.getElementById("compare-deep").checked = Boolean(preset.deep);
           document.getElementById("compare-hops").value = String(preset.trace_hops || 1);
+          syncHopsDropdown();
           document.getElementById("compare-neighbor-window").value = String(preset.neighbor_window || 0);
           closeScenariosMenu();
           showImportNotice("Loaded scenario: " + preset.title + " (" + items.length + " wallets).");
