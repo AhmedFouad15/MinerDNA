@@ -27,6 +27,7 @@ Standard mining software tests candidate nonces uniformly across all `256` possi
      - `p < 0.01` → **`88.0`** (`wt 2.0`, `high`)
      - `p ≥ 0.01` → **`82.0`** (`wt 1.7`, `medium`)
    - **Mismatch (`≥ 85%` vs. `≤ 25%`):** **`14.0`** (`wt 1.7`, `medium`).
+   - **Era-Calibrated Bayesian Likelihood Ratios:** Also logs `bayesian_patoshi_lr_a` and `bayesian_patoshi_lr_b` (`~5.09×` per in-band block vs. `~0.006×` per `[10..18]` gap hit) in signal evidence, plus invariant fixed-zero and fixed-one 32-bit nonce bitmasks (`nonce_fixed_zero_bits_*`, `nonce_fixed_one_bits_*`) whenever `≥ 4` blocks exist.
 2. **Kolmogorov-Smirnov Distribution Regime (`≥ 5` blocks per wallet):**
    - Runs 1-sample uniformity KS tests (`p_uni_a`, `p_uni_b`) on `nonce / 2³²` plus three 2-sample KS tests across full 32-bit nonces (`p_2samp`), LSBs (`p_lsb`), and MSBs (`p_msb`).
    - Statistically distinct (`min(p_2samp, p_lsb, p_msb) < 0.02`) → **`18.0`** (`wt 1.4`, `medium`).

@@ -39,9 +39,9 @@ Queries a configurable window (`±10 .. ±1,000` blocks) around any target heigh
 <summary>Expand: SQLite Schema (era_blocks) & Pipeline Integration</summary>
 
 Each immutable pre-BIP34 block row in `era_index.sqlite` (`miner_forensics/era_index.py`) is keyed on `height INTEGER PRIMARY KEY` and persists:
-- **Header fields:** `block_hash`, `version`, `timestamp`, `mediantime`, `prev_block_timestamp`, `nonce`, `bits`, `difficulty`, `tx_count`, `size`, `weight`, `merkle_root`, `previousblockhash`.
-- **Decoded coinbase fields:** `extra_nonce_int`, `extra_nonce_hex`, `extra_nonce_len`, `payout_address`, `coinbase_tag`, `patoshi_lsb`.
-- **Full record cache:** `block_record_json` (instant deserialization into `BlockRecord` for `BitcoinFetcher`).
+- **Header fields:** `block_hash`, `version`, `timestamp`, `mediantime`, `prev_block_timestamp`, `next_block_timestamp` (two-sided bracket reference for PC clock skew), `nonce`, `bits`, `difficulty`, `tx_count`, `size`, `weight`, `merkle_root`, `previousblockhash`.
+- **Decoded coinbase & micro-forensic fields:** `extra_nonce_int`, `extra_nonce_hex`, `extra_nonce_len`, `payout_address`, `coinbase_pubkey_hex`, `coinbase_pubkey_format` (`65B` vs. `33B`), `coinbase_tag`, `patoshi_lsb`, AuxPoW tree geometry `(merkle_size, merkle_nonce)`, non-minimal `OP_PUSHDATA` flags, BIP141 witness reserved value, and `block_template` (intra-block tx selection & ordering telemetry).
+- **Full record cache:** `block_record_json` (instant deserialization into `BlockRecord` for `BitcoinFetcher`, powering offline Track-Level Cohort Expansion and Theil-Sen RTC crystal-drift extrapolation).
 
 Because blocks `#0 .. #227,835` are deeply confirmed and permanently immutable, rows never expire or go stale. When `era_index.sqlite` exists in the project root (or a custom path is supplied under Advanced Options), `BitcoinFetcher` queries SQLite first for all neighbor-cloud requests and falls back to live APIs only for unindexed gaps.
 

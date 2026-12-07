@@ -20,7 +20,7 @@ Layer 2 examines mining software configuration, pool infrastructure markers, mer
 - Legacy vs. BIP9/AsicBoost mismatch → **`12.0`** (`wt 1.50`, `high`).
 - Both legacy: differing version sets (e.g., `0x1` vs. `0x2`) → **`20.0`** (`wt 1.20`, `medium`); identical legacy version → **`56.0`** (`wt 0.35`, `low`).
 - Both BIP9+ with non-BIP320 bits active: identical non-BIP320 mask → **`85.0`** (`wt 1.80`, `medium`); mismatched non-BIP320 bits → **`18.0`** (`wt 1.50`, `medium`).
-- One rolling BIP320 vs. one static BIP9 → **`22.0`** (`wt 1.30`, `medium`); both static BIP9 → **`62.0`** (`wt 0.60`, `medium`); both standard BIP320 rolling → **`55.0`** (`wt 0.30`, `low`).
+- One rolling BIP320 vs. one static BIP9 → **`22.0`** (`wt 1.30`, `medium`); both static BIP9 → **`62.0`** (`wt 0.60`, `medium`); strictly disjoint BIP320 rolling masks across `≥ 4` blocks each → **`26.0`** (`wt 1.10`, `medium`); overlapping/standard BIP320 rolling → **`55.0`** (`wt 0.30`, `low`).
 
 ### Accuracy & Drawbacks
 
@@ -36,13 +36,14 @@ Layer 2 examines mining software configuration, pool infrastructure markers, mer
 
 ### How It Works
 
-`parse_scriptsig` (`extractor.py`) decodes push tokens, printable ASCII runs (`≥ 3` chars), **33 known mining pool regexes** (`KNOWN_POOLS`, including Foundry USA, AntPool, ViaBTC, F2Pool, Braiins/Slush, BitMinter, DeepBit, BTC Guild, Solo CKPool, MARA, Luxor, OCEAN, etc.), AuxPoW magic (`0xfabe6d6d`), and coinbase tx defaults `(tx_version, tx_locktime, sequence)` + push-token count:
+`parse_scriptsig` (`extractor.py`) decodes push tokens, printable ASCII runs (`≥ 3` chars), **33 known mining pool regexes** (`KNOWN_POOLS`, including Foundry USA, AntPool, ViaBTC, F2Pool, Braiins/Slush, BitMinter, DeepBit, BTC Guild, Solo CKPool, MARA, Luxor, OCEAN, etc.), full **AuxPoW merged-mining tree geometry** (`0xfabe6d6d` + 32B root + 4B `auxpow_merkle_size` + 4B `auxpow_merkle_nonce`), **non-minimal `OP_PUSHDATA` push encoding**, `extraNonce` byte offsets, **BIP141 SegWit non-zero witness reserved values**, and coinbase tx defaults `(tx_version, tx_locktime, sequence)` + push-token count:
 
+- **Non-zero BIP141 witness reserved value** (deviating from standard `0x00 * 32`): identical custom marker → **`84.0`** (`wt 1.90`, `high`); distinct non-zero values → **`16.0`** (`wt 1.70`, `high`); custom non-zero vs. standard all-zero → **`20.0`** (`wt 1.40`, `medium`).
 - Two different known pools → **`8.0`** (`wt 2.10`, `high`).
 - Tagged public pool vs. untagged/solo wallet → **`14.0`** (`wt 1.70`, `high`).
 - **Same public pool:** capped at **`66.0`** (`wt 1.20`, `medium`, if ASCII tag Jaccard `≥ 0.75` and AuxPoW matches) or **`52.0`** (`wt 1.00`, distinct worker sub-tags), and `scorer.py` automatically emits a **public-pool caveat** clarifying shared pool infrastructure ≠ unique physical device.
 - **Custom non-pool ASCII tags:** Jaccard `≥ 0.60` → **`88.0`** (`wt 2.00`, `high`); disjoint custom tags → **`15.0`** (`wt 1.80`, `high`); one custom-tagged vs. untagged → **`20.0`** (`wt 1.50`, `medium`).
-- **Both untagged:** Matching `(tx_version, tx_locktime, sequence)`, push-token count, and AuxPoW → **`64.0`** (`wt 0.75`, `medium`); different template → **`24.0`** (`wt 1.20`, `medium`).
+- **Both untagged:** Mismatched AuxPoW `(merkle_size, merkle_nonce)` geometry → **`16.0`** (`wt 1.60`, `high`); matching custom AuxPoW geometry (`merkle_size > 1` or `merkle_nonce ≠ 0`) → **`82.0`** (`wt 1.70`, `medium`); canonical vs. non-minimal `OP_PUSHDATA` mismatch → **`34.0`** (`wt 0.90`, `medium`); matching `(tx_version, tx_locktime, sequence)`, push-token count, and AuxPoW → **`64.0`** (`wt 0.75`, `medium`); different template → **`24.0`** (`wt 1.20`, `medium`).
 
 ### Accuracy & Drawbacks
 
@@ -51,34 +52,41 @@ Layer 2 examines mining software configuration, pool infrastructure markers, mer
 
 ---
 
-## 3. Coinbase Outputs & Merged Mining (`coinbase_outputs`)
+## 3. Coinbase Outputs, Unspent P2PK Keys & Output Ordering (`coinbase_outputs`)
 
-**Score Range:** `12.0–82.0` · **Weight:** `0.20–1.40` · **Confidence:** `low` to `high` · **Spec:** BIP141 SegWit & Sidechain Merged-Mining Commitments
+**Score Range:** `12.0–98.0` · **Weight:** `0.20–3.00` · **Confidence:** `low` to `high` · **Spec:** P2PK Key Encoding, BIP141 SegWit & Sidechain Merged-Mining Commitments
 
 ### How It Works
 
-`decode_op_returns` detects `witness_commitment` (`aa21a9ed`), `RSKBLOCK`, `syscoin`, `EXSAT`, `COREDAO`, `omni`, or raw 4-byte `OP_RETURN` prefixes alongside payout script types (`p2pk`, `p2pkh`, `p2sh`, `v0_p2wpkh`, `v0_p2wsh`, `v1_p2tr`). Strips universal `witness_commitment` first and computes Jaccard similarity over non-SegWit merged-mining protocols:
+Inspects **unspent P2PK coinbase `scriptPubKey` outputs** directly (zero outgoing spends required!), coinbase output slot ordering (`payout>op_return:witness_commitment` vs. reversed), and `OP_RETURN` merged-mining protocols (`RSKBLOCK`, `syscoin`, `EXSAT`, `COREDAO`, `omni`, or raw 4-byte prefixes):
 
-- Exact merged-mining match (`Jaccard = 1.0`) → **`82.0`** (`wt 1.40`, `medium`); partial overlap → **`48.0`** (`wt 1.00`); disjoint merged-mining stacks → **`12.0`** (`wt 1.40`, `high`).
-- SegWit-only on both → neutral **`52.0`** (`wt 0.20`, `low`).
+- **Zero-Spend Exact Unspent P2PK Public Key Reuse:** Identical raw 65B or 33B P2PK public key across two targets → **`98.0`** (`wt 3.00`, `high` cryptographic match).
+- **Zero-Spend Unspent P2PK Format Mismatch:** `65B` uncompressed (`04...`) vs. `33B` compressed (`02/03...`, Bitcoin v0.6.0 boundary) → **`22.0`** (`wt 1.40`, `high`).
+- Exact non-SegWit merged-mining match (`Jaccard = 1.0`) → **`82.0`** (`wt 1.40`, `medium`); partial overlap → **`48.0`** (`wt 1.00`); disjoint merged-mining stacks → **`12.0`** (`wt 1.40`, `high`).
+- Divergent multi-output slot ordering (`output_order_signature`) → **`24.0`** (`wt 1.10`, `medium`); SegWit-only on both → neutral **`52.0`** (`wt 0.20`, `low`).
 - Disjoint payout script types (`payout_a ∩ payout_b = ∅`) → **`20.0`** (`wt 1.00`, `medium`); compatible payout types → **`60.0`** (`wt 0.45`, `low`).
 
 ### Accuracy & Drawbacks
 
-- Strong infrastructure separator across modern sidechain stacks and payout eras.
-- **Drawbacks:** Pool-software level rather than ASIC-level (multiple independent pools merge-mine `RSKBLOCK` or `COREDAO`); enabling a new sidechain or upgrading payout addresses from `P2PKH` to `P2WPKH` triggers divergence; non-discriminating across 2009–2011 (all `P2PK`).
+- Cryptographic-grade zero-spend match when custom miners reuse a hardcoded P2PK coinbase key; strong infrastructure separator across modern sidechain stacks, output orderings, and payout eras.
+- **Drawbacks:** Pool-software level rather than ASIC-level for merged-mining tags; enabling a new sidechain or upgrading payout addresses from `P2PKH` to `P2WPKH` triggers divergence; standard 2009–2011 miners generated fresh uncompressed `P2PK` keys per block.
 
 ---
 
-## 4. Block Construction Policy (`block_policy`)
+## 4. Intra-Block Transaction Policy & Template Ordering (`block_policy`)
 
-**Score Range:** `28.0–62.0` · **Weight:** `0.20–0.65` · **Confidence:** `low`
+**Score Range:** `16.0–84.0` · **Weight:** `0.20–1.50` · **Confidence:** `low` to `medium`
 
 ### How It Works
 
-Compares empty-block fraction (`tx_count ≤ 1`) and mean block weight utilization (`mean(min(1.0, weight / 4,000,000))`). Era gaps `> 1 year` score **`35.0`** (`wt 0.20`). Within overlapping eras (`≤ 1 year`), matching within `±15%` on both metrics scores **`62.0`** (`wt 0.50`, `low`); divergence scores **`28.0`** (`wt 0.65`, `low`).
+Era gaps `> 1 year` score **`35.0`** (`wt 0.20`). For non-empty target blocks (`tx_count ≥ 2`, `≤ 5` mined blocks per target), MinerDNA samples page 0 of block transactions (`/block/{hash}/txs`) via `extract_block_template_fingerprint` — extracting software/node fingerprints from **other users' transactions inside the block** even when the miner's wallet made **0 outgoing transactions**:
+
+- **Transaction Ordering Rule (Spearman $\rho$ over fee-rate vs. block index):** Classifies `feerate_desc` (modern Bitcoin Core `0.13+`), legacy `priority_mixed` (`0.3.20–0.12` zero-fee priority area followed by fee-sorted tail), `non_feerate_or_permuted` (custom pool template or Covert AsicBoost Merkle permutation), or `uniform_feerate`.
+- **Historical Soft-Cap Tiers & Zero-Fee Inclusion:** Classifies `cap_50kb`, `cap_250kb`, `cap_500kb`, `cap_750kb`, `cap_1mb`, `segwit_full`, and whether zero-fee transactions were admitted.
+- **Rare Fee-Forfeiture Quirk (`coinbase_payout_sats < subsidy + sampled_fees`):** Matching underpaid/fee-forfeiture quirk → **`82.0`** (`wt 1.50`, `medium`); one forfeiting while the other claims normally → **`22.0`** (`wt 1.30`, `medium`).
+- Matching rare ordering/soft-cap policies scores up to **`84.0`** (`wt 1.35`, `medium`), while divergent templates score down to **`16.0`**. Empty `1`-tx blocks fall back to empty-block rate and mean weight utilization (**`62.0`** / **`28.0`**, `low`).
 
 ### Accuracy & Drawbacks
 
-- Intentionally MinerDNA's lightest software check (`low` confidence, `wt ≤ 0.65`).
-- **Drawbacks:** Dominated by external network mempool demand (nearly empty blocks in 2009; `~99.8%` full blocks today), making unrelated miners match trivially; highly sensitive to a single empty block in small `2–3` block samples.
+- Breaks the `1-block / 0-tx` blind spot on non-empty blocks (2010–present) without requiring any wallet spends.
+- **Drawbacks:** Empty 1-tx blocks (most 2009 blocks) have no intra-block transactions to sort and fall back to low-weight fullness; modern blocks overwhelmingly share standard Bitcoin Core `feerate_desc` ordering.

@@ -79,3 +79,13 @@ Neither `12tLs9c...` (`92` txs) nor `1KbrSKr...` (`112` txs) mined blocks (`mine
 - **Habit Capping (`23.6`):** Satoshi Block `#9` and Slush Pool 2012 both happened to share legacy OpenSSL High-S signatures (`ecdsa = 72.0`) and zero-fee `v1` habits (`tx_behavior = 62.0`), lifting `onchain_score` to `67.8`. Because neither is Strong On-Chain proof, `scorer.py` limited the adjustment to `±5` pts and kept the pair at **`23.6/100` (`Independent / Unrelated`)**.
 
 </details>
+
+## Automated Verification Suite (`77` Tests Passing)
+
+In addition to live mainnet benchmarks, MinerDNA is continuously verified by **`77` automated `pytest` tests** across `13` test modules:
+
+| Test Group | Count | Scope Covered |
+| :--- | :--- | :--- |
+| **Fast Offline Suite (`pytest -m "not live"`)** | **`75`** | Full branch coverage across all 18 analyzers, Patoshi Layer 0 attribution, 7 single-block/zero-tx & RTC crystal-clock drift tests (`test_single_block_forensics.py`), XEC Chronik protobuf + BCH/BSV/CLAM/BTG forks, Dust/CoinJoin/Hub/Single-Block-Ceiling shields, 4-hop bidirectional BFS, `EraIndex` SQLite round-trips, Arkham provenance, PDF/HTML/JSON reports, web UI & `/docs` proxy |
+| **Live Mainnet Calibration (`@pytest.mark.live`)** | **`2`** | End-to-end live mainnet calibration (`Satoshi vs. Hal Finney vs. modern pools` and `2010 CPU vs. GPU` calibration) |
+| **Total Automated Verification** | **`77`** | **`77 passed`** with zero regressions across core forensics, CLI, and web APIs |

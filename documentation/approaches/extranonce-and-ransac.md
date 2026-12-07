@@ -34,17 +34,17 @@ Before BIP34 activated at block `#227,836` (March 2013), Bitcoin's coinbase `scr
 
 ---
 
-## 2. Neighbor RANSAC ExtraNonce Cloud (`neighbor_ransac_cloud`)
+## 2. Neighbor RANSAC ExtraNonce Cloud & Track-Level Cohort Expansion (`neighbor_ransac_cloud`)
 
 **Analyzer:** `analyze_neighbor_ransac_cloud` (`analyzer.py`, `miner_forensics/context_cloud.py`)  
-**Category:** `miner_hardware` · **Score Range:** `14.0–92.0` · **Weight:** `2.00–2.40` · **Confidence:** `high`  
-**Cited Research:** [Lerner (2013)](../research/citations.md), [OrganOfCorti & TechMiX (2014)](../research/citations.md), [BitMEX Research (2018)](../research/citations.md)
+**Category:** `miner_hardware` · **Score Range:** `12.0–92.0` · **Weight:** `1.05–2.40` · **Confidence:** `low` to `high`  
+**Cited Research:** [Lerner (2013, 2020 Machine, 2020 Timestamps)](../research/citations.md), [OrganOfCorti & TechMiX (2014)](../research/citations.md), [BitMEX Research (2018)](../research/citations.md)
 
 ### Plain-Language Explanation
 
-When two 2009–2012 wallets each mined only **1 block**, direct regression cannot tell whether both blocks sit on the same CPU run. `neighbor_ransac_cloud` fetches surrounding pre-BIP34 blocks (`±N` via `--neighbor-window`, `--deep`, or offline [Era Index Mode](../services/era-index-mode.md)) and fits piecewise linear RANSAC slopes across the entire neighborhood. Even for **non-Patoshi** 2009–2012 miners, embedding both 1-block targets inside the same `10+`-inlier linear track proves continuous shared execution, while separate concurrent tracks cleanly separate simultaneous rigs.
+When two 2009–2012 wallets each mined only **1 block**, direct regression cannot tell whether both blocks sit on the same CPU run. `neighbor_ransac_cloud` fetches surrounding pre-BIP34 blocks (`±N` via `--neighbor-window`, `--deep`, or offline [Era Index Mode](../services/era-index-mode.md)) and fits piecewise linear RANSAC slopes across the entire neighborhood. Even when a miner **rebooted their machine** between Block A and Block B (creating two non-overlapping tracks weeks apart), **Track-Level Cohort Expansion (`N = 1 → N = 20+`)** compares the full sibling tracks around each single-block wallet—unlocking physical hashrate matching, 2-sample KS nonce tests, clock skew, circadian phase, and **unsynced RTC crystal-clock drift extrapolation (`ppm`)**.
 
-### Piecewise RANSAC Algorithm (`fit_ransac_extranonce_tracks`)
+### Piecewise RANSAC & Cohort Expansion Algorithm (`fit_ransac_extranonce_tracks`, `compare_track_cohorts`)
 
 ```mermaid
 flowchart LR
@@ -52,12 +52,17 @@ flowchart LR
     Pairs --> Tol["Gather Inliers within max(5, min(35, 0.04*Δen))"]
     Tol --> Walk["Contiguous Walk: Break on Reboot Drop > 5 or Gap > 3d"]
     Walk --> Fit["Require >= 4 Inliers & OLS R² >= 0.85"]
-    Fit --> Peel["Accept Track, Remove Inliers & Repeat (Up to 10 Tracks)"]
+    Fit --> Peel["Accept Track + Fit Cohort & RTC Drift (ppm), Remove & Repeat"]
 ```
 
 - **Shared RANSAC track:** **`92.0`** (`inliers ≥ 6` and `R² ≥ 0.95`) or **`88.0`** (`wt 2.40`, `high`).
 - **Separate concurrent tracks** with overlapping height intervals: **`14.0`** (`wt 2.00`, `high`).
-- **Disabled or no track overlap:** **`N/A`** (`wt 0.00`).
+- **Non-overlapping tracks across a reboot (Track-Level Cohort Expansion):** `compare_track_cohorts` compares both recovered sibling cohorts (`≤ 365d` apart) across:
+  1. **Implied physical MH/s hashrate ratio** (`≤ 1.35×` match vs. `≥ 3.2×` mismatch),
+  2. **Cohort hardware regime & 2-sample KS nonce distributions** (Patoshi vs. non-Patoshi cohort hard contradiction → **`12.0`**; `host_le_cpu` vs. `bytereverse_gpu` contradiction → **`16.0`**),
+  3. **Cohort NTP clock-skew & circadian phase alignment**, and
+  4. **Unsynced RTC crystal-clock drift extrapolation** (`fit_clock_drift_ppm` using Theil-Sen regression on two-sided residuals against competing neighbor blocks, excluding the track's own heights; extrapolates Track A's offset + `ppm` drift onto Track B within `≤ 90d` only when statistically significant above noise).
+- **Disabled or missing track on either side:** **`N/A`** (`wt 0.00`).
 
 ### Accuracy & Drawbacks
 

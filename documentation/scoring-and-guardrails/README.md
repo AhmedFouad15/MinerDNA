@@ -7,7 +7,7 @@ icon: shield-halved
 
 **Module:** `miner_forensics/scorer.py` (`score_pair`, `cluster_wallets`, `build_cluster_attributions`)
 
-A flat average across 18 heterogeneous signals would allow weak software defaults (like shared zero-fee `v1` transactions or matching continental timezones) to dilute strong physical divergence—or falsely merge unrelated wallets. MinerDNA uses a **decomposed two-track scoring model** paired with four hard anti-false-positive guardrails.
+A flat average across 18 heterogeneous signals would allow weak software defaults (like shared zero-fee `v1` transactions or matching continental timezones) to dilute strong physical divergence—or falsely merge unrelated wallets. MinerDNA uses a **decomposed two-track scoring model** paired with **five hard anti-false-positive guardrails** (including the Single-Block / Zero-Tx Information Ceiling).
 
 ## Decomposed Two-Track Architecture
 
@@ -43,13 +43,15 @@ flowchart TD
 | **Strong On-Chain Only** (`miner_score = N/A`) | `onchain_score`; floor `≥ 85.0` if `max_strong_onchain ≥ 90.0` | Links non-mining whale or treasury wallets via direct graph, peel-chain, dormancy, or fork evidence. |
 | **Supporting Habits Only** | Hard cap `min(55.0, onchain_score)` | Guarantees weak timezone (`circadian_sleep`) or client defaults (`tx_behavior`) can never cross the `65.0` cluster boundary. |
 | **Multi-Year Era-Gap Guard** | If `era_gap > 5.0 years` and no strong on-chain `≥ 75.0` → hard cap `min(35.0, overall)` | Blocks implausible single-machine attributions across multi-year hardware generations. |
+| **Single-Block Information Ceiling** | If both wallets have `1` mined block, `0` outgoing txs, and no breakthrough signal → hard cap `min(62.0, overall)` (`low` confidence) | Prevents two generic unspent single-block wallets from crossing the `65.0` cluster boundary on `v1`/empty defaults alone. |
 
-## Four Built-In Anti-False-Positive Shields
+## Five Built-In Anti-False-Positive Shields
 
 1. **Tribute / Dust Spam Hygiene (`is_dust_or_spam_tx`):** Filters incoming unsolicited receipts `< 50,000 sats` (or `< 100,000 sats` in `≥ 10`-output batches), stopping dusting campaigns from bridging Satoshi/whale wallets.
 2. **CoinJoin Exclusion (`_is_likely_coinjoin`):** Excludes multi-party mixing transactions (`≥ 10` input addresses and `≥ 3` equal-value outputs) from CIOH co-spends and sweep/funder graphs.
 3. **Dust-Aware Exchange-Hub Shield (`_assess_hop_address`):** Halts multi-hop traversal at high-degree hubs (`> 10` real non-dust txs or `> 200` raw txs) while rescuing dusted personal wallets (`≤ 200` raw, `≤ 10` non-dust).
 4. **Public-Pool & Patoshi Divergence Caveats:** Automatically caps same-public-pool `coinbase_structure` scores (`≤ 66.0`) and emits explicit caveats when comparing shared pools, single-block samples, blocks `> #20,000` (BitMEX sensitivity), or Patoshi vs. Non-Patoshi early miners.
+5. **Single-Block / Zero-Tx Information Ceiling (`score_pair`):** When both wallets only mined `1` unspent block with `0` outgoing transactions and show no breakthrough corroboration (`neighbor_ransac_cloud ≥ 72`, `extranonce_continuity ≥ 80`, `nonce_patterns ≥ 80`, `coinbase_structure ≥ 80`, `coinbase_outputs ≥ 80`, `block_policy ≥ 74`, `version_rolling ≥ 80`, `clock_skew_and_era ≥ 76`, or Strong On-Chain proof), `overall` is capped at **`62.0`** (`low` confidence) with an explicit caveat.
 
 ## Verdict Bands & Connected-Component Clustering
 

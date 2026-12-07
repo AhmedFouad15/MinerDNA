@@ -135,34 +135,36 @@ python -m miner_forensics cache-clear
 ## Forensic Signals & Satoshi Attribution Analyzed (16 / 16 Approaches Covered Across 18 Analyzers)
 
 0. **Per-Wallet Satoshi / Patoshi Attribution (`patoshi.py`)**: Scores each wallet against published Patoshi criteria — active block window (`0..54,316`), OrganOfCorti/TechMiX nonce LSB subranges (`[0..9] U [19..58]`), zero timestamp inversions, 300s inter-block floor (`>= #500`), coinbase spend dormancy (Whale Alert 2020), and BitMEX Research (2018) late-window sensitivity caveats.
-1. **Nonce & Patoshi LSB Distribution (`nonce_patterns`)**: Checks restricted 32-bit nonce byte patterns (such as the historical Patoshi `[0..9] U [19..58]` LSB band and subbands) and runs Kolmogorov-Smirnov distribution tests when sample sizes permit.
+1. **Nonce & Patoshi LSB Distribution (`nonce_patterns`)**: Checks restricted 32-bit nonce byte patterns (Patoshi `[0..9] U [19..58]` LSB band and subbands), era-calibrated Bayesian Patoshi likelihood ratios (`~5.09x` in-band vs `~0.006x` gap), invariant fixed nonce bitmasks, and Kolmogorov-Smirnov distribution tests when sample sizes permit.
 2. **Nonce Hex Nibbles (`nonce_nibbles`)**: Tests Oskarsdottir & Mallett (2021) Z-Anomaly (penultimate zero) and P-Anomaly (first-nibble `0..3`) distributions.
 3. **CPU vs. 2010 GPU Hardware Generation (`hardware_generation`)**: Classifies 2009–mid-2010 host little-endian CPUs (`MSB < 16`) vs. late-2010 `ByteReverse`/`getwork` GPUs (`LSB < 16` outside Patoshi) and rapid multi-GPU `extraNonce` turnover.
 4. **ExtraNonce Continuity & Implied Hash Rate (`extranonce_continuity`)**: In pre-BIP34 blocks, interleaves timestamps and coinbase `extraNonce` values across wallets to detect continuous linear progression and estimate implied device MH/s; post-BIP34 compares Stratum `extraNonce` slot sizes.
-5. **Neighbor-Block RANSAC Slope Cloud (`neighbor_ransac_cloud`)**: Fetches `+-N` surrounding pre-BIP34 blocks (`--neighbor-window 50` / `--deep`) and decomposes continuous linear extraNonce slopes via RANSAC to match even 1-block non-Patoshi wallets.
-6. **Version-Rolling / AsicBoost Bitmasks (`version_rolling`)**: Decomposes block `nVersion` into BIP320 (`0x1fffe000`) and non-standard firmware bits.
-7. **Coinbase Pool & Template Structure (`coinbase_structure`)**: Parses BIP34 height, push tokens, ASCII pool/worker tags, AuxPoW commitments (`fabe6d6d`), witness data, and tx version/sequence defaults.
-8. **Coinbase Output & Merged-Mining Protocols (`coinbase_outputs`)**: Identifies SegWit witness commitments, `RSKBLOCK`, `syscoin`, `EXSAT`, `COREDAO`, and payout script types.
-9. **Clock Skew & Temporal Era (`clock_skew_and_era`)**: Penalizes multi-year gaps (implausible for one physical device) and compares `timestamp - mediantime` distributions.
+5. **Neighbor-Block RANSAC Slope Cloud & Track-Level Cohort Expansion (`neighbor_ransac_cloud`)**: Fetches `+-N` surrounding pre-BIP34 blocks (`--neighbor-window 50` / `--deep`) and decomposes continuous linear extraNonce slopes via RANSAC to match even 1-block non-Patoshi wallets — and applies **Track-Level Cohort Expansion (`N=1 -> N=20+`)** with Theil-Sen unsynced RTC crystal-drift extrapolation (`ppm/day`) to bridge reboot-separated single-block tracks.
+6. **Version-Rolling / AsicBoost Bitmasks (`version_rolling`)**: Decomposes block `nVersion` into BIP320 (`0x1fffe000`) and non-standard firmware bits, and excludes disjoint multi-block BIP320 rolling masks.
+7. **Coinbase Pool, AuxPoW Geometry & Witness Structure (`coinbase_structure`)**: Parses BIP34 height, push tokens, ASCII pool/worker tags, full AuxPoW commitments (`fabe6d6d` + `merkle_size` & `merkle_nonce`), non-minimal `OP_PUSHDATA` push quirks, `extraNonce` byte offsets, BIP141 non-zero witness reserved values, and tx version/sequence defaults.
+8. **Coinbase Outputs, Unspent P2PK Keys & Ordering (`coinbase_outputs`)**: Inspects zero-spend unspent P2PK exact public key reuse (`98.0`) and `65B` uncompressed vs. `33B` compressed formats (`22.0`), coinbase output slot ordering, SegWit witness commitments, `RSKBLOCK`, `syscoin`, `EXSAT`, `COREDAO`, and payout script types.
+9. **Clock Skew, Two-Sided Bracket Outliers & Temporal Era (`clock_skew_and_era`)**: Penalizes multi-year gaps, computes two-sided neighbor-bracket residuals (`h-1/h+1` or `h-5..h+5`) to catch extreme unsynced PC fast-clock spikes (`t[h+1] < t[h]`) and slow-clock dips (`t[h] < t[h-1]`) while keeping normal NTP-synced PCs strictly neutral (`|r| < 360s`), and compares `timestamp - mediantime` distributions.
 10. **Inter-Block Time Differences (`block_time_differences`)**: Tests cross-wallet timestamp inversions (Lerner 2020), consecutive ultra-short intervals (Neudecker & Hartenstein 2019; Li et al. 2020), Patoshi `>= 300s` floor consistency, and UTC schedule cosine similarity.
-11. **Block Construction Policy (`block_policy`)**: Compares empty-block rate and weight utilization within overlapping eras.
+11. **Intra-Block Transaction Policy & Template Ordering (`block_policy`)**: Fingerprints transaction selection & Spearman fee-rate ordering (`feerate_desc`, legacy `priority_mixed`, `non_feerate_or_permuted`), historical block soft-cap tiers (`50KB`–`3.99M WU`), zero-fee inclusion, rare coinbase fee-forfeiture quirks, and block fullness — working even on 1-block 0-tx wallets.
 12. **On-Chain Transaction Graph + Dust Hygiene (`onchain_graph`)**: Detects Common-Input-Ownership (CIOH) co-spends (excluding CoinJoin heuristics), direct transfers, shared sweep destinations, and shared non-dust funding sources (filtering `<50,000` sat tribute/spam dust).
 13. **Dust-Aware Guarded Multi-Hop & Bidirectional BFS (`peel_chain_2hop`)**: Expands up to `--trace-hops 4` (`2` forward sweep/change hops + `2` backward funding hops) via meet-in-the-middle BFS across non-hub addresses, rescuing dusted early wallets whose non-dust activity stays `<= 10` txs while blocking exchange hubs (Kappos et al. 2022 `findNext2`; Moser & Narayanan 2022).
 14. **ECDSA DER Signature Forensics (`ecdsa_signatures`)**: Parses outgoing DER `(r, s)` signatures for legacy High-S, modern Low-R grinding, DER byte lengths, `65B`/`33B` pubkeys, and nonce `r`-value collisions (Breitner & Heninger 2019).
 15. **Synchronized Dormant Awakening (`dormant_awakening`)**: Detects long-dormant (`>= 1y`) wallets awakening in the same block window without co-spending.
-16. **Cross-Chain Hard-Fork Key Reuse (`crosschain_fork_reuse`)**: Queries Bitcoin Cash (Haskoin) and Bitcoin SV (WhatsOnChain) with `--cross-chain` / `--deep` to detect shared post-fork key sweeps.
+16. **Cross-Chain Fork & Airdrop Key Reuse (`crosschain_fork_reuse`)**: Queries Bitcoin Cash (Haskoin), Bitcoin SV (WhatsOnChain), live eCash/XEC (Chronik protobuf), and optional May 2014 CLAM airdrop & Bitcoin Gold (BTG) ledgers with `--cross-chain` / `--deep` to detect shared post-fork/airdrop key sweeps even when BTC never moved.
 17. **Circadian Rhythm & Sleep-Window Profiling (`circadian_sleep`)**: Applies finite-sample Rayleigh tests, circular `6h/8h` sleep-gap scans (including Karaivanov's `05:00-11:00 UTC` benchmark), and Mardia–Watson–Wheeler two-sample tests across outgoing spends, `extraNonce` restarts, and mined blocks.
 18. **Wallet Construction & Pubkey-Era Habits (`tx_behavior`)**: Supporting comparison of outgoing tx versions, RBF, anti-fee-sniping locktime, BIP69 ordering, guarded change index bias (`GetRand(2)` vs. fixed index), zero/legacy fee tiers, and `65B` uncompressed vs. `33B` compressed pubkeys.
 
-## Testing
+## Testing (77 Automated Tests)
 
-Run the fast offline test suite (unit, branch-coverage, mocked HTTP fetcher/fork/CLI, PDF/HTML export, and ~200-tx Satoshi-era & adversarial scenario tests):
+MinerDNA ships with **77 automated tests** across 13 test modules (**75 offline** unit, branch-coverage, single-block/zero-tx, two-sided RTC crystal-clock drift, XEC protobuf / CLAM / BTG fork, mocked HTTP fetcher/CLI, PDF/HTML export, web UI & `/docs` proxy, and Satoshi-era adversarial scenario tests + **2 live Bitcoin mainnet** calibration tests).
+
+Run the fast **75-test** offline suite:
 
 ```bash
 pytest -v -m "not live"
 ```
 
-Run the full suite including live Bitcoin mainnet calibration smoke tests (`blockchain.info` / `blockstream.info` / `mempool.space`):
+Run the full **77-test** suite including live Bitcoin mainnet calibration smoke tests (`blockchain.info` / `blockstream.info` / `mempool.space`):
 
 ```bash
 pytest -v
@@ -172,4 +174,5 @@ pytest -v
 
 - Bitcoin blocks contain **no explicit hardware IDs** (no CPU/GPU serial numbers, MAC addresses, or IPs).
 - Modern pool mining hides individual worker hardware behind the pool's own coinbase template; two wallets paid by the same public pool share pool-level signatures, not proof of one physical device.
-- Uniform random 32-bit nonces across standard ASICs are non-discriminating and are deliberately given low weight.
+- Uniform random 32-bit nonces across standard ASICs and NTP-synced PC clocks are non-discriminating and are kept neutral / low-weight.
+- **Single-Block Information Ceiling:** Two unspent 1-block wallets with 0 outgoing transactions and no distinguishing RANSAC track/cohort, Patoshi, fork/airdrop spend, custom coinbase/P2PK/AuxPoW/witness marker, outlier two-sided PC clock, or intra-block template match are explicitly capped at `<= 62.0` (`low` confidence) below the `65.0` clustering threshold to prevent false positives.

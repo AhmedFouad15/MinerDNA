@@ -13,8 +13,8 @@ Layer 1 inspects immutable Proof-of-Work artifacts stamped directly into Bitcoin
 
 | Analyzer ID | Primary Era | Max Weight | Best Used For | Core Citations |
 | :--- | :--- | :--- | :--- | :--- |
-| `nonce_patterns` | 2009–2010 (`< #50k`) & multi-block biased hardware | `2.40` | Identifying Patoshi vs. non-Patoshi miners & biased firmware | [Lerner 2013/2019; OrganOfCorti 2014](../research/citations.md) |
+| `nonce_patterns` | 2009–2010 (`< #50k`) & multi-block biased hardware | `2.40` | Bayesian Patoshi LRs, OrganOfCorti sub-bands, and invariant fixed nonce bitmasks | [Lerner 2013/2019; OrganOfCorti 2014](../research/citations.md) |
 | `nonce_nibbles` | 2009–2011 (`≥ 4` blocks/wallet) | `1.40` | Detecting penultimate-zero (Z) and first-nibble (P) hardware quirks | [Oskarsdottir & Mallett 2021](../research/citations.md) |
 | `hardware_generation` | 2009–2013 CPU/GPU transition & modern contrast | `1.35` | Ruling out incompatible hardware eras & endianness flips | [2010 GPU Pioneers; Lerner 2020](../research/citations.md) |
 | `extranonce_continuity` | Pre-BIP34 (`< #227,836`) & Stratum slot widths | `2.60` | Proving uninterrupted single-process RAM counter runs | [Lerner 2013/2020; BitMEX 2018](../research/citations.md) |
-| `neighbor_ransac_cloud` | Pre-BIP34 (`< #227,836`) via `±N` or Era Index | `2.40` | Linking 1-block early wallets onto continuous multi-block tracks | [Lerner 2013; OrganOfCorti 2014; BitMEX 2018](../research/citations.md) |
+| `neighbor_ransac_cloud` | Pre-BIP34 (`< #227,836`) via `±N` or Era Index | `2.40` | Linking 1-block early wallets onto RANSAC tracks, Track-Level Cohort Expansion (`N=1 → N=20+`), and Theil-Sen RTC crystal-drift linking across reboots | [Lerner 2013; OrganOfCorti 2014; BitMEX 2018](../research/citations.md) |

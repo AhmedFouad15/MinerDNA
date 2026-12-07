@@ -9,24 +9,32 @@ Layer 3 extracts temporal physics from block header timestamps (`nTime`) and cir
 
 ---
 
-## 1. Clock Skew & Mining Era (`clock_skew_and_era`)
+## 1. Clock Skew, Two-Sided Bracket Outliers & Mining Era (`clock_skew_and_era`)
 
-**Category:** `miner_hardware` · **Score Range:** `8.0–64.0` · **Weight:** `0.20–1.70` · **Confidence:** `low` to `high`  
+**Category:** `miner_hardware` · **Score Range:** `8.0–78.0` · **Weight:** `0.20–1.70` · **Confidence:** `low` to `high`  
 **Cited Research:** [Lerner (2020 Timestamps)](../research/citations.md), [arXiv:2501.11091 (2025)](../research/citations.md)
 
 ### How It Works
 
-Computes `era_gap_years` between the two wallets' mined block time intervals and each block's header clock offset relative to Median Time Past (`skew = timestamp − mediantime`, where `mediantime` is the median of the previous 11 blocks):
+Combines three temporal checks:
 
-- **Gap `> 5.0 years`:** **`8.0`** (`wt 1.70`, `high`) — also triggers `scorer.py`'s global **Era-Gap Guard** capping overall score at **`≤ 35.0`** unless strong on-chain proof (`≥ 75.0`) exists.
-- **Gap `1.0–5.0 years`:** **`25.0`** (`wt 1.10`, `medium`).
-- **Co-temporal (`≤ 1.0 year`) with `≥ 4` blocks each:** Runs a two-sided Mann-Whitney U test (`stats.mannwhitneyu`). Significant divergence (`p < 0.03` and median skew diff `> 600s`) → **`24.0`** (`wt 1.00`, `medium`); consistent offset (`diff ≤ 240s`) → **`64.0`** (`wt 0.55`, `medium`).
-- **Co-temporal small sample (`< 4` blocks):** `diff ≤ 300s` → **`60.0`** (`wt 0.35`); `diff ≤ 1500s` → **`54.0`** (`wt 0.20`); `diff > 1500s` → **`32.0`** (`wt 0.50`), all `low`.
+1. **Multi-Year Era Gap:**
+   - **Gap `> 5.0 years`:** **`8.0`** (`wt 1.70`, `high`) — triggers `scorer.py`'s global **Era-Gap Guard** (`≤ 35.0`) unless strong on-chain proof (`≥ 75.0`) exists.
+   - **Gap `1.0–5.0 years`:** **`25.0`** (`wt 1.10`, `medium`).
+2. **Two-Sided Neighbor-Bracket Outlier PC Clock Detector (`compute_two_sided_clock_residual`):**
+   - Because Median Time Past lags real UTC time by `~55` minutes, MinerDNA computes the symmetric two-sided residual `r(h) = t(h) − t_neighbors(h)` using Theil-Sen interpolation over surrounding competing blocks (`h-5..h+5` excluding the target's own heights) or the immediate `(h-1, h+1)` midpoint.
+   - Explicitly flags **fast-clock spikes** (`r ≥ +600s` with next-block reversal `t[h+1] < t[h]`) and **slow-clock dips** (`r ≤ −600s` with parent reversal `t[h] < t[h-1]`).
+   - **Strict NTP Dead-Zone (`|r| < 360s`):** Normal NTP-synced PCs and modern ASIC `nTime` rolling remain completely neutral (zero false clustering).
+   - **Matching extreme outlier PC clocks** (same direction, within `max(180s, 25%)`): **`78.0`** (`wt 1.45`, `medium`, both reversal-confirmed) or **`72.0`** (`wt 1.15`).
+   - **Outlier PC vs. synced/opposite clock (`≤ 90 days`):** **`16.0`** (`wt 1.60`, `high` exclusion).
+3. **Median Time Past Fallback (`skew = timestamp − mediantime`):**
+   - **Co-temporal (`≤ 1.0 year`) with `≥ 4` blocks each:** Two-sided Mann-Whitney U test (`p < 0.03` and `> 600s` diff → **`24.0`**, `wt 1.00`; `diff ≤ 240s` → **`64.0`**, `wt 0.55`).
+   - **Small sample (`< 4` blocks, synced):** `diff ≤ 300s` → **`60.0`** (`wt 0.35`); `diff ≤ 1500s` → **`54.0`** (`wt 0.20`); `diff > 1500s` → **`32.0`** (`wt 0.50`), all `low`.
 
 ### Accuracy & Drawbacks
 
-- Highly reliable **temporal impossibility filter** ruling out one physical rig operating across multi-year spans.
-- **Drawbacks:** NTP-synced clocks naturally agree (non-unique positive signal); modern ASIC `nTime` rolling alters header timestamps intentionally; Poisson block-spacing variance swings `nTime − mediantime` by `1,000+` seconds on 1–2 block samples; separates physical devices rather than long-term human owners who later buy newer rigs.
+- Highly reliable **temporal impossibility filter** and strong single-block separator when one PC had an unsynced/misconfigured BIOS clock.
+- **Drawbacks:** Properly NTP-synced clocks (~90%+ of post-2012 blocks) sit inside the `±360s` dead-zone and provide no positive uniqueness; raw sub-minute quartz crystal drift (`~1–9 s/day`) is buried under `±600s` Poisson block intervals unless aggregated across multi-block RANSAC tracks (`fit_clock_drift_ppm` in [ExtraNonce & RANSAC](extranonce-and-ransac.md)) or paired with external P2P first-seen relay logs.
 
 ---
 

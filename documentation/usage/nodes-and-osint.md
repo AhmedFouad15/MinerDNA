@@ -5,7 +5,7 @@ icon: server
 
 # Local Nodes, Backends & Arkham OSINT
 
-By default, MinerDNA works out of the box over public mainnet endpoints with automatic multi-provider failover (`blockchain.info` oldest+newest legacy paging → `blockstream.info` → `mempool.space` → Haskoin BCH → WhatsOnChain BSV), persistent SQLite caching (`cache.sqlite`), and per-host token-bucket rate limiting (`HostRateLimiter`).
+By default, MinerDNA works out of the box over public mainnet endpoints with automatic multi-provider failover (`blockchain.info` oldest+newest legacy paging → `blockstream.info` → `mempool.space` → Haskoin BCH → WhatsOnChain BSV → live eCash/XEC Chronik protobuf API), persistent SQLite caching (`cache.sqlite`), and per-host token-bucket rate limiting (`HostRateLimiter`). Optional self-hosted endpoints (`MINERDNA_CLAM_API_URL`, `MINERDNA_BTG_API_URL`, `MINERDNA_AUXPOW_API_URL`) unlock CLAM (2014), Bitcoin Gold (2017), and AuxPoW sidechain queries when available.
 
 For large watchlists (`10–200` targets) or bulk Era Index ingestion (`#0..#227,835`), pairing MinerDNA with local infrastructure removes external rate limits completely—`localhost` endpoints automatically bypass MinerDNA's outbound rate limiter.
 
