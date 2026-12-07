@@ -36,6 +36,7 @@ from miner_forensics.extractor import (
     build_coinbase_info,
     classify_scriptpubkey_hex,
     detect_guarded_change_output,
+    extract_block_template_fingerprint,
     is_dust_or_spam_tx,
 )
 from miner_forensics.fork_checker import CrossChainForkFetcher
@@ -454,12 +455,25 @@ class BitcoinFetcher:
                 self.cache.set_block_hash(int(hdr["height"]), bhash)
         return headers_list
 
+    def fetch_block_txs_sample(self, block_hash: str) -> list[dict[str, Any]]:
+        """Fetch page 0 (up to 25 txs) of a block via Esplora for intra-block ordering/fee-policy forensics."""
+        cache_key = f"block_txs0:{block_hash}"
+        cached = self.cache.get_address_data(cache_key)
+        if isinstance(cached, list):
+            return cached
+        data = self._get_esplora(f"/block/{block_hash}/txs", expect_json=True)
+        if not isinstance(data, list):
+            return []
+        self.cache.set_address_data(cache_key, data)
+        return data
+
     def build_block_record(
         self,
         block_hash: str | None = None,
         height: int | None = None,
         fetch_prev_timestamp: bool = True,
         persist_era_index: bool = True,
+        fetch_block_template: bool = False,
     ) -> BlockRecord:
         if block_hash is None and height is None:
             raise ValueError("Either block_hash or height must be provided")
@@ -513,6 +527,26 @@ class BitcoinFetcher:
             if addr and addr not in payout_addresses:
                 payout_addresses.append(addr)
 
+        tx_count = int(header.get("tx_count") or 0)
+        blk_size = int(header.get("size") or 0)
+        blk_weight = int(header.get("weight") or 0)
+
+        block_template: dict[str, Any] = {}
+        if fetch_block_template and tx_count >= 2 and self.rpc_client is None and self.electrum_client is None:
+            try:
+                sample_txs = self.fetch_block_txs_sample(str(header["id"]))
+                if sample_txs:
+                    block_template = extract_block_template_fingerprint(
+                        sample_txs,
+                        height=blk_height,
+                        block_size=blk_size,
+                        block_weight=blk_weight,
+                        tx_count=tx_count,
+                        coinbase_payout_sats=coinbase_info.coinbase_payout_sats,
+                    )
+            except Exception:
+                block_template = {}
+
         rec = BlockRecord(
             block_hash=str(header["id"]),
             height=blk_height,
@@ -523,13 +557,14 @@ class BitcoinFetcher:
             nonce=int(header["nonce"]),
             bits=int(header["bits"]),
             difficulty=float(header.get("difficulty") or 0.0),
-            tx_count=int(header.get("tx_count") or 0),
-            size=int(header.get("size") or 0),
-            weight=int(header.get("weight") or 0),
+            tx_count=tx_count,
+            size=blk_size,
+            weight=blk_weight,
             merkle_root=str(header.get("merkle_root") or ""),
             previousblockhash=prev_hash,
             coinbase=coinbase_info,
             payout_addresses=payout_addresses,
+            block_template=block_template,
         )
         if persist_era_index and self.era_index is not None and rec.height < BIP34_ACTIVATION_HEIGHT:
             self.era_index.put_block(rec)
@@ -1306,7 +1341,11 @@ class BitcoinFetcher:
         kind, normalized = validate_target(target)
         if kind == "block":
             height = int(normalized)
-            block_rec = self.build_block_record(height=height, fetch_prev_timestamp=True)
+            block_rec = self.build_block_record(
+                height=height,
+                fetch_prev_timestamp=True,
+                fetch_block_template=True,
+            )
             payout_hint = ", ".join(block_rec.payout_addresses[:2]) if block_rec.payout_addresses else "unparsed"
             neighbors = (
                 self.fetch_neighbor_window([height], window=neighbor_window)
@@ -1380,6 +1419,7 @@ class BitcoinFetcher:
             coinbase_refs = _sample_chronological(coinbase_refs, self.max_blocks)
 
         fetch_prev = len(coinbase_refs) <= 25
+        fetch_tpl = len(coinbase_refs) <= 5
         mined_blocks: list[BlockRecord] = []
         if coinbase_refs:
             with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
@@ -1389,6 +1429,7 @@ class BitcoinFetcher:
                         block_hash=bhash,
                         height=bheight,
                         fetch_prev_timestamp=fetch_prev,
+                        fetch_block_template=fetch_tpl,
                     )
                     for bheight, bhash in coinbase_refs
                 ]

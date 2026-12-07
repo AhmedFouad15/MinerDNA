@@ -22,6 +22,16 @@ from miner_forensics.models import (
 from miner_forensics.patoshi import PATOSHI_MAX_HEIGHT, assess_satoshi_attribution
 
 
+def _has_outgoing_tx(wallet: WalletProfile) -> bool:
+    """Return True if wallet has at least one non-coinbase outgoing spend transaction."""
+    for tx in wallet.txs:
+        if tx.is_coinbase:
+            continue
+        if any(inp.address == wallet.target_id for inp in tx.inputs):
+            return True
+    return False
+
+
 def _weighted_mean(signals: list[SignalResult]) -> float | None:
     active = [s for s in signals if s.score is not None and s.weight > 0.0]
     if not active:
@@ -161,6 +171,41 @@ def score_pair(
                 "At least one target has only 1 mined block analyzed; statistical nonce/clock tests have limited sample size."
             )
 
+    # Single-Block / Zero-Tx Information Ceiling Guardrail:
+    # Two unspent 1-block wallets with 0 outgoing txs and no distinguishing breakthrough signal
+    # cannot be reliably clustered on generic v1/empty/clock compatibility alone.
+    single_unspent_ceiling_hit = False
+    if (
+        len(wa.mined_blocks) == 1
+        and len(wb.mined_blocks) == 1
+        and not _has_outgoing_tx(wa)
+        and not _has_outgoing_tx(wb)
+        and not has_strong_onchain
+    ):
+        sig_by_name = {s.name: s for s in signals}
+        has_breakthrough = any(
+            (sig_by_name.get(name) is not None)
+            and (sig_by_name[name].score is not None)
+            and (float(sig_by_name[name].score or 0.0) >= thresh)
+            for name, thresh in (
+                ("neighbor_ransac_cloud", 72.0),
+                ("extranonce_continuity", 80.0),
+                ("nonce_patterns", 80.0),
+                ("coinbase_structure", 80.0),
+                ("coinbase_outputs", 80.0),
+                ("block_policy", 74.0),
+                ("version_rolling", 80.0),
+            )
+        )
+        if not has_breakthrough and overall > 62.0:
+            overall = 62.0
+            single_unspent_ceiling_hit = True
+            caveats.append(
+                "Single-block information ceiling reached: both wallets mined only 1 unspent block with 0 outgoing "
+                "transactions and no distinguishing RANSAC track, cohort expansion, fork/airdrop spend, custom "
+                "coinbase/P2PK/AuxPoW marker, or intra-block template fingerprint — score capped below cluster threshold."
+            )
+
     if wa.notes or wb.notes:
         if any("sampled" in n or "analyzed" in n for n in wa.notes + wb.notes):
             caveats.append("Partial transaction history window analyzed; deeper un-fetched txs could exist.")
@@ -190,7 +235,9 @@ def score_pair(
 
     overall = round(max(0.0, min(100.0, overall)), 1)
     verdict = _determine_verdict(overall, has_evidence)
-    confidence = _determine_confidence(wa, wb, signals, overall, has_evidence)
+    confidence: ConfidenceLevel = (
+        "low" if single_unspent_ceiling_hit else _determine_confidence(wa, wb, signals, overall, has_evidence)
+    )
 
     return PairAnalysis(
         wallet_a=wa.target_id,

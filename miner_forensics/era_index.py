@@ -39,6 +39,15 @@ def _deserialize_block_record(raw_json: str) -> BlockRecord:
         payout_script_types=list(cb_d.get("payout_script_types") or []),
         vout_count=int(cb_d.get("vout_count") or 0),
         scriptsig_hex=str(cb_d.get("scriptsig_hex") or ""),
+        auxpow_merkle_size=cb_d.get("auxpow_merkle_size"),
+        auxpow_merkle_nonce=cb_d.get("auxpow_merkle_nonce"),
+        coinbase_pubkey_format=str(cb_d.get("coinbase_pubkey_format") or ""),
+        coinbase_pubkey_hex=str(cb_d.get("coinbase_pubkey_hex") or ""),
+        non_minimal_push=bool(cb_d.get("non_minimal_push")),
+        extra_nonce_offset=cb_d.get("extra_nonce_offset"),
+        witness_reserved_nonzero=bool(cb_d.get("witness_reserved_nonzero")),
+        output_order_signature=str(cb_d.get("output_order_signature") or ""),
+        coinbase_payout_sats=int(cb_d.get("coinbase_payout_sats") or 0),
     )
     return BlockRecord(
         block_hash=str(d["block_hash"]),
@@ -57,6 +66,7 @@ def _deserialize_block_record(raw_json: str) -> BlockRecord:
         previousblockhash=d.get("previousblockhash"),
         coinbase=cb,
         payout_addresses=list(d.get("payout_addresses") or []),
+        block_template=dict(d.get("block_template") or {}),
     )
 
 

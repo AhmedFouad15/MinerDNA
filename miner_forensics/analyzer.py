@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from scipy import stats
 
-from miner_forensics.context_cloud import fit_ransac_extranonce_tracks
+from miner_forensics.context_cloud import compare_track_cohorts, fit_ransac_extranonce_tracks
 from miner_forensics.extractor import (
     BIP34_ACTIVATION_HEIGHT,
     extract_circadian_profile,
@@ -87,6 +87,19 @@ def analyze_nonce_patterns(wa: WalletProfile, wb: WalletProfile) -> SignalResult
     subbands_a = dict(Counter(patoshi_lsb_subband(b.nonce) for b in blocks_a))
     subbands_b = dict(Counter(patoshi_lsb_subband(b.nonce) for b in blocks_b))
 
+    # Era-calibrated Bayesian Patoshi likelihood ratio (per-block LR ~ 5.09x in-band vs ~0.006x in [10..18] gap)
+    def _patoshi_bayesian_lr(blks: list[BlockRecord]) -> float:
+        lr = 1.0
+        for blk in blks:
+            lsb = blk.nonce & 0xFF
+            if is_patoshi_lsb(blk.nonce):
+                lr *= 0.995 / PATOSHI_BAND_PROB
+            elif 10 <= lsb <= 18:
+                lr *= 0.0005 / (9.0 / 256.0)
+            else:
+                lr *= 0.0045 / (197.0 / 256.0)
+        return lr
+
     evidence: dict[str, Any] = {
         "patoshi_lsb_rate_a": round(pat_a, 4),
         "patoshi_lsb_rate_b": round(pat_b, 4),
@@ -97,6 +110,26 @@ def analyze_nonce_patterns(wa: WalletProfile, wb: WalletProfile) -> SignalResult
         "subbands_a": subbands_a,
         "subbands_b": subbands_b,
     }
+    if max_h_a < 55_000 and max_h_b < 55_000:
+        lr_a = _patoshi_bayesian_lr(blocks_a)
+        lr_b = _patoshi_bayesian_lr(blocks_b)
+        evidence["bayesian_patoshi_lr_a"] = round(min(1e9, lr_a), 4)
+        evidence["bayesian_patoshi_lr_b"] = round(min(1e9, lr_b), 4)
+    if len(blocks_a) >= 4 and len(blocks_b) >= 4:
+        or_a = 0
+        and_a = 0xFFFFFFFF
+        for b in blocks_a:
+            or_a |= b.nonce
+            and_a &= b.nonce
+        or_b = 0
+        and_b = 0xFFFFFFFF
+        for b in blocks_b:
+            or_b |= b.nonce
+            and_b &= b.nonce
+        evidence["nonce_fixed_zero_bits_a"] = hex((~or_a) & 0xFFFFFFFF)
+        evidence["nonce_fixed_zero_bits_b"] = hex((~or_b) & 0xFFFFFFFF)
+        evidence["nonce_fixed_one_bits_a"] = hex(and_a)
+        evidence["nonce_fixed_one_bits_b"] = hex(and_b)
 
     # Early CPU / Patoshi-era restricted nonce LSB signature
     if max_h_a < 50_000 and max_h_b < 50_000:
@@ -523,6 +556,26 @@ def analyze_version_rolling(wa: WalletProfile, wb: WalletProfile) -> SignalResul
             evidence=evidence,
         )
 
+    bip320_a = mask_a & 0x1FFFE000
+    bip320_b = mask_b & 0x1FFFE000
+    overlap = bip320_a & bip320_b
+    evidence["bip320_bit_overlap"] = hex(overlap)
+    evidence["bip320_popcount_a"] = int(bip320_a.bit_count())
+    evidence["bip320_popcount_b"] = int(bip320_b.bit_count())
+    if len(blocks_a) >= 4 and len(blocks_b) >= 4 and bip320_a and bip320_b and overlap == 0:
+        return SignalResult(
+            name="version_rolling",
+            category="miner_software",
+            score=26.0,
+            weight=1.1,
+            confidence="medium",
+            summary=(
+                f"Disjoint BIP320 AsicBoost version-rolling bitmasks ({hex(bip320_a)} vs {hex(bip320_b)} "
+                "across multi-block samples)."
+            ),
+            evidence=evidence,
+        )
+
     return SignalResult(
         name="version_rolling",
         category="miner_software",
@@ -558,6 +611,24 @@ def analyze_coinbase_structure(wa: WalletProfile, wb: WalletProfile) -> SignalRe
     tx_tpl_b = {(b.coinbase.tx_version, b.coinbase.tx_locktime, b.coinbase.sequence) for b in blocks_b}
     token_counts_a = {len(b.coinbase.push_tokens) for b in blocks_a}
     token_counts_b = {len(b.coinbase.push_tokens) for b in blocks_b}
+    aux_geom_a = {
+        (b.coinbase.auxpow_merkle_size, b.coinbase.auxpow_merkle_nonce)
+        for b in blocks_a
+        if b.coinbase.auxpow_merkle_size is not None and b.coinbase.auxpow_merkle_nonce is not None
+    }
+    aux_geom_b = {
+        (b.coinbase.auxpow_merkle_size, b.coinbase.auxpow_merkle_nonce)
+        for b in blocks_b
+        if b.coinbase.auxpow_merkle_size is not None and b.coinbase.auxpow_merkle_nonce is not None
+    }
+    wit_nz_a = {b.coinbase.witness_hex.lower() for b in blocks_a if b.coinbase.witness_reserved_nonzero and b.coinbase.witness_hex}
+    wit_nz_b = {b.coinbase.witness_hex.lower() for b in blocks_b if b.coinbase.witness_reserved_nonzero and b.coinbase.witness_hex}
+    has_wit_a = any(bool(b.coinbase.witness_hex) for b in blocks_a)
+    has_wit_b = any(bool(b.coinbase.witness_hex) for b in blocks_b)
+    non_min_a = any(b.coinbase.non_minimal_push for b in blocks_a)
+    non_min_b = any(b.coinbase.non_minimal_push for b in blocks_b)
+    en_off_a = sorted({b.coinbase.extra_nonce_offset for b in blocks_a if b.coinbase.extra_nonce_offset is not None})
+    en_off_b = sorted({b.coinbase.extra_nonce_offset for b in blocks_b if b.coinbase.extra_nonce_offset is not None})
 
     evidence: dict[str, Any] = {
         "pools_a": sorted(pools_a),
@@ -567,7 +638,49 @@ def analyze_coinbase_structure(wa: WalletProfile, wb: WalletProfile) -> SignalRe
         "auxpow": [aux_a, aux_b],
         "tx_template_a": [list(t) for t in sorted(tx_tpl_a)],
         "tx_template_b": [list(t) for t in sorted(tx_tpl_b)],
+        "auxpow_geometry_a": [list(g) for g in sorted(aux_geom_a)],
+        "auxpow_geometry_b": [list(g) for g in sorted(aux_geom_b)],
+        "witness_reserved_nonzero": [bool(wit_nz_a), bool(wit_nz_b)],
+        "non_minimal_push": [non_min_a, non_min_b],
+        "extra_nonce_offsets_a": en_off_a[:6],
+        "extra_nonce_offsets_b": en_off_b[:6],
     }
+
+    # Rare BIP141 non-zero SegWit witness reserved value marker (overwhelmingly 0x00*32 on standard nodes)
+    if wit_nz_a and wit_nz_b:
+        shared_wit = wit_nz_a & wit_nz_b
+        if shared_wit:
+            return SignalResult(
+                name="coinbase_structure",
+                category="miner_software",
+                score=84.0,
+                weight=1.9,
+                confidence="high",
+                summary="Identical non-zero BIP141 coinbase witness reserved value across both targets.",
+                evidence=evidence,
+                citations=["romiti_2019"],
+            )
+        return SignalResult(
+            name="coinbase_structure",
+            category="miner_software",
+            score=16.0,
+            weight=1.7,
+            confidence="high",
+            summary="Distinct custom non-zero BIP141 coinbase witness reserved values.",
+            evidence=evidence,
+            citations=["romiti_2019"],
+        )
+    if bool(wit_nz_a) != bool(wit_nz_b) and has_wit_a and has_wit_b:
+        return SignalResult(
+            name="coinbase_structure",
+            category="miner_software",
+            score=20.0,
+            weight=1.4,
+            confidence="medium",
+            summary="One target embeds a custom non-zero BIP141 witness reserved value while the other uses all-zeros.",
+            evidence=evidence,
+            citations=["romiti_2019"],
+        )
 
     if pools_a and pools_b:
         shared_pools = pools_a & pools_b
@@ -659,9 +772,51 @@ def analyze_coinbase_structure(wa: WalletProfile, wb: WalletProfile) -> SignalRe
         )
 
     # Both untagged (common in early Satoshi/CPU era or plain solo node templates)
+    if aux_geom_a and aux_geom_b:
+        shared_geom = aux_geom_a & aux_geom_b
+        if not shared_geom:
+            return SignalResult(
+                name="coinbase_structure",
+                category="miner_software",
+                score=16.0,
+                weight=1.6,
+                confidence="high",
+                summary=(
+                    f"Mismatched AuxPoW merged-mining tree geometry "
+                    f"({sorted(aux_geom_a)[0]} vs {sorted(aux_geom_b)[0]})."
+                ),
+                evidence=evidence,
+                citations=["romiti_2019"],
+            )
+        if any(sz > 1 or nonce_v != 0 for sz, nonce_v in shared_geom):
+            sample_g = sorted(shared_geom)[0]
+            return SignalResult(
+                name="coinbase_structure",
+                category="miner_software",
+                score=82.0,
+                weight=1.7,
+                confidence="medium",
+                summary=(
+                    f"Matching custom AuxPoW merged-mining geometry "
+                    f"(merkle_size={sample_g[0]}, merkle_nonce={hex(sample_g[1])})."
+                ),
+                evidence=evidence,
+                citations=["romiti_2019"],
+            )
+
     tpl_match = bool(tx_tpl_a & tx_tpl_b)
     tok_match = bool(token_counts_a & token_counts_b)
     if tpl_match and tok_match and aux_a == aux_b:
+        if non_min_a != non_min_b:
+            return SignalResult(
+                name="coinbase_structure",
+                category="miner_software",
+                score=34.0,
+                weight=0.9,
+                confidence="medium",
+                summary="Divergent coinbase scriptSig push encoding (canonical vs non-minimal OP_PUSHDATA).",
+                evidence=evidence,
+            )
         return SignalResult(
             name="coinbase_structure",
             category="miner_software",
@@ -700,13 +855,54 @@ def analyze_coinbase_outputs(wa: WalletProfile, wb: WalletProfile) -> SignalResu
     protos_b = {p for b in blocks_b for p in b.coinbase.op_return_protocols}
     payout_a = {pt for b in blocks_a for pt in b.coinbase.payout_script_types}
     payout_b = {pt for b in blocks_b for pt in b.coinbase.payout_script_types}
+    pk_fmts_a = {b.coinbase.coinbase_pubkey_format for b in blocks_a if b.coinbase.coinbase_pubkey_format}
+    pk_fmts_b = {b.coinbase.coinbase_pubkey_format for b in blocks_b if b.coinbase.coinbase_pubkey_format}
+    pks_a = {b.coinbase.coinbase_pubkey_hex.lower() for b in blocks_a if b.coinbase.coinbase_pubkey_hex}
+    pks_b = {b.coinbase.coinbase_pubkey_hex.lower() for b in blocks_b if b.coinbase.coinbase_pubkey_hex}
+    orders_a = {b.coinbase.output_order_signature for b in blocks_a if b.coinbase.output_order_signature}
+    orders_b = {b.coinbase.output_order_signature for b in blocks_b if b.coinbase.output_order_signature}
 
     evidence = {
         "op_return_a": sorted(protos_a),
         "op_return_b": sorted(protos_b),
         "payout_types_a": sorted(payout_a),
         "payout_types_b": sorted(payout_b),
+        "p2pk_pubkey_formats_a": sorted(pk_fmts_a),
+        "p2pk_pubkey_formats_b": sorted(pk_fmts_b),
+        "output_orders_a": sorted(orders_a)[:4],
+        "output_orders_b": sorted(orders_b)[:4],
     }
+
+    # Zero-spend cryptographic proof: identical raw unspent P2PK coinbase public key across targets
+    shared_pks = pks_a & pks_b
+    if shared_pks and wa.target_id != wb.target_id:
+        evidence["shared_unspent_p2pk_pubkeys"] = [pk[:24] + "..." for pk in sorted(shared_pks)[:3]]
+        return SignalResult(
+            name="coinbase_outputs",
+            category="miner_software",
+            score=98.0,
+            weight=3.0,
+            confidence="high",
+            summary="Identical unspent P2PK coinbase public key detected across both targets (zero-spend cryptographic match).",
+            evidence=evidence,
+            citations=["romiti_2019"],
+        )
+
+    # Zero-spend unspent P2PK key format divergence (65B uncompressed vs 33B compressed — Bitcoin v0.6.0 boundary)
+    if pk_fmts_a and pk_fmts_b and not (pk_fmts_a & pk_fmts_b):
+        return SignalResult(
+            name="coinbase_outputs",
+            category="miner_software",
+            score=22.0,
+            weight=1.4,
+            confidence="high",
+            summary=(
+                f"Unspent P2PK coinbase pubkey format mismatch ({sorted(pk_fmts_a)[0]} vs {sorted(pk_fmts_b)[0]} "
+                "— distinct client key-generation era)."
+            ),
+            evidence=evidence,
+            citations=["romiti_2019"],
+        )
 
     non_segwit_a = protos_a - {"witness_commitment"}
     non_segwit_b = protos_b - {"witness_commitment"}
@@ -746,7 +942,18 @@ def analyze_coinbase_outputs(wa: WalletProfile, wb: WalletProfile) -> SignalResu
             evidence=evidence,
         )
 
-    # No merged-mining OP_RETURN tags; check witness_commitment & payout types
+    # No merged-mining OP_RETURN tags; check witness_commitment, output ordering, & payout types
+    if orders_a and orders_b and any(">" in o for o in orders_a | orders_b) and not (orders_a & orders_b):
+        return SignalResult(
+            name="coinbase_outputs",
+            category="miner_software",
+            score=24.0,
+            weight=1.1,
+            confidence="medium",
+            summary=f"Divergent coinbase output slot ordering ({sorted(orders_a)[0]} vs {sorted(orders_b)[0]}).",
+            evidence=evidence,
+        )
+
     if protos_a == {"witness_commitment"} and protos_b == {"witness_commitment"}:
         return SignalResult(
             name="coinbase_outputs",
@@ -946,6 +1153,101 @@ def analyze_block_policy(wa: WalletProfile, wb: WalletProfile) -> SignalResult:
 
     empty_diff = abs(empty_a - empty_b)
     util_diff = abs(util_a - util_b)
+
+    # Intra-block transaction selection, ordering & fee-claim forensics (works even for 1-block 0-tx wallets)
+    tpls_a = [b.block_template for b in blocks_a if b.block_template]
+    tpls_b = [b.block_template for b in blocks_b if b.block_template]
+    if tpls_a and tpls_b:
+        modes_a = {str(t.get("ordering_mode") or "") for t in tpls_a if t.get("ordering_mode") and t.get("ordering_mode") != "insufficient_txs"}
+        modes_b = {str(t.get("ordering_mode") or "") for t in tpls_b if t.get("ordering_mode") and t.get("ordering_mode") != "insufficient_txs"}
+        caps_a = {str(t.get("soft_cap_tier") or "") for t in tpls_a if t.get("soft_cap_tier")}
+        caps_b = {str(t.get("soft_cap_tier") or "") for t in tpls_b if t.get("soft_cap_tier")}
+        zfee_a = any(bool(t.get("includes_zero_fee")) for t in tpls_a)
+        zfee_b = any(bool(t.get("includes_zero_fee")) for t in tpls_b)
+        forfeit_a = any(t.get("fee_claim_status") in ("underpaid_below_subsidy", "forfeited_tx_fees") for t in tpls_a)
+        forfeit_b = any(t.get("fee_claim_status") in ("underpaid_below_subsidy", "forfeited_tx_fees") for t in tpls_b)
+        evidence.update(
+            {
+                "ordering_modes_a": sorted(modes_a),
+                "ordering_modes_b": sorted(modes_b),
+                "soft_cap_tiers_a": sorted(caps_a),
+                "soft_cap_tiers_b": sorted(caps_b),
+                "includes_zero_fee": [zfee_a, zfee_b],
+                "fee_forfeiture_quirk": [forfeit_a, forfeit_b],
+            }
+        )
+
+        # Rare custom miner fee-forfeiture / underpaid-coinbase quirk
+        if forfeit_a and forfeit_b:
+            return SignalResult(
+                name="block_policy",
+                category="miner_software",
+                score=82.0,
+                weight=1.5,
+                confidence="medium",
+                summary="Both targets share the rare fee-forfeiture / underpaid-coinbase template quirk.",
+                evidence=evidence,
+                citations=["romiti_2019"],
+            )
+        if forfeit_a != forfeit_b:
+            return SignalResult(
+                name="block_policy",
+                category="miner_software",
+                score=22.0,
+                weight=1.3,
+                confidence="medium",
+                summary="Divergent coinbase fee-claim discipline (one forfeits fees/subsidy while the other claims normally).",
+                evidence=evidence,
+                citations=["romiti_2019"],
+            )
+
+        pts = 52.0
+        notes_tpl: list[str] = []
+        if modes_a and modes_b:
+            shared_modes = modes_a & modes_b
+            if shared_modes:
+                rare_mode = any(m in ("priority_mixed", "non_feerate_or_permuted") for m in shared_modes)
+                pts += 24.0 if rare_mode else 10.0
+                notes_tpl.append(f"matching tx ordering ({sorted(shared_modes)[0]})")
+            else:
+                pts -= 24.0
+                notes_tpl.append(f"divergent tx ordering ({sorted(modes_a)[0]} vs {sorted(modes_b)[0]})")
+
+        specific_caps = {"cap_50kb", "cap_250kb", "cap_500kb", "cap_750kb"}
+        if caps_a & caps_b & specific_caps:
+            pts += 12.0
+            notes_tpl.append(f"matching soft-cap ({sorted(caps_a & caps_b & specific_caps)[0]})")
+        elif (caps_a & specific_caps) and (caps_b & specific_caps) and not (caps_a & caps_b):
+            pts -= 16.0
+            notes_tpl.append("distinct historical block soft-caps")
+
+        if zfee_a != zfee_b and (modes_a or modes_b):
+            pts -= 8.0
+            notes_tpl.append("zero-fee inclusion mismatch")
+        elif zfee_a and zfee_b:
+            pts += 6.0
+            notes_tpl.append("both include zero-fee txs")
+
+        if empty_diff <= 0.15 and util_diff <= 0.15:
+            pts += 4.0
+        else:
+            pts -= 8.0
+
+        tpl_score = round(max(16.0, min(84.0, pts)), 1)
+        tpl_weight = 1.35 if (tpl_score >= 74.0 or tpl_score <= 28.0) else 0.85
+        tpl_conf = "medium" if (tpl_score >= 74.0 or tpl_score <= 28.0) else "low"
+        detail_txt = "; ".join(notes_tpl) if notes_tpl else f"{util_a:.1%} vs {util_b:.1%}"
+        return SignalResult(
+            name="block_policy",
+            category="miner_software",
+            score=tpl_score,
+            weight=tpl_weight,
+            confidence=tpl_conf,
+            summary=f"Intra-block template analysis: {detail_txt}.",
+            evidence=evidence,
+            citations=["romiti_2019"],
+        )
+
     if empty_diff <= 0.15 and util_diff <= 0.15:
         return SignalResult(
             name="block_policy",
@@ -1571,7 +1873,8 @@ def analyze_neighbor_ransac_cloud(wa: WalletProfile, wb: WalletProfile) -> Signa
             citations=["lerner_2013", "organofcorti_2014", "bitmex_2018"],
         )
 
-    # Check if A and B sit on distinct concurrent tracks at overlapping times
+    # Check if A and B sit on distinct concurrent tracks at overlapping times,
+    # or apply Track-Level Cohort Expansion (N=1 -> N=20+) across non-overlapping rebooted tracks
     if tracks_a and tracks_b:
         for ta in tracks_a:
             for tb in tracks_b:
@@ -1589,6 +1892,22 @@ def analyze_neighbor_ransac_cloud(wa: WalletProfile, wb: WalletProfile) -> Signa
                         evidence=evidence,
                         citations=["lerner_2013", "bitmex_2018"],
                     )
+
+        # Non-overlapping tracks (e.g., separated by a machine reboot) -> Track-Level Cohort Expansion
+        best_ta = max(tracks_a, key=lambda t: (t.get("inlier_count", 0), t.get("r2", 0.0)))
+        best_tb = max(tracks_b, key=lambda t: (t.get("inlier_count", 0), t.get("r2", 0.0)))
+        cohort_res = compare_track_cohorts(best_ta, best_tb)
+        evidence.update(cohort_res["evidence"])
+        return SignalResult(
+            name="neighbor_ransac_cloud",
+            category="miner_hardware",
+            score=float(cohort_res["score"]),
+            weight=float(cohort_res["weight"]),
+            confidence=cohort_res["confidence"],
+            summary=str(cohort_res["summary"]),
+            evidence=evidence,
+            citations=["lerner_2013", "organofcorti_2014", "lerner_2020_machine", "lerner_2020_timestamps"],
+        )
 
     return SignalResult(
         name="neighbor_ransac_cloud",
@@ -1825,7 +2144,7 @@ def analyze_dormant_awakening(wa: WalletProfile, wb: WalletProfile) -> SignalRes
 
 
 def analyze_crosschain_fork_reuse(wa: WalletProfile, wb: WalletProfile) -> SignalResult:
-    """Detect shared key control revealed by post-fork BCH or BSV consolidations/sweeps."""
+    """Detect shared key control revealed by post-fork BCH, BSV, eCash (XEC), CLAM (2014), or BTG sweeps."""
     fa = wa.fork_activity or {}
     fb = wb.fork_activity or {}
     if not fa.get("checked") or not fb.get("checked"):
@@ -1835,19 +2154,36 @@ def analyze_crosschain_fork_reuse(wa: WalletProfile, wb: WalletProfile) -> Signa
             score=None,
             weight=0.0,
             confidence="low",
-            summary="Skipped: cross-chain BCH/BSV check not enabled (run with --cross-chain / --deep).",
+            summary="Skipped: cross-chain BCH/BSV/XEC/CLAM check not enabled (run with --cross-chain / --deep).",
         )
 
     bch_a = fa.get("bch") or {}
     bch_b = fb.get("bch") or {}
     bsv_a = fa.get("bsv") or {}
     bsv_b = fb.get("bsv") or {}
+    xec_a = fa.get("xec") or {}
+    xec_b = fb.get("xec") or {}
+    clam_a = fa.get("clam") or {}
+    clam_b = fb.get("clam") or {}
+    btg_a = fa.get("btg") or {}
+    btg_b = fb.get("btg") or {}
 
     shared_bch_spends = sorted(set(bch_a.get("post_fork_spend_txids") or []) & set(bch_b.get("post_fork_spend_txids") or []))
     shared_bsv_spends = sorted(set(bsv_a.get("post_fork_spend_txids") or []) & set(bsv_b.get("post_fork_spend_txids") or []))
+    shared_xec_spends = sorted(set(xec_a.get("post_fork_spend_txids") or []) & set(xec_b.get("post_fork_spend_txids") or []))
+    shared_clam_spends = sorted(set(clam_a.get("post_fork_spend_txids") or []) & set(clam_b.get("post_fork_spend_txids") or []))
+    shared_btg_spends = sorted(set(btg_a.get("post_fork_spend_txids") or []) & set(btg_b.get("post_fork_spend_txids") or []))
+
     shared_bch_co = sorted(set(bch_a.get("co_input_addresses") or []) & set(bch_b.get("co_input_addresses") or []))
+    shared_xec_co = sorted(set(xec_a.get("co_input_addresses") or []) & set(xec_b.get("co_input_addresses") or []))
+    shared_clam_co = sorted(set(clam_a.get("co_input_addresses") or []) & set(clam_b.get("co_input_addresses") or []))
+    shared_btg_co = sorted(set(btg_a.get("co_input_addresses") or []) & set(btg_b.get("co_input_addresses") or []))
+
     shared_bch_sweeps = sorted(set(bch_a.get("sweep_destinations") or []) & set(bch_b.get("sweep_destinations") or []))
     shared_bsv_sweeps = sorted(set(bsv_a.get("sweep_destinations") or []) & set(bsv_b.get("sweep_destinations") or []))
+    shared_xec_sweeps = sorted(set(xec_a.get("sweep_destinations") or []) & set(xec_b.get("sweep_destinations") or []))
+    shared_clam_sweeps = sorted(set(clam_a.get("sweep_destinations") or []) & set(clam_b.get("sweep_destinations") or []))
+    shared_btg_sweeps = sorted(set(btg_a.get("sweep_destinations") or []) & set(btg_b.get("sweep_destinations") or []))
 
     cash_a = bch_a.get("cashaddr")
     cash_b = bch_b.get("cashaddr")
@@ -1859,63 +2195,125 @@ def analyze_crosschain_fork_reuse(wa: WalletProfile, wb: WalletProfile) -> Signa
         wa.target_id in (bsv_b.get("sweep_destinations") or [])
         or wb.target_id in (bsv_a.get("sweep_destinations") or [])
     )
+    xec_direct = (
+        wa.target_id in (xec_b.get("direct_recipients") or [])
+        or wb.target_id in (xec_a.get("direct_recipients") or [])
+    )
+    clam_addr_a = clam_a.get("clam_address")
+    clam_addr_b = clam_b.get("clam_address")
+    clam_direct = (
+        (clam_addr_a and clam_addr_a in (clam_b.get("sweep_destinations") or []))
+        or (clam_addr_b and clam_addr_b in (clam_a.get("sweep_destinations") or []))
+    )
 
     evidence: dict[str, Any] = {
         "shared_bch_spends": shared_bch_spends[:5],
         "shared_bsv_spends": shared_bsv_spends[:5],
+        "shared_xec_spends": shared_xec_spends[:5],
+        "shared_clam_spends": shared_clam_spends[:5],
+        "shared_btg_spends": shared_btg_spends[:5],
         "shared_bch_co_inputs": shared_bch_co[:5],
+        "shared_xec_co_inputs": shared_xec_co[:5],
+        "shared_clam_co_inputs": shared_clam_co[:5],
+        "shared_btg_co_inputs": shared_btg_co[:5],
         "shared_bch_sweeps": shared_bch_sweeps[:5],
         "shared_bsv_sweeps": shared_bsv_sweeps[:5],
+        "shared_xec_sweeps": shared_xec_sweeps[:5],
+        "shared_clam_sweeps": shared_clam_sweeps[:5],
+        "shared_btg_sweeps": shared_btg_sweeps[:5],
         "bch_spends_count": [len(bch_a.get("post_fork_spend_txids") or []), len(bch_b.get("post_fork_spend_txids") or [])],
         "bsv_spends_count": [len(bsv_a.get("post_fork_spend_txids") or []), len(bsv_b.get("post_fork_spend_txids") or [])],
+        "xec_spends_count": [len(xec_a.get("post_fork_spend_txids") or []), len(xec_b.get("post_fork_spend_txids") or [])],
+        "clam_spends_count": [len(clam_a.get("post_fork_spend_txids") or []), len(clam_b.get("post_fork_spend_txids") or [])],
+        "btg_spends_count": [len(btg_a.get("post_fork_spend_txids") or []), len(btg_b.get("post_fork_spend_txids") or [])],
     }
+    if fa.get("derived_addresses") or fb.get("derived_addresses"):
+        evidence["derived_addresses_a"] = fa.get("derived_addresses") or {}
+        evidence["derived_addresses_b"] = fb.get("derived_addresses") or {}
 
-    if shared_bch_spends or shared_bsv_spends:
-        chains = [c for c, lst in (("BCH", shared_bch_spends), ("BSV", shared_bsv_spends)) if lst]
+    spend_chains = [
+        c
+        for c, lst in (
+            ("BCH", shared_bch_spends),
+            ("BSV", shared_bsv_spends),
+            ("XEC", shared_xec_spends),
+            ("CLAM", shared_clam_spends),
+            ("BTG", shared_btg_spends),
+        )
+        if lst
+    ]
+    if spend_chains:
         return SignalResult(
             name="crosschain_fork_reuse",
             category="onchain_graph",
             score=96.0,
             weight=3.0,
             confidence="high",
-            summary=f"Shared post-fork co-spend detected on {'/'.join(chains)} (proves shared BTC key control).",
+            summary=f"Shared post-fork/airdrop co-spend detected on {'/'.join(spend_chains)} (proves shared BTC key control).",
             evidence=evidence,
             citations=["crosschain_fork_reuse", "kalodner_2020"],
         )
 
-    if shared_bch_co:
+    co_chains = [
+        (c, lst)
+        for c, lst in (
+            ("BCH", shared_bch_co),
+            ("XEC", shared_xec_co),
+            ("CLAM", shared_clam_co),
+            ("BTG", shared_btg_co),
+        )
+        if lst
+    ]
+    if co_chains:
+        c_names = "/".join(c for c, _ in co_chains)
+        total_co = sum(len(lst) for _, lst in co_chains)
         return SignalResult(
             name="crosschain_fork_reuse",
             category="onchain_graph",
             score=92.0,
             weight=2.8,
             confidence="high",
-            summary=f"Shared BCH co-input address(es) across post-fork spends ({len(shared_bch_co)}).",
+            summary=f"Shared {c_names} co-input address(es) across post-fork/airdrop spends ({total_co}).",
             evidence=evidence,
             citations=["crosschain_fork_reuse", "kalodner_2020"],
         )
 
-    if shared_bch_sweeps or shared_bsv_sweeps:
-        chains = [c for c, lst in (("BCH", shared_bch_sweeps), ("BSV", shared_bsv_sweeps)) if lst]
+    sweep_chains = [
+        c
+        for c, lst in (
+            ("BCH", shared_bch_sweeps),
+            ("BSV", shared_bsv_sweeps),
+            ("XEC", shared_xec_sweeps),
+            ("CLAM", shared_clam_sweeps),
+            ("BTG", shared_btg_sweeps),
+        )
+        if lst
+    ]
+    if sweep_chains:
         return SignalResult(
             name="crosschain_fork_reuse",
             category="onchain_graph",
             score=86.0,
             weight=2.4,
             confidence="high",
-            summary=f"Shared post-fork consolidation destination(s) on {'/'.join(chains)}.",
+            summary=f"Shared post-fork/airdrop consolidation destination(s) on {'/'.join(sweep_chains)}.",
             evidence=evidence,
             citations=["crosschain_fork_reuse", "kalodner_2020"],
         )
 
-    if bch_direct or bsv_direct:
+    if bch_direct or bsv_direct or xec_direct or clam_direct:
+        dir_chains = [
+            c
+            for c, hit in (("BCH", bch_direct), ("BSV", bsv_direct), ("XEC", xec_direct), ("CLAM", clam_direct))
+            if hit
+        ]
         return SignalResult(
             name="crosschain_fork_reuse",
             category="onchain_graph",
             score=78.0,
             weight=1.8,
             confidence="medium",
-            summary="Direct post-fork transfer observed between targets on BCH/BSV.",
+            summary=f"Direct post-fork/airdrop transfer observed between targets on {'/'.join(dir_chains)}.",
             evidence=evidence,
             citations=["crosschain_fork_reuse", "kalodner_2020"],
         )
@@ -1927,9 +2325,10 @@ def analyze_crosschain_fork_reuse(wa: WalletProfile, wb: WalletProfile) -> Signa
         weight=0.0,
         confidence="low",
         summary=(
-            f"Checked BCH/BSV post-fork activity (spends A={len(bch_a.get('post_fork_spend_txids') or [])}/"
-            f"{len(bsv_a.get('post_fork_spend_txids') or [])}, "
-            f"B={len(bch_b.get('post_fork_spend_txids') or [])}/{len(bsv_b.get('post_fork_spend_txids') or [])}); "
+            f"Checked BCH/BSV/XEC/CLAM/BTG fork activity (spends A={len(bch_a.get('post_fork_spend_txids') or [])}/"
+            f"{len(bsv_a.get('post_fork_spend_txids') or [])}/{len(xec_a.get('post_fork_spend_txids') or [])}, "
+            f"B={len(bch_b.get('post_fork_spend_txids') or [])}/"
+            f"{len(bsv_b.get('post_fork_spend_txids') or [])}/{len(xec_b.get('post_fork_spend_txids') or [])}); "
             "no shared fork consolidation found."
         ),
         evidence=evidence,

@@ -47,20 +47,21 @@ SIGNAL_EXPLANATIONS: dict[str, str] = {
         "linear R^2 fit, and implied CPU/rig hashrate (MH/s); post-BIP34 compares Stratum extraNonce slot widths."
     ),
     "neighbor_ransac_cloud": (
-        "Fetches surrounding pre-BIP34 blocks and fits piecewise linear RANSAC extraNonce tracks to determine "
-        "whether both wallets lie on the exact same continuous CPU/rig run — even with 1 block per wallet."
+        "Fetches surrounding pre-BIP34 blocks and fits piecewise linear RANSAC extraNonce tracks to link "
+        "single-block wallets on the same continuous CPU/rig run, or applies Track-Level Cohort Expansion "
+        "(N=1 -> N=20+) to compare implied hashrate, nonce distributions, clock skew, and circadian phase across reboots."
     ),
     "version_rolling": (
-        "Compares block header nVersion regimes (legacy pre-BIP9 vs. BIP9/AsicBoost) and checks whether "
-        "both targets roll identical standard BIP320 or rare non-BIP320 firmware bits."
+        "Compares block header nVersion regimes (legacy pre-BIP9 vs. BIP9/AsicBoost), checks identical standard "
+        "or rare non-BIP320 firmware bits, and excludes disjoint BIP320 rolling bitmasks across multi-block samples."
     ),
     "coinbase_structure": (
-        "Compares coinbase scriptSig pool tags, custom non-pool ASCII tags, AuxPoW merged-mining commitments, "
-        "witness data, and coinbase transaction version/sequence templates."
+        "Compares coinbase scriptSig pool tags, custom ASCII tags, AuxPoW merged-mining tree geometry "
+        "(merkle size & nonce), non-minimal push opcodes, BIP141 witness reserved values, and tx version/sequence."
     ),
     "coinbase_outputs": (
-        "Compares coinbase OP_RETURN sidechain/merged-mining protocol sets (RSK, Syscoin, ExSat, CoreDAO, "
-        "SegWit witness commitments) and payout script formats (P2PK, P2PKH, P2WPKH, P2TR)."
+        "Compares coinbase OP_RETURN sidechain/merged-mining protocols, unspent P2PK public key reuse and "
+        "65B uncompressed vs. 33B compressed formats, output slot ordering, and payout script types."
     ),
     "clock_skew_and_era": (
         "Measures multi-year mining era gaps (penalizing >5 year gaps as implausible for one physical machine) "
@@ -71,8 +72,8 @@ SIGNAL_EXPLANATIONS: dict[str, str] = {
         "Patoshi >=300-second inter-block floor consistency, consecutive 0..60s burst intervals, and UTC schedules."
     ),
     "block_policy": (
-        "Compares block construction habits within overlapping network eras, including empty-block fraction "
-        "and mean block weight utilization."
+        "Compares intra-block transaction selection & ordering policy (ancestor fee-rate vs. legacy priority vs. "
+        "permuted templates), historical soft-cap tiers, zero-fee inclusion, fee-forfeiture quirks, and block fullness."
     ),
     "onchain_graph": (
         "Checks Common-Input-Ownership (CIOH) co-spends (excluding CoinJoin mixes), direct transfers, "
@@ -91,8 +92,8 @@ SIGNAL_EXPLANATIONS: dict[str, str] = {
         "or destination script format without co-spending inputs."
     ),
     "crosschain_fork_reuse": (
-        "Queries post-fork Bitcoin Cash (Haskoin) and Bitcoin SV (WhatsOnChain) ledgers to catch shared "
-        "private-key consolidations or transfers across fork chains even if BTC coins never co-spent."
+        "Queries post-fork Bitcoin Cash (Haskoin), Bitcoin SV (WhatsOnChain), eCash/XEC (Chronik), and optional "
+        "CLAM (2014 airdrop) & BTG ledgers to catch shared private-key consolidations even when BTC never moved."
     ),
     "circadian_sleep": (
         "Applies finite-sample Rayleigh tests, circular 6h/8h sleep-window scans (plus Karaivanov 05:00-11:00 UTC "

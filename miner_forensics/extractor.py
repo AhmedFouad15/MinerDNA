@@ -59,56 +59,80 @@ _POOL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
-def _read_push_tokens(raw: bytes) -> tuple[list[bytes], bytes]:
-    """Decode Bitcoin script push items safely without crashing on arbitrary bytes."""
+def _read_push_tokens_detailed(raw: bytes) -> tuple[list[bytes], list[int], bool, bytes]:
+    """Decode Bitcoin script push items, recording byte offsets and non-minimal push opcodes."""
     tokens: list[bytes] = []
+    offsets: list[int] = []
+    non_minimal = False
     idx = 0
     total = len(raw)
 
     while idx < total:
+        tok_start = idx
         op = raw[idx]
         idx += 1
         if op == 0x00:
             tokens.append(b"")
+            offsets.append(tok_start)
         elif 0x01 <= op <= 0x4B:
             if idx + op > total:
-                return tokens, raw[idx - 1 :]
-            tokens.append(raw[idx : idx + op])
+                return tokens, offsets, non_minimal, raw[idx - 1 :]
+            tok = raw[idx : idx + op]
+            if op == 1 and 1 <= tok[0] <= 16:
+                non_minimal = True
+            tokens.append(tok)
+            offsets.append(tok_start)
             idx += op
         elif op == 0x4C:  # OP_PUSHDATA1
             if idx + 1 > total:
-                return tokens, raw[idx - 1 :]
+                return tokens, offsets, non_minimal, raw[idx - 1 :]
             size = raw[idx]
             idx += 1
             if idx + size > total:
-                return tokens, raw[idx - 2 :]
+                return tokens, offsets, non_minimal, raw[idx - 2 :]
+            if size <= 75:
+                non_minimal = True
             tokens.append(raw[idx : idx + size])
+            offsets.append(tok_start)
             idx += size
         elif op == 0x4D:  # OP_PUSHDATA2
             if idx + 2 > total:
-                return tokens, raw[idx - 1 :]
+                return tokens, offsets, non_minimal, raw[idx - 1 :]
             size = int.from_bytes(raw[idx : idx + 2], "little")
             idx += 2
             if idx + size > total:
-                return tokens, raw[idx - 3 :]
+                return tokens, offsets, non_minimal, raw[idx - 3 :]
+            if size <= 255:
+                non_minimal = True
             tokens.append(raw[idx : idx + size])
+            offsets.append(tok_start)
             idx += size
         elif op == 0x4E:  # OP_PUSHDATA4
             if idx + 4 > total:
-                return tokens, raw[idx - 1 :]
+                return tokens, offsets, non_minimal, raw[idx - 1 :]
             size = int.from_bytes(raw[idx : idx + 4], "little")
             idx += 4
             if idx + size > total:
-                return tokens, raw[idx - 5 :]
+                return tokens, offsets, non_minimal, raw[idx - 5 :]
+            if size <= 65535:
+                non_minimal = True
             tokens.append(raw[idx : idx + size])
+            offsets.append(tok_start)
             idx += size
         elif 0x51 <= op <= 0x60:  # OP_1 .. OP_16
             tokens.append(bytes([op - 0x50]))
+            offsets.append(tok_start)
         else:
             # Non-push opcode inside arbitrary coinbase scriptSig: treat remaining bytes safely
-            return tokens, raw[idx - 1 :]
+            return tokens, offsets, non_minimal, raw[idx - 1 :]
 
-    return tokens, b""
+    return tokens, offsets, non_minimal, b""
+
+
+def _read_push_tokens(raw: bytes) -> tuple[list[bytes], bytes]:
+    """Decode Bitcoin script push items safely without crashing on arbitrary bytes."""
+    tokens, _offsets, _non_min, remainder = _read_push_tokens_detailed(raw)
+    return tokens, remainder
 
 
 def _decode_cscript_num(data: bytes) -> int:
@@ -134,9 +158,9 @@ def detect_pool_from_tags(tags: list[str]) -> str | None:
 
 
 def parse_scriptsig(scriptsig_hex: str, height: int) -> dict[str, Any]:
-    """Parse coinbase scriptSig into BIP34 height, extraNonce, ASCII tags, and AuxPoW."""
+    """Parse coinbase scriptSig into BIP34 height, extraNonce, ASCII tags, AuxPoW, and byte offsets."""
     raw = bytes.fromhex(scriptsig_hex) if scriptsig_hex else b""
-    tokens, remainder = _read_push_tokens(raw)
+    tokens, offsets, non_minimal_push, remainder = _read_push_tokens_detailed(raw)
     push_tokens = [tok.hex() for tok in tokens]
     if remainder:
         push_tokens.append(f"raw:{remainder.hex()}")
@@ -144,15 +168,18 @@ def parse_scriptsig(scriptsig_hex: str, height: int) -> dict[str, Any]:
     bip34_height: int | None = None
     extra_nonce_int: int | None = None
     extra_nonce_bytes = b""
+    extra_nonce_offset: int | None = None
 
     if height >= BIP34_ACTIVATION_HEIGHT:
         if tokens:
             bip34_height = int.from_bytes(tokens[0], "little") if tokens[0] else 0
         payload_bytes = raw[1 + len(tokens[0]) :] if tokens else raw
         non_height_tokens = tokens[1:] if len(tokens) > 1 else []
+        non_height_offsets = offsets[1:] if len(offsets) > 1 else []
     else:
         payload_bytes = raw
         non_height_tokens = tokens
+        non_height_offsets = offsets
 
     # Extract printable ASCII tags from payload
     ascii_tags = [
@@ -168,19 +195,26 @@ def parse_scriptsig(scriptsig_hex: str, height: int) -> dict[str, Any]:
             seen_tags.add(tag)
             unique_tags.append(tag)
 
-    # Check AuxPoW magic fabe6d6d (typically merged mining commitment)
+    # Check AuxPoW magic fabe6d6d (merged mining commitment: 4B magic + 32B root + 4B size + 4B nonce)
     has_auxpow = False
     auxpow_hash: str | None = None
+    auxpow_merkle_size: int | None = None
+    auxpow_merkle_nonce: int | None = None
     aux_idx = raw.find(AUXPOW_MAGIC)
     if aux_idx != -1:
         has_auxpow = True
         root_start = aux_idx + len(AUXPOW_MAGIC)
         if root_start + 32 <= len(raw):
             auxpow_hash = raw[root_start : root_start + 32].hex()
+        if root_start + 36 <= len(raw):
+            auxpow_merkle_size = int.from_bytes(raw[root_start + 32 : root_start + 36], "little")
+        if root_start + 40 <= len(raw):
+            auxpow_merkle_nonce = int.from_bytes(raw[root_start + 36 : root_start + 40], "little")
 
     # Pre-BIP34 extraNonce extraction (e.g., 04ffff001d 0134 -> extraNonce=52, or 04ffff001d 55 -> 5)
     if height < BIP34_ACTIVATION_HEIGHT and len(non_height_tokens) >= 2:
         candidate = non_height_tokens[1]
+        extra_nonce_offset = non_height_offsets[1] if len(non_height_offsets) >= 2 else None
         if 1 <= len(candidate) <= 8:
             extra_nonce_bytes = candidate
             # Satoshi's client pushed unsigned/CScriptNum counters; positive unsigned int works for 1-8 bytes
@@ -192,21 +226,23 @@ def parse_scriptsig(scriptsig_hex: str, height: int) -> dict[str, Any]:
             extra_nonce_bytes = candidate
     elif height >= BIP34_ACTIVATION_HEIGHT:
         # Post-BIP34: locate Stratum extraNonce slot (trailing or non-ASCII push excluding AuxPoW blob)
-        extra_candidates: list[bytes] = []
-        for tok in non_height_tokens:
+        extra_candidates: list[tuple[bytes, int | None]] = []
+        for idx_t, tok in enumerate(non_height_tokens):
             if not tok:
                 continue
             if AUXPOW_MAGIC in tok:
                 continue
             printable = sum(1 for b in tok if 32 <= b < 127)
             if len(tok) <= 16 and printable < len(tok) * 0.85:
-                extra_candidates.append(tok)
+                off = non_height_offsets[idx_t] if idx_t < len(non_height_offsets) else None
+                extra_candidates.append((tok, off))
         if extra_candidates:
-            extra_nonce_bytes = extra_candidates[-1]
+            extra_nonce_bytes, extra_nonce_offset = extra_candidates[-1]
             if len(extra_nonce_bytes) <= 8:
                 extra_nonce_int = int.from_bytes(extra_nonce_bytes, "little")
         elif remainder and 1 <= len(remainder) <= 16:
             extra_nonce_bytes = remainder
+            extra_nonce_offset = len(raw) - len(remainder)
 
     detected_pool = detect_pool_from_tags(unique_tags)
 
@@ -217,9 +253,13 @@ def parse_scriptsig(scriptsig_hex: str, height: int) -> dict[str, Any]:
         "detected_pool": detected_pool,
         "has_auxpow": has_auxpow,
         "auxpow_hash": auxpow_hash,
+        "auxpow_merkle_size": auxpow_merkle_size,
+        "auxpow_merkle_nonce": auxpow_merkle_nonce,
         "extra_nonce_int": extra_nonce_int,
         "extra_nonce_hex": extra_nonce_bytes.hex(),
         "extra_nonce_len": len(extra_nonce_bytes),
+        "non_minimal_push": non_minimal_push,
+        "extra_nonce_offset": extra_nonce_offset,
     }
 
 
@@ -258,6 +298,34 @@ def decode_op_returns(vouts: list[dict[str, Any]]) -> list[str]:
     return protocols
 
 
+def _extract_unspent_p2pk_pubkey(vouts: list[dict[str, Any]]) -> tuple[str, str]:
+    """Inspect coinbase scriptPubKey outputs directly for uncompressed (65B) vs compressed (33B) P2PK pubkeys."""
+    for out in vouts:
+        sp_hex = (out.get("scriptpubkey") or "").strip().lower()
+        if len(sp_hex) == 134 and sp_hex.startswith("4104") and sp_hex.endswith("ac"):
+            return "p2pk_uncompressed_65b", sp_hex[2:-2]
+        if len(sp_hex) == 70 and (sp_hex.startswith("2102") or sp_hex.startswith("2103")) and sp_hex.endswith("ac"):
+            return "p2pk_compressed_33b", sp_hex[2:-2]
+    return "", ""
+
+
+def _build_output_order_signature(vouts: list[dict[str, Any]]) -> str:
+    """Summarize exact ordered coinbase output slots (payout scripts + OP_RETURN protocols)."""
+    slots: list[str] = []
+    for out in vouts:
+        sp_type = (out.get("scriptpubkey_type") or "").lower()
+        sp_hex = (out.get("scriptpubkey") or "").lower()
+        if not sp_type or sp_type == "unknown":
+            sp_type = classify_scriptpubkey_hex(sp_hex)
+        if sp_type == "op_return" or sp_hex.startswith("6a"):
+            protos = decode_op_returns([out])
+            tag = protos[0] if protos else "op_return"
+            slots.append(f"op_return:{tag}")
+        else:
+            slots.append(sp_type)
+    return ">".join(slots[:8])
+
+
 def build_coinbase_info(coinbase_tx: dict[str, Any], height: int) -> CoinbaseInfo:
     """Build structured CoinbaseInfo from an Esplora-format coinbase transaction dict."""
     vin0 = (coinbase_tx.get("vin") or [{}])[0]
@@ -267,11 +335,15 @@ def build_coinbase_info(coinbase_tx: dict[str, Any], height: int) -> CoinbaseInf
 
     witness_list = vin0.get("witness") or []
     witness_hex = "".join(str(w) for w in witness_list)
+    witness_reserved_nonzero = bool(witness_hex and any(ch != "0" for ch in witness_hex.lower()))
+
     payout_script_types = [
         (out.get("scriptpubkey_type") or "unknown").lower()
         for out in vouts
         if (out.get("scriptpubkey_type") or "").lower() != "op_return"
     ]
+    pk_fmt, pk_hex = _extract_unspent_p2pk_pubkey(vouts)
+    payout_sats = sum(int(out.get("value") or 0) for out in vouts if int(out.get("value") or 0) > 0)
 
     return CoinbaseInfo(
         bip34_height=parsed["bip34_height"],
@@ -280,6 +352,8 @@ def build_coinbase_info(coinbase_tx: dict[str, Any], height: int) -> CoinbaseInf
         detected_pool=parsed["detected_pool"],
         has_auxpow=parsed["has_auxpow"],
         auxpow_hash=parsed["auxpow_hash"],
+        auxpow_merkle_size=parsed["auxpow_merkle_size"],
+        auxpow_merkle_nonce=parsed["auxpow_merkle_nonce"],
         extra_nonce_int=parsed["extra_nonce_int"],
         extra_nonce_hex=parsed["extra_nonce_hex"],
         extra_nonce_len=parsed["extra_nonce_len"],
@@ -291,7 +365,159 @@ def build_coinbase_info(coinbase_tx: dict[str, Any], height: int) -> CoinbaseInf
         payout_script_types=payout_script_types,
         vout_count=len(vouts),
         scriptsig_hex=scriptsig_hex,
+        coinbase_pubkey_format=pk_fmt,
+        coinbase_pubkey_hex=pk_hex,
+        non_minimal_push=parsed["non_minimal_push"],
+        extra_nonce_offset=parsed["extra_nonce_offset"],
+        witness_reserved_nonzero=witness_reserved_nonzero,
+        output_order_signature=_build_output_order_signature(vouts),
+        coinbase_payout_sats=payout_sats,
     )
+
+
+def expected_block_subsidy_sats(height: int) -> int:
+    """Compute Bitcoin protocol block subsidy in satoshis for a given height."""
+    halvings = max(0, int(height)) // 210_000
+    if halvings >= 64:
+        return 0
+    return 5_000_000_000 >> halvings
+
+
+def classify_block_soft_cap(tx_count: int, block_size: int, block_weight: int) -> str:
+    """Classify block size/weight into historical Bitcoin client soft-cap policy bands."""
+    if tx_count <= 1:
+        return "empty_1tx"
+    if block_weight >= 3_850_000:
+        return "segwit_full"
+    if block_size >= 980_000:
+        return "cap_1mb"
+    if 720_000 <= block_size <= 760_000:
+        return "cap_750kb"
+    if 480_000 <= block_size <= 515_000:
+        return "cap_500kb"
+    if 235_000 <= block_size <= 260_000:
+        return "cap_250kb"
+    if 45_000 <= block_size <= 55_000:
+        return "cap_50kb"
+    if block_size < 10_000:
+        return "tiny_<10kb"
+    return "unconstrained_partial"
+
+
+def extract_block_template_fingerprint(
+    block_txs: list[dict[str, Any]],
+    height: int,
+    block_size: int,
+    block_weight: int,
+    tx_count: int,
+    coinbase_payout_sats: int,
+) -> dict[str, Any]:
+    """
+    Fingerprint intra-block transaction selection, sorting policy, and fee-claim discipline
+    from the transactions included inside a single mined block (works even for 0-tx wallets).
+    """
+    soft_cap_tier = classify_block_soft_cap(tx_count, block_size, block_weight)
+    subsidy = expected_block_subsidy_sats(height)
+
+    non_cb: list[dict[str, Any]] = []
+    for idx, tx in enumerate(block_txs):
+        vins = tx.get("vin") or []
+        is_cb = bool(vins and vins[0].get("is_coinbase")) or idx == 0
+        if not is_cb:
+            non_cb.append(tx)
+
+    feerates: list[float] = []
+    zero_fee_cnt = 0
+    has_op_return = False
+    has_bare_multisig = False
+    sampled_fee_sum = 0
+
+    for tx in non_cb:
+        fee = int(tx.get("fee") or 0)
+        weight = int(tx.get("weight") or 0)
+        size = int(tx.get("size") or 0)
+        vsize = max(1.0, (weight / 4.0) if weight > 0 else float(max(1, size)))
+        sampled_fee_sum += max(0, fee)
+        if fee <= 0:
+            zero_fee_cnt += 1
+        feerates.append(fee / vsize)
+
+        for out in tx.get("vout") or []:
+            sp_type = (out.get("scriptpubkey_type") or "").lower()
+            sp_hex = (out.get("scriptpubkey") or "").lower()
+            if sp_type == "op_return" or sp_hex.startswith("6a"):
+                has_op_return = True
+            elif sp_type == "multisig" or (sp_hex.endswith("ae") and len(sp_hex) > 10):
+                has_bare_multisig = True
+
+    # Classify transaction ordering rule (feerate_desc vs priority_mixed vs non_feerate_or_permuted)
+    ordering_mode = "insufficient_txs"
+    spearman_rho: float | None = None
+    if len(feerates) >= 4:
+        ranks = np.arange(len(feerates), dtype=float)
+        if np.ptp(feerates) <= 1e-9:
+            ordering_mode = "uniform_feerate"
+            spearman_rho = 0.0
+        else:
+            # Pure Spearman correlation without scipy dependency
+            r_x = np.argsort(np.argsort(ranks)).astype(float)
+            order = np.argsort(feerates, kind="mergesort")
+            r_y = np.empty(len(feerates), dtype=float)
+            i = 0
+            while i < len(feerates):
+                j = i
+                while j + 1 < len(feerates) and abs(feerates[order[j + 1]] - feerates[order[i]]) <= 1e-12:
+                    j += 1
+                avg_rank = 0.5 * (i + j)
+                for k in range(i, j + 1):
+                    r_y[order[k]] = avg_rank
+                i = j + 1
+            dx = r_x - float(np.mean(r_x))
+            dy = r_y - float(np.mean(r_y))
+            denom = float(math.sqrt(float(np.sum(dx * dx)) * float(np.sum(dy * dy))))
+            rho = float(np.sum(dx * dy) / denom) if denom > 0 else 0.0
+            spearman_rho = round(rho, 4)
+
+            # Check Bitcoin Core 0.3.20-0.12 priority-area signature (zero/low fee txs at front, fee-sorted tail)
+            front_zero = sum(1 for fr in feerates[: min(4, len(feerates) // 2)] if fr <= 0.05)
+            tail = feerates[front_zero:]
+            if rho <= -0.72:
+                ordering_mode = "feerate_desc"
+            elif front_zero >= 1 and len(tail) >= 3 and tail[0] >= tail[-1] and max(tail) > 0.5:
+                ordering_mode = "priority_mixed"
+            elif rho > -0.35:
+                ordering_mode = "non_feerate_or_permuted"
+            else:
+                ordering_mode = "feerate_noisy"
+
+    # Fee-claim status (catches custom solo miners that under-claim subsidy or forfeit tx fees)
+    fee_claim_status = "unknown"
+    if coinbase_payout_sats > 0 and subsidy > 0:
+        if coinbase_payout_sats < subsidy:
+            fee_claim_status = "underpaid_below_subsidy"
+        elif sampled_fee_sum > 0 and coinbase_payout_sats < subsidy + sampled_fee_sum:
+            fee_claim_status = "forfeited_tx_fees"
+        elif coinbase_payout_sats == subsidy:
+            fee_claim_status = "exact_subsidy_only"
+        else:
+            fee_claim_status = "subsidy_plus_fees"
+
+    positive_rates = [fr for fr in feerates if fr > 0]
+    return {
+        "sampled_non_cb_txs": len(non_cb),
+        "soft_cap_tier": soft_cap_tier,
+        "ordering_mode": ordering_mode,
+        "feerate_spearman_rho": spearman_rho,
+        "zero_fee_tx_count": zero_fee_cnt,
+        "includes_zero_fee": zero_fee_cnt > 0,
+        "min_positive_feerate_sat_vb": round(min(positive_rates), 3) if positive_rates else 0.0,
+        "median_feerate_sat_vb": round(float(np.median(feerates)), 3) if feerates else 0.0,
+        "has_op_return_tx": has_op_return,
+        "has_bare_multisig_tx": has_bare_multisig,
+        "fee_claim_status": fee_claim_status,
+        "expected_subsidy_sats": subsidy,
+        "coinbase_payout_sats": coinbase_payout_sats,
+    }
 
 
 def is_patoshi_lsb(nonce: int) -> bool:

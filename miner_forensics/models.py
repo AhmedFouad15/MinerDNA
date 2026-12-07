@@ -74,6 +74,15 @@ class CoinbaseInfo:
     payout_script_types: list[str]
     vout_count: int
     scriptsig_hex: str = ""
+    auxpow_merkle_size: int | None = None
+    auxpow_merkle_nonce: int | None = None
+    coinbase_pubkey_format: str = ""
+    coinbase_pubkey_hex: str = ""
+    non_minimal_push: bool = False
+    extra_nonce_offset: int | None = None
+    witness_reserved_nonzero: bool = False
+    output_order_signature: str = ""
+    coinbase_payout_sats: int = 0
 
 
 @dataclass
@@ -96,6 +105,7 @@ class BlockRecord:
     previousblockhash: str | None
     coinbase: CoinbaseInfo
     payout_addresses: list[str] = field(default_factory=list)
+    block_template: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
