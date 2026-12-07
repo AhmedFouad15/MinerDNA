@@ -125,6 +125,14 @@ html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244
 #minerdna-docs-back-btn .md-back-arrow{display:inline-block;transition:transform .16s ease}
 #minerdna-docs-back-btn:hover .md-back-arrow{transform:translateX(-2px)}
 #minerdna-docs-back-float{position:fixed;left:16px;bottom:16px;z-index:60}
+@media (max-width:767px){
+  [data-gb-header-content="true"]{gap:8px!important;padding-left:12px!important;padding-right:12px!important}
+  [data-gb-header-content="true"] > div:first-child{gap:8px!important;min-width:0!important}
+  [data-gb-header-content="true"] a[class*="headerlogo"]{flex-shrink:0!important}
+  [data-gb-header-content="true"] a[class*="headerlogo"] img{height:24px!important;width:auto!important;max-width:132px!important}
+  #minerdna-docs-back-btn{position:fixed!important;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;height:36px;padding:0 14px;font-size:12.5px;max-width:calc(100vw - 28px);box-shadow:0 8px 24px rgba(0,0,0,0.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #minerdna-docs-back-btn span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 @media (min-width:1024px){
   aside[data-gb-table-of-contents="true"]{position:sticky!important;top:4rem!important;height:calc(100dvh - 4rem)!important;max-height:calc(100dvh - 4rem)!important;contain:layout style}
   aside.group\\/aside{position:sticky!important;top:4rem!important;max-height:calc(100dvh - 4rem)!important;contain:layout style}
@@ -232,32 +240,27 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
   function mountBackButton(){
     wireLogoToLanding();
     var info=resolveReturnInfo();
-    var existing=document.getElementById("minerdna-docs-back-btn");
-    if(existing){
-      existing.setAttribute("href",info.path);
-      return;
+    var isMobile=window.innerWidth<768;
+    var btn=document.getElementById("minerdna-docs-back-btn");
+    if(!btn){
+      btn=document.createElement("a");
+      btn.id="minerdna-docs-back-btn";
+      var arrow=document.createElement("span");
+      arrow.className="md-back-arrow";
+      arrow.setAttribute("aria-hidden","true");
+      arrow.textContent="\\u2190";
+      var txt=document.createElement("span");
+      btn.appendChild(arrow);
+      btn.appendChild(txt);
     }
-    var btn=document.createElement("a");
-    btn.id="minerdna-docs-back-btn";
     btn.setAttribute("href",info.path);
     btn.setAttribute("aria-label","Back to "+info.label);
-    var arrow=document.createElement("span");
-    arrow.className="md-back-arrow";
-    arrow.setAttribute("aria-hidden","true");
-    arrow.textContent="\\u2190";
-    var txt=document.createElement("span");
-    txt.textContent="Back to "+info.label;
-    btn.appendChild(arrow);
-    btn.appendChild(txt);
+    if(btn.lastElementChild)btn.lastElementChild.textContent="Back to "+info.label;
     var headerContent=document.querySelector('[data-gb-header-content="true"]');
     var leftSlot=headerContent&&headerContent.firstElementChild;
-    if(leftSlot){
-      leftSlot.appendChild(btn);
-    }else if(document.body){
-      var wrap=document.createElement("div");
-      wrap.id="minerdna-docs-back-float";
-      wrap.appendChild(btn);
-      document.body.appendChild(wrap);
+    var targetParent=(!isMobile&&leftSlot)?leftSlot:document.body;
+    if(targetParent&&btn.parentElement!==targetParent){
+      targetParent.appendChild(btn);
     }
   }
 
@@ -284,6 +287,7 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
     setTimeout(mountBackButton,900);
     setTimeout(mountBackButton,2000);
     window.addEventListener("popstate",function(){setTimeout(mountBackButton,50);});
+    window.addEventListener("resize",function(){mountBackButton();});
   }
 
   if(document.readyState==="loading"){
@@ -1320,9 +1324,16 @@ def render_local_gitbook_page(
       .gb-toc {{ display: none; }}
     }}
     @media (max-width: 820px) {{
+      .gb-topbar {{ height: auto; padding: 10px 14px; flex-wrap: wrap; gap: 10px; }}
+      .gb-topbar-left {{ flex: 1 1 auto; gap: 8px; }}
+      .gb-brand img {{ height: 20px; }}
+      .gb-search-wrap {{ order: 3; flex: 1 1 100%; max-width: none; }}
+      .gb-sync-bar {{ padding: 8px 14px; font-size: 11.5px; }}
       .gb-layout {{ grid-template-columns: 1fr; }}
-      .gb-sidebar {{ position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }}
-      .gb-main {{ padding: 24px 20px 48px; }}
+      .gb-sidebar {{ position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 14px; }}
+      .gb-main {{ padding: 20px 16px 40px; }}
+      .gb-main h1 {{ font-size: 24px; }}
+      .gb-pager {{ grid-template-columns: 1fr; }}
     }}
   </style>
 </head>
