@@ -1,30 +1,53 @@
 ---
-description: >-
-  Everything you need to build, deploy, and manage your projects on the
-  platform.
+description: Multi-layer Bitcoin miner fingerprinting, Satoshi/Patoshi attribution, and dust-immune wallet clustering grounded in 24 peer-reviewed and primary blockchain research studies.
 icon: hand-wave
 ---
 
-# Welcome
+# Welcome to MinerDNA
 
-Welcome to the platform. These docs cover everything from your first project to advanced workflows — pick a starting point below or ask the Assistant to jump straight to what you need.
+**MinerDNA** is an open-source, research-grounded Bitcoin miner forensics engine built to answer two core attribution questions across every Bitcoin era (from January 2009 Satoshi-era `P2PK` coinbases through modern Stratum/ASIC mining pools):
 
-<button type="button" class="button primary" data-action="ask" data-icon="gitbook-assistant">Ask a question…</button>
+1. **Same Miner / Entity Attribution:** Do two or more Bitcoin wallets or mined blocks belong to the same physical machine, custom mining rig, or human entity?
+2. **Satoshi / Patoshi Attribution:** Does a single early Bitcoin address or mined block exhibit the empirically documented **Patoshi** signature, or does it belong to another independent 2009–2010 miner?
 
-<button type="button" class="button secondary" data-action="ask" data-query="How do I deploy my first project" data-icon="rocket-launch">Deploy your first project</button><button type="button" class="button secondary" data-action="ask" data-query="How do I set up a custom domain" data-icon="globe">Set up a custom domain</button><button type="button" class="button secondary" data-action="ask" data-query="How do I invite my team" data-icon="user-group">Invite your team</button>
+{% include ".gitbook/includes/analytical-disclaimer.md" %}
 
-***
+## Start with Our Three Core Services
 
-{% hint style="success" icon="sparkles" %}
-**New: scheduled deploys and team-level audit logs.** Schedule deploys for any future date and review every action taken in your workspace.
+MinerDNA is organized into three focused workspaces. Explore any service below to understand what it is used for and dive deeper into its workflow, parameters, and underlying forensic methods.
 
-<a href="https://app.gitbook.com/s/xjM3j9FMFOZqG9f29wwA/" class="button secondary">See what's new</a>
-{% endhint %}
+<table data-view="cards"><thead><tr><th></th><th></th><th></th><th data-hidden data-card-target data-type="content-ref"></th></tr></thead><tbody><tr><td><h3><i class="fa-diagram-project" style="color:$primary;">:diagram-project:</i></h3></td><td><strong>Investigate Mode</strong></td><td>Compare 2 to 200 Bitcoin wallets or mined blocks across 18 independent forensic checks to uncover shared rigs, entity clusters, and interactive relationship graphs.</td><td><a href="services/investigate-mode.md">investigate-mode.md</a></td></tr><tr><td><h3><i class="fa-magnifying-glass-chart" style="color:$primary;">:magnifying-glass-chart:</i></h3></td><td><strong>Inspect Mode</strong></td><td>Audit a single wallet or coinbase height against 7 Patoshi / Satoshi attribution criteria, nonce sub-bands, ±50 neighbor RANSAC slopes, and spend discipline.</td><td><a href="services/inspect-mode.md">inspect-mode.md</a></td></tr><tr><td><h3><i class="fa-database" style="color:$primary;">:database:</i></h3></td><td><strong>Era Index Mode</strong></td><td>Build and query a local SQLite archive of immutable pre-BIP34 blocks (#0..#227,835) for offline RANSAC sibling discovery and zero-API neighbor lookups.</td><td><a href="services/era-index-mode.md">era-index-mode.md</a></td></tr></tbody></table>
 
-## Where to start
+## How the 5-Layer Forensic Architecture Works
 
-<table data-card-size="large" data-view="cards"><thead><tr><th></th><th></th><th></th><th data-hidden data-card-target data-type="content-ref"></th></tr></thead><tbody><tr><td><h4><i class="fa-rocket-launch" style="color:$primary;">:rocket-launch:</i></h4></td><td><h4>Getting started</h4></td><td>Set up your account and ship your first project in minutes.</td><td><a href="getting-started/getting-started.md">getting-started.md</a></td></tr><tr><td><h4><i class="fa-book" style="color:$primary;">:book:</i></h4></td><td><h4>Core concepts</h4></td><td>Understand workspaces, projects, and how permissions work.</td><td><a href="core-concepts/core-concepts.md">core-concepts.md</a></td></tr><tr><td><h4><i class="fa-graduation-cap" style="color:$primary;">:graduation-cap:</i></h4></td><td><h4>Guides</h4></td><td>Walkthroughs for common tasks like custom domains and automations.</td><td><a href="guides/guides.md">guides.md</a></td></tr><tr><td><h4><i class="fa-book-open" style="color:$primary;">:book-open:</i></h4></td><td><h4>Reference</h4></td><td>Detailed configuration options, limits, and terminology.</td><td><a href="reference/reference.md">reference.md</a></td></tr></tbody></table>
+Bitcoin blocks and transactions contain no hardware serial numbers, MAC addresses, or IP tags. Relying on a single heuristic leads to false merges on tribute-dusted Satoshi addresses or shared public mining pools. MinerDNA separates **mining hardware physics**, **block-template software**, **temporal/circadian rhythms**, and **on-chain cryptographic/graph flows** into five distinct layers before blending evidence under strict false-positive guardrails.
 
-## Popular tasks
+```mermaid
+flowchart LR
+    Targets["Wallets & block:height Targets"] --> L0["Layer 0: Patoshi Attribution (7 Criteria)"]
+    Targets --> L1["Layer 1: Hardware, Nonces & RANSAC (5 Checks)"]
+    Targets --> L2["Layer 2: Software & Templates (4 Checks)"]
+    Targets --> L3["Layer 3: Timing, Clock & Circadian (3 Checks)"]
+    Targets --> L4["Layer 4: Graph, ECDSA, Dormancy & Forks (6 Checks)"]
 
-<table data-view="cards"><thead><tr><th></th><th data-type="content-ref"></th><th data-type="content-ref"></th><th data-type="content-ref"></th></tr></thead><tbody><tr><td><h4>For builders</h4></td><td><a href="getting-started/quickstart.md">quickstart.md</a></td><td><a href="getting-started/your-first-project.md">your-first-project.md</a></td><td><a href="guides/custom-domains.md">custom-domains.md</a></td></tr><tr><td><h4>For admins</h4></td><td><a href="core-concepts/permissions.md">permissions.md</a></td><td><a href="reference/configuration.md">configuration.md</a></td><td><a href="core-concepts/workspaces-and-projects.md">workspaces-and-projects.md</a></td></tr><tr><td><h4>For developers</h4></td><td><a href="guides/automations.md">automations.md</a></td><td><a href="reference/glossary.md">glossary.md</a></td><td><a href="reference/configuration.md">configuration.md</a></td></tr></tbody></table>
+    L1 --> MS["Miner Score (11 Checks)"]
+    L2 --> MS
+    L3 --> MS
+    L3 --> OS["On-Chain Score (7 Checks)"]
+    L4 --> OS
+
+    MS --> Blend["Decomposed Scorer + 4 Guardrails"]
+    OS --> Blend
+    L0 --> Blend
+    Blend --> Out["Pairwise Verdicts, Clusters & Reports"]
+```
+
+## Explore Every Forensic Approach & Its Research
+
+<table data-view="cards"><thead><tr><th></th><th></th><th></th><th data-hidden data-card-target data-type="content-ref"></th></tr></thead><tbody><tr><td><h3><i class="fa-fingerprint" style="color:$primary;">:fingerprint:</i></h3></td><td><strong>Layer 0: Patoshi Attribution</strong></td><td>Seven weighted Satoshi-era checks, OrganOfCorti sub-bands, Lerner clock rules, Whale Alert spend modifiers, and hard LSB caps.</td><td><a href="approaches/layer-0-patoshi-attribution.md">layer-0-patoshi-attribution.md</a></td></tr><tr><td><h3><i class="fa-microchip" style="color:$primary;">:microchip:</i></h3></td><td><strong>Layer 1: Hardware &amp; Nonces</strong></td><td>Patoshi LSB binomial tests, Z/P nibble anomalies, 2009 CPU vs. 2010 GPU byte-order, extraNonce continuity, and RANSAC clouds.</td><td><a href="approaches/layer-1-hardware-and-nonces.md">layer-1-hardware-and-nonces.md</a></td></tr><tr><td><h3><i class="fa-code" style="color:$primary;">:code:</i></h3></td><td><strong>Layer 2: Software &amp; Templates</strong></td><td>BIP9/BIP320 version rolling, 33 known pool signatures, custom solo ASCII tags, AuxPoW, merged-mining OP_RETURN, and block policy.</td><td><a href="approaches/layer-2-software-and-templates.md">layer-2-software-and-templates.md</a></td></tr><tr><td><h3><i class="fa-clock" style="color:$primary;">:clock:</i></h3></td><td><strong>Layer 3: Timing &amp; Circadian</strong></td><td>Multi-year era guards, MTP clock skew, single-clock inversions, 0–60s bursts, Rayleigh periodicity, and Mardia-Watson-Wheeler tests.</td><td><a href="approaches/layer-3-timing-and-circadian.md">layer-3-timing-and-circadian.md</a></td></tr><tr><td><h3><i class="fa-circle-nodes" style="color:$primary;">:circle-nodes:</i></h3></td><td><strong>Layer 4: On-Chain &amp; Forks</strong></td><td>Dust-filtered CIOH, 2–4 hop findNext2 peel chains, ECDSA DER r-collisions, dormant awakenings, tx habits, and BCH/BSV fork reuse.</td><td><a href="approaches/layer-4-onchain-and-cryptography.md">layer-4-onchain-and-cryptography.md</a></td></tr><tr><td><h3><i class="fa-book-open" style="color:$primary;">:book-open:</i></h3></td><td><strong>24 Research Citations</strong></td><td>Full bibliography mapping every published paper (Lerner, Meiklejohn, Kappos, Breitner, BitMEX, Oskarsdottir, Whale Alert &amp; more) to code.</td><td><a href="research/citations.md">research/citations.md</a></td></tr></tbody></table>
+
+## Proven Live Mainnet Calibration
+
+Across live Bitcoin, Bitcoin Cash, and Bitcoin SV mainnet infrastructure (`10` verified 2009–2012 wallets spanning `45` unique pairs and `7` distinct historical entities), MinerDNA achieved **10/10 accuracy** on ground-truth evaluation pairs and exact **7/7 entity cluster recovery** (`TP = 3`, `FP = 0`, `TN = 7`, `FN = 0`) while neutralizing **370+ unsolicited tribute-dust spam transactions** and blocking exchange deposit hubs automatically.
+
+See [Live Mainnet Benchmarks & Case Studies](scoring-and-guardrails/mainnet-benchmarks.md) for the full empirical scorecard.
