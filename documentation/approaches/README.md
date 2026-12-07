@@ -5,7 +5,7 @@ icon: sitemap
 
 # 5-Layer Forensic Architecture
 
-Bitcoin blocks and transactions carry no hardware serial numbers, MAC addresses, or network IP tags. MinerDNA achieves high-precision attribution across every Bitcoin era by decomposing forensic evidence into **five independent layers** spanning **Layer 0 (7 per-wallet Patoshi criteria)** and **18 pairwise correlation checks** (`ALL_ANALYZERS` in `miner_forensics/analyzer.py`), backed by **24 published academic and primary research studies**.
+Bitcoin blocks and transactions carry no hardware serial numbers, MAC addresses, or network IP tags. MinerDNA achieves high-precision attribution across every Bitcoin era by decomposing forensic evidence into **five independent layers** spanning **Layer 0 (7 per-wallet Patoshi criteria)** and **18 pairwise correlation checks** (`ALL_ANALYZERS` in `miner_forensics/analyzer.py`), backed by **30 published academic and primary research studies**.
 
 {% include "../.gitbook/includes/analytical-disclaimer.md" %}
 

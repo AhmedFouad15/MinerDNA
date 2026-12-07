@@ -31,7 +31,7 @@
 
 ## Research & Citations
 
-* [Academic Literature & Primary Sources (24 Citations)](research/citations.md)
+* [Academic Literature & Primary Sources (30 Citations)](research/citations.md)
 
 ## Getting Started & Usage
 

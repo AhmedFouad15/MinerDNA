@@ -1,9 +1,9 @@
 ---
-description: Complete bibliography of all 24 peer-reviewed academic papers and primary technical studies integrated into MinerDNA (miner_forensics/citations.py).
+description: Complete bibliography of all 30 peer-reviewed academic papers and primary technical studies integrated into MinerDNA (miner_forensics/citations.py).
 icon: book-open
 ---
 
-# Academic Literature & Primary Sources (24 Citations)
+# Academic Literature & Primary Sources (30 Citations)
 
 Every forensic heuristic in MinerDNA is grounded in published peer-reviewed blockchain security literature, directional statistics, or primary empirical Bitcoin archaeology (`miner_forensics/citations.py`). Every generated HTML, PDF, and JSON report automatically cites the exact studies triggered by active signals.
 
