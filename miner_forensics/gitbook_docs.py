@@ -117,10 +117,11 @@ def _is_asset_path(path: str) -> bool:
 
 
 _GITBOOK_BRIDGE_SNIPPET = """<style id="minerdna-docs-bridge-css">
-#minerdna-docs-back-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(24,24,27,0.16);background:rgba(255,255,255,0.92);color:#18181b;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:-0.01em;text-decoration:none;white-space:nowrap;flex-shrink:0;transition:background .15s ease,border-color .15s ease,transform .15s ease;box-shadow:0 1px 2px rgba(0,0,0,0.04)}
-#minerdna-docs-back-btn:hover{background:#f4f4f5;border-color:rgba(24,24,27,0.38)}
-html.dark #minerdna-docs-back-btn{border-color:rgba(244,244,245,0.18);background:rgba(24,24,28,0.92);color:#f4f4f5}
-html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244,244,245,0.38)}
+[data-gb-header-content="true"] > div:first-child{flex-basis:auto!important;max-width:none!important;gap:12px!important}
+#minerdna-docs-back-btn{display:inline-flex!important;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(24,24,27,0.18);background:rgba(255,255,255,0.95);color:#18181b;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:-0.01em;text-decoration:none;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease;box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+#minerdna-docs-back-btn:hover{background:#f4f4f5;border-color:rgba(24,24,27,0.42)}
+html.dark #minerdna-docs-back-btn{border-color:rgba(244,244,245,0.22);background:rgba(24,24,28,0.95);color:#f4f4f5}
+html.dark #minerdna-docs-back-btn:hover{background:#27272c;border-color:rgba(244,244,245,0.45)}
 #minerdna-docs-back-btn .md-back-arrow{display:inline-block;transition:transform .16s ease}
 #minerdna-docs-back-btn:hover .md-back-arrow{transform:translateX(-2px)}
 #minerdna-docs-back-float{position:fixed;left:16px;bottom:16px;z-index:60}
@@ -200,17 +201,26 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
     var headerContent=document.querySelector('[data-gb-header-content="true"]');
     if(!headerContent)return;
     var logoLink=headerContent.querySelector('a[class*="headerlogo"]')||headerContent.querySelector('a[href="/docs"]');
-    if(logoLink){
+    if(logoLink&&logoLink.id!=="minerdna-docs-back-btn"){
       logoLink.setAttribute("data-minerdna-home-logo","true");
       logoLink.setAttribute("href","/");
       logoLink.setAttribute("title","Back to MinerDNA Landing Page");
     }
   }
 
-  /* Capture-phase click handler so clicking the top-left MinerDNA logo bypasses Next.js docs router and opens / */
+  /* Capture-phase click handler for both the MinerDNA logo (-> /) and Back button (-> previous page) */
   document.addEventListener("click",function(ev){
     var t=ev.target;
     if(!t||typeof t.closest!=="function")return;
+    var backEl=t.closest("#minerdna-docs-back-btn");
+    if(backEl){
+      ev.preventDefault();
+      if(typeof ev.stopImmediatePropagation==="function")ev.stopImmediatePropagation();
+      syncThemeBeforeLeave();
+      var dest=resolveReturnInfo().path||"/";
+      window.location.assign(dest);
+      return;
+    }
     var logoLink=t.closest('[data-gb-header-content="true"] a[data-minerdna-home-logo="true"], [data-gb-header-content="true"] a[class*="headerlogo"]');
     if(!logoLink)return;
     ev.preventDefault();
@@ -221,11 +231,15 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
 
   function mountBackButton(){
     wireLogoToLanding();
-    if(document.getElementById("minerdna-docs-back-btn"))return;
     var info=resolveReturnInfo();
+    var existing=document.getElementById("minerdna-docs-back-btn");
+    if(existing){
+      existing.setAttribute("href",info.path);
+      return;
+    }
     var btn=document.createElement("a");
     btn.id="minerdna-docs-back-btn";
-    btn.href=info.path;
+    btn.setAttribute("href",info.path);
     btn.setAttribute("aria-label","Back to "+info.label);
     var arrow=document.createElement("span");
     arrow.className="md-back-arrow";
@@ -235,7 +249,6 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
     txt.textContent="Back to "+info.label;
     btn.appendChild(arrow);
     btn.appendChild(txt);
-    btn.addEventListener("click",syncThemeBeforeLeave);
     var headerContent=document.querySelector('[data-gb-header-content="true"]');
     var leftSlot=headerContent&&headerContent.firstElementChild;
     if(leftSlot){
@@ -248,24 +261,29 @@ footer[data-gb-site-footer="true"]{position:relative;z-index:20;contain:layout s
     }
   }
 
-  function startPostHydrationHooks(){
-    setTimeout(function(){
+  function ensureMountedAfterHydration(){
+    var rootEl=document.documentElement;
+    if(rootEl&&rootEl.classList&&rootEl.classList.contains("hydrated")){
       mountBackButton();
-      if(typeof MutationObserver==="function"){
-        var themeObs=new MutationObserver(function(){
-          syncThemeBeforeLeave();
-        });
-        themeObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-        var headerEl=document.querySelector('[data-gb-site-header="true"]');
-        if(headerEl){
-          var headerObs=new MutationObserver(function(){
-            wireLogoToLanding();
-            if(!document.getElementById("minerdna-docs-back-btn"))mountBackButton();
-          });
-          headerObs.observe(headerEl,{childList:true,subtree:true});
+    }
+  }
+
+  function startPostHydrationHooks(){
+    /* Mount immediately if already hydrated, otherwise wait for html.hydrated (zero React hydration mismatch) */
+    ensureMountedAfterHydration();
+    if(typeof MutationObserver==="function"){
+      var rootObs=new MutationObserver(function(){
+        syncThemeBeforeLeave();
+        if(document.documentElement.classList.contains("hydrated")){
+          setTimeout(mountBackButton,0);
         }
-      }
-    },120);
+      });
+      rootObs.observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+    }
+    /* Fallback mount if hydrated class was delayed or not used */
+    setTimeout(mountBackButton,900);
+    setTimeout(mountBackButton,2000);
+    window.addEventListener("popstate",function(){setTimeout(mountBackButton,50);});
   }
 
   if(document.readyState==="loading"){
