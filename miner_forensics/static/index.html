@@ -47,45 +47,65 @@
           </div>
         </div>
 
-        <div class="hero-preview">
-          <div class="preview-card">
-            <div class="preview-bar">
-              <span class="preview-dot"></span>
-              <span class="preview-title">RELATIONSHIP GRAPH PREVIEW &middot; DRAG BUBBLES</span>
+        <div class="hero-preview" id="hero-preview-slot">
+          <div class="hero-window-shell" id="hero-app-window-shell">
+            <div class="preview-card hero-app-window" id="hero-app-window" data-window-state="normal">
+              <div class="preview-bar" id="hero-window-titlebar">
+                <div class="preview-bar-left">
+                  <span class="preview-dot" id="hero-window-status-dot" aria-hidden="true"></span>
+                  <span class="preview-title" id="hero-window-title">RELATIONSHIP GRAPH</span>
+                </div>
+                <div class="window-controls" role="group" aria-label="Window controls">
+                  <button type="button" id="hero-win-min" class="window-ctrl-btn window-ctrl-min" aria-label="Minimize window" title="Minimize">
+                    <span aria-hidden="true">_</span>
+                  </button>
+                  <button type="button" id="hero-win-max" class="window-ctrl-btn" aria-label="Maximize window" title="Maximize">
+                    <span aria-hidden="true">&#x25A1;</span>
+                  </button>
+                  <button type="button" id="hero-win-close" class="window-ctrl-btn window-ctrl-close" aria-label="Close and reboot window" title="Close">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+              </div>
+              <div class="preview-window-body" id="hero-window-body">
+                <div class="preview-window-body-inner">
+                  <svg id="landing-hero-svg" viewBox="0 0 380 270" class="preview-svg" role="img" aria-label="Interactive relationship graph preview" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <pattern id="heroDots" width="18" height="18" patternUnits="userSpaceOnUse">
+                        <circle cx="2" cy="2" r="1" fill="var(--hero-dot)" />
+                      </pattern>
+                    </defs>
+                    <rect width="380" height="270" fill="url(#heroDots)" />
+                    <!-- Edges -->
+                    <line x1="92" y1="90" x2="210" y2="66" stroke="var(--ink)" stroke-width="2.6" />
+                    <line x1="92" y1="90" x2="180" y2="182" stroke="var(--ink)" stroke-width="2.2" />
+                    <line x1="210" y1="66" x2="180" y2="182" stroke="var(--ink)" stroke-width="2.4" />
+                    <line x1="210" y1="66" x2="306" y2="184" stroke="var(--graph-edge-weak)" stroke-width="1.4" stroke-dasharray="5 4" />
+                    <!-- Score Pills -->
+                    <rect x="132" y="65" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
+                    <text x="151" y="78" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">91.4</text>
+                    <rect x="116" y="128" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
+                    <text x="135" y="141" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">84.6</text>
+                    <rect x="178" y="114" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
+                    <text x="197" y="127" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">82.1</text>
+                    <!-- Bubbles -->
+                    <circle cx="92" cy="90" r="34" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
+                    <circle cx="92" cy="90" r="28" fill="var(--ink)" />
+                    <text x="92" y="94" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 9</text>
+                    <circle cx="210" cy="66" r="34" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
+                    <circle cx="210" cy="66" r="28" fill="var(--ink)" />
+                    <text x="210" y="70" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 10</text>
+                    <circle cx="180" cy="182" r="32" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
+                    <circle cx="180" cy="182" r="26" fill="var(--ink)" />
+                    <text x="180" y="186" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 13</text>
+                    <circle cx="306" cy="184" r="25" fill="var(--bg)" stroke="var(--ink)" stroke-width="2" />
+                    <text x="306" y="188" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">Blk 78</text>
+                    <text x="306" y="224" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="var(--ink-muted)">Singleton</text>
+                  </svg>
+                </div>
+              </div>
             </div>
-            <svg id="landing-hero-svg" viewBox="0 0 380 270" class="preview-svg" role="img" aria-label="Interactive relationship graph preview" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern id="heroDots" width="18" height="18" patternUnits="userSpaceOnUse">
-                  <circle cx="2" cy="2" r="1" fill="var(--hero-dot)" />
-                </pattern>
-              </defs>
-              <rect width="380" height="270" fill="url(#heroDots)" />
-              <!-- Edges -->
-              <line x1="92" y1="90" x2="210" y2="66" stroke="var(--ink)" stroke-width="2.6" />
-              <line x1="92" y1="90" x2="180" y2="182" stroke="var(--ink)" stroke-width="2.2" />
-              <line x1="210" y1="66" x2="180" y2="182" stroke="var(--ink)" stroke-width="2.4" />
-              <line x1="210" y1="66" x2="306" y2="184" stroke="var(--graph-edge-weak)" stroke-width="1.4" stroke-dasharray="5 4" />
-              <!-- Score Pills -->
-              <rect x="132" y="65" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
-              <text x="151" y="78" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">91.4</text>
-              <rect x="116" y="128" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
-              <text x="135" y="141" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">84.6</text>
-              <rect x="178" y="114" width="38" height="18" rx="9" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2" />
-              <text x="197" y="127" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">82.1</text>
-              <!-- Bubbles -->
-              <circle cx="92" cy="90" r="34" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
-              <circle cx="92" cy="90" r="28" fill="var(--ink)" />
-              <text x="92" y="94" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 9</text>
-              <circle cx="210" cy="66" r="34" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
-              <circle cx="210" cy="66" r="28" fill="var(--ink)" />
-              <text x="210" y="70" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 10</text>
-              <circle cx="180" cy="182" r="32" fill="none" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2" />
-              <circle cx="180" cy="182" r="26" fill="var(--ink)" />
-              <text x="180" y="186" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--bg)">Blk 13</text>
-              <circle cx="306" cy="184" r="25" fill="var(--bg)" stroke="var(--ink)" stroke-width="2" />
-              <text x="306" y="188" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="var(--ink)">Blk 78</text>
-              <text x="306" y="224" text-anchor="middle" font-family="sans-serif" font-size="9.5" fill="var(--ink-muted)">Singleton</text>
-            </svg>
+            <div class="window-hud-toast" id="hero-window-hud" role="status" aria-live="polite" aria-atomic="true"></div>
           </div>
         </div>
       </section>
@@ -107,6 +127,16 @@
             <div class="pillar-num">03</div>
             <h3>Explore Connected Bubbles</h3>
             <p>Visualize related wallets as interactive bubbles joined by scored edges, verify evidence, and export PDF or HTML reports.</p>
+          </div>
+        </div>
+        <div class="pillars-cta-wrap">
+          <div class="pillars-cta-rail">
+            <button type="button" id="cta-learn-more-services" class="pillars-learn-more-btn">
+              <span class="pillars-cta-label">Learn More</span>
+              <span class="pillars-cta-arrow-badge" aria-hidden="true">
+                <span class="cta-arrow">&rarr;</span>
+              </span>
+            </button>
           </div>
         </div>
       </section>
@@ -147,7 +177,7 @@
           <div>
             <h2 class="section-title">Build Wallet List</h2>
             <p class="section-desc" style="margin-bottom:0;">
-              Enter a wallet address and click <strong>Add More</strong> to lock it in and open the next row, or import Excel / JSON.
+              Enter a wallet address and click <strong>Add More</strong> to save it into the entered wallets dropdown, or import Excel / JSON.
             </p>
           </div>
           <div class="wallet-head-meta">
@@ -385,6 +415,11 @@
 
       <div id="era-error" class="alert-box hidden"></div>
       <div id="era-results" class="hidden"></div>
+    </section>
+
+    <!-- SERVICES OVERVIEW SUBPAGE (/services) -->
+    <section id="panel-services" class="tab-panel">
+      <div id="services-overview-content"></div>
     </section>
 
     <!-- TECHNICAL MODE GUIDE SUBPAGE (/guide/investigate, /guide/inspect, /guide/era-index) -->

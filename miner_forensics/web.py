@@ -687,6 +687,7 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
 
             if path in (
                 "/",
+                "/services",
                 "/investigate",
                 "/inspect",
                 "/era-index",

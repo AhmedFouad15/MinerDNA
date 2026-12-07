@@ -370,7 +370,7 @@
     return data;
   }
 
-  /* ── Mode Intro Pop-ups & Technical Guide Subpages ─────────────────────── */
+  /* ── Mode Intro Pop-ups, Services Overview & Technical Guide Subpages ─── */
   const MODE_GUIDES = {
     compare: {
       modeKey: "compare",
@@ -380,48 +380,258 @@
       eyebrow: "MODE 01 \u00b7 MULTI-WALLET FORENSICS",
       brief:
         "Use Investigate Mode to determine whether multiple Bitcoin wallets or mined blocks belong to the same miner or entity. Compare 2 to 200 addresses or blocks across 18 independent forensic signals to uncover shared hardware rigs and connected clusters.",
+      serviceSummary:
+        "Investigate Mode compares 2 to 200 Bitcoin addresses or mined blocks across 18 independent hardware, software, and dust-immune transaction-graph checks to determine whether multiple wallets belong to the same miner or entity. It clusters correlated targets into an interactive bubble network with optional Arkham OSINT provenance and exports clean PDF, HTML, and JSON reports.",
       highlights: [
         "Tests hardware nonces, pre-BIP34 RANSAC CPU extraNonce slopes, coinbase templates, and K-hop on-chain flow.",
         "Groups correlated targets into clusters with interactive bubble network inspection and Arkham OSINT links.",
         "Exports signed-off PDF, standalone HTML, and structured JSON reports."
       ],
       lead:
-        "Investigate decomposes every unique pair of targets across miner-layer fingerprints and dust-filtered on-chain transaction graphs, then clusters strongly linked entities above your similarity threshold.",
+        "Investigate Mode decomposes every unique pair of targets across 11 miner-layer hardware/software signals and 7 dust-filtered on-chain transaction-graph signals, blending them with strict false-positive guardrails before clustering correlated entities.",
+      kpis: [
+        { val: "18 Checks", lbl: "7 Hardware + 4 Software + 7 On-Chain" },
+        { val: "2 \u2013 200", lbl: "Wallets or block:<height> targets per run" },
+        { val: "55% / 45%", lbl: "Decomposed Miner / Strong On-Chain blend" },
+        { val: ">= 65.0", lbl: "Default similarity threshold for clustering" }
+      ],
       sections: [
         {
           title: "1. Watchlist Input, Batch Import & Scope",
-          intro: "Build watchlists progressively or upload spreadsheets and JSON files without manual formatting.",
+          intro: "Build watchlists progressively inside the collapsible wallet dropdown or upload Excel/JSON files.",
           bullets: [
-            [{ text: "Accepts " }, { code: "2..200" }, { text: " targets mixing P2PKH (" }, { code: "1..." }, { text: "), SegWit (" }, { code: "bc1q..." }, { text: "), Taproot (" }, { code: "bc1p..." }, { text: "), and coinbase height tokens (" }, { code: "block:<height>" }, { text: ")." }],
+            [{ text: "Accepts " }, { code: "2..200" }, { text: " targets mixing P2PKH (" }, { code: "1..." }, { text: "), P2SH (" }, { code: "3..." }, { text: "), SegWit (" }, { code: "bc1q..." }, { text: "), Taproot (" }, { code: "bc1p..." }, { text: "), and coinbase height tokens (" }, { code: "block:<height>" }, { text: ")." }],
             [{ text: "Supports drag-and-drop " }, { code: ".xlsx" }, { text: " & " }, { code: ".json" }, { text: " import via " }, { code: "POST /api/import-wallets" }, { text: " plus instant Quick Tests on historical miner presets." }],
-            [{ text: "Optional " }, { code: "Arkham Entity Names (OSINT)" }, { text: " enriches wallet and cluster attributions with explicit source-wallet provenance while never modifying linkage scores." }]
+            [{ text: "Optional " }, { code: "Arkham Entity Names (OSINT)" }, { text: " enriches wallet and cluster attributions with exact source-wallet provenance while never modifying correlation scores." }]
           ]
         },
         {
-          title: "2. Hardware, Coinbase & Clock Fingerprints",
-          intro: "Evaluates coinbase construction and 32-bit block header artifacts mined by each target.",
+          title: "2. Three-Layer Pairwise Forensics",
+          intro: "Every unique pair is scored across independent hardware, template, and graph modules.",
           bullets: [
-            [{ code: "nonce_patterns" }, { text: " & " }, { code: "nonce_nibbles" }, { text: ": measures Patoshi LSB band (" }, { code: "[0..9] U [19..58]" }, { text: ", 19.53% baseline), OrganOfCorti sub-bands, and Oskarsdottir & Mallett Z/P nibble biases." }],
-            [{ code: "hardware_generation" }, { text: ", " }, { code: "extranonce_continuity" }, { text: " & " }, { code: "neighbor_ransac_cloud" }, { text: ": classifies host LE CPUs vs ByteReverse GPUs and fits piecewise linear RANSAC slopes across surrounding pre-BIP34 blocks." }],
-            [{ code: "version_rolling" }, { text: ", " }, { code: "coinbase_structure" }, { text: ", " }, { code: "coinbase_outputs" }, { text: ", " }, { code: "clock_skew_and_era" }, { text: ", " }, { code: "block_time_differences" }, { text: " & " }, { code: "block_policy" }, { text: ": inspects BIP320 bits, pool tags, AuxPoW/OP_RETURN protocols, Lerner clock monotonicity, and fullness." }]
+            [{ text: "Hardware & Timing (" }, { code: "7 checks" }, { text: "): header nonces, hex nibbles, CPU/GPU byte-order, pre-BIP34 " }, { code: "extraNonce" }, { text: " slopes, neighbor RANSAC clouds, clock skew, and inter-block timing." }],
+            [{ text: "Mining Software (" }, { code: "4 checks" }, { text: "): BIP9/BIP320 version rolling, coinbase pool/solo tags, AuxPoW & merged-mining " }, { code: "OP_RETURN" }, { text: " protocols, and block fullness." }],
+            [{ text: "On-Chain Graph & Behavior (" }, { code: "7 checks" }, { text: "): dust-filtered CIOH, hub-guarded 2\u20134 hop peel chains, ECDSA DER signatures, synchronized dormant wakes, BCH/BSV fork reuse, circadian sleep, and tx habits." }]
           ]
         },
         {
-          title: "3. On-Chain Graph, ECDSA & Behavioral Signals",
-          intro: "Traces indirect sweeps and wallet construction fingerprints while resisting spam dust and exchange hubs.",
+          title: "3. Decomposed Scoring & Guardrails",
+          intro: "Calibrated blending prevents weak software defaults or dusting attacks from triggering false merges.",
           bullets: [
-            [{ code: "onchain_graph" }, { text: " & " }, { code: "peel_chain_2hop" }, { text: ": checks CoinJoin-guarded CIOH, direct transfers, shared consolidations, and bidirectional " }, { code: "1..4" }, { text: "-hop BFS while dropping " }, { code: "<50,000 sat" }, { text: " dust and blocking high-degree hubs." }],
-            [{ code: "ecdsa_signatures" }, { text: " & " }, { code: "tx_behavior" }, { text: ": parses DER " }, { code: "(r, s)" }, { text: " Low-S/High-S, Low-R grinding, nonce " }, { code: "r" }, { text: "-collisions, RBF flags, locktime rules, BIP69 sorting, and guarded change offsets." }],
-            [{ code: "dormant_awakening" }, { text: ", " }, { code: "crosschain_fork_reuse" }, { text: " & " }, { code: "circadian_sleep" }, { text: ": evaluates synchronized multi-year wakes, BCH/BSV post-fork spends, and circular Rayleigh / Mardia-Watson-Wheeler sleep tests." }]
+            [{ text: "Computes " }, { code: "miner_score" }, { text: " and " }, { code: "onchain_score" }, { text: " independently; supporting habits alone are capped at " }, { code: "55.0" }, { text: " (or " }, { code: "+-5.0" }, { text: " pts alongside hardware)." }],
+            [{ text: "Applies an era-gap cap (" }, { code: "<= 35.0" }, { text: ") across " }, { code: "> 5 year" }, { text: " gaps without strong on-chain proof, plus CoinJoin, " }, { code: "<50k sat" }, { text: " dust, and high-degree hub shields." }]
           ]
         },
         {
-          title: "4. Score Blending, Clustering & Node Options",
-          intro: "Calibrated aggregation prevents noisy single cues or public hubs from inflating cluster membership.",
+          title: "4. Local Node & Era Index Acceleration",
+          intro: "Speed up deep multi-wallet investigations with local infrastructure under Advanced Options.",
           bullets: [
-            [{ text: "When both miner-layer evidence and strong on-chain graph evidence exist, " }, { code: "scorer.py" }, { text: " uses a decomposed " }, { code: "55% / 45%" }, { text: " weighted blend." }],
-            [{ text: "Pairs scoring " }, { code: ">= threshold" }, { text: " (default " }, { code: "65/100" }, { text: ") connect in the interactive SVG bubble graph and cluster components." }],
-            [{ text: "Under Advanced Options, supply local " }, { code: "Era Index SQLite" }, { text: ", " }, { code: "Esplora" }, { text: ", " }, { code: "Electrum" }, { text: ", or " }, { code: "Bitcoin Core RPC" }, { text: " endpoints for high-speed batch runs." }]
+            [{ text: "Attach a local " }, { code: "era_index.sqlite" }, { text: " archive to satisfy pre-BIP34 neighbor cloud queries in milliseconds with zero external API calls." }],
+            [{ text: "Optionally route lookups through private " }, { code: "Esplora" }, { text: ", " }, { code: "Electrum" }, { text: ", or " }, { code: "Bitcoin Core RPC" }, { text: " backends for high-throughput batch runs." }]
+          ]
+        }
+      ],
+      deepHeading: "Technical Deep Dive: All 18 Pairwise Checks & Scoring Architecture",
+      deepSub: "Expand any dropdown below to inspect exact algorithms, statistical thresholds, accuracy profiles, and known drawbacks.",
+      deepGroups: [
+        {
+          title: "Miner Hardware & Timing Checks (7 Checks)",
+          items: [
+            {
+              title: "1. Nonce Patterns",
+              id: "nonce_patterns",
+              meta: "Score 14\u201394 \u00b7 Wt 0.15\u20132.40",
+              summary: "Tests whether 32-bit block header nonces share a hardware or custom-software distribution bias, especially the early Patoshi restricted LSB band.",
+              howItWorks: "For blocks below #50,000, measures each wallet's hit rate inside Patoshi LSB [0..9] U [19..58] (50/256 = 19.53% uniform chance) and OrganOfCorti sub-bands (B0..B4 plus forbidden GAP 10..18). When both hit >= 85%, runs an exact binomial tail test: p < 0.001 scores 94.0 (wt 2.4), p < 0.01 scores 88.0 (wt 2.0), else 82.0 (wt 1.7); Patoshi vs non-Patoshi mismatch scores 14.0 (wt 1.7). With >= 5 blocks each, runs 1-sample and 2-sample Kolmogorov-Smirnov tests on 32-bit nonces, LSBs, and MSBs (divergent p < 0.02 scores 18.0; matching non-uniform bias scores 78.0).",
+              accuracy: "Very high precision on multi-block pre-50k sets (random coincidence drops as (50/256)^n: 3.82% for 2 blocks, <0.03% for 5 blocks) and a reliable separator between Patoshi and non-Patoshi early miners.",
+              drawbacks: "Single-block pairs carry a 3.82% random coincidence rate; modern SHA-256 ASICs sweep nonces uniformly (neutral 50.0, wt 0.25); skipped (N/A) if either target mined 0 blocks."
+            },
+            {
+              title: "2. Nonce Nibbles (Z & P Anomalies)",
+              id: "nonce_nibbles",
+              meta: "Score 20\u201382 \u00b7 Wt 0.15\u20131.40",
+              summary: "Inspects all 8 little-endian hexadecimal nibbles of the 32-bit nonce for Oskarsdottir & Mallett (2021) Z-Anomaly and P-Anomaly hardware artifacts.",
+              howItWorks: "Extracts little-endian nibbles nibbles_le[0..7] and tests Z-Anomaly (penultimate nibble == 0, baseline 6.25%) and P-Anomaly (first nibble in 0..3, baseline 25%) via exact binomial tail p-values. Requires >= 4 blocks per wallet. Both Z-high (>= 30%, p < 0.02) scores 82.0 (wt 1.4) vs mismatch 20.0 (wt 1.2); both P-high (>= 65%, p < 0.03) scores 78.0 (wt 0.85) vs mismatch 22.0.",
+              accuracy: "Moderate-to-high statistical specificity on multi-block early datasets; P-Anomaly weight is intentionally capped at 0.85 to limit overlap with nonce_patterns.",
+              drawbacks: "Remains neutral (50.0, wt 0.15) on wallets with < 4 mined blocks; partially correlated with Patoshi LSBs; non-discriminating on modern uniform ASIC nonces."
+            },
+            {
+              title: "3. Hardware Generation & Byte-Order Scan",
+              id: "hardware_generation",
+              meta: "Score 16\u201382 \u00b7 Wt 0.25\u20131.35",
+              summary: "Classifies 2009\u20132010 stock host-LE CPUs vs ByteReverse/getwork GPUs, reverse-scan rigs, and multi-GPU farms by nonce byte-order saturation and extraNonce turnover.",
+              howItWorks: "Tests binomial saturation on MSB < 16 (host-LE CPU), LSB < 16 outside Patoshi (ByteReverse GPU), MSB >= 240 (reverse scan), and split-half MSB [0..15] U [128..143] (p < 0.01) alongside intra-wallet MH/s extraNonce turnover. Incompatible tiers score 16.0\u201322.0 (wt 1.0\u20131.35, high confidence); matching distinctive tiers score 76.0\u201382.0 (wt 1.15); Patoshi match is capped to wt 0.60.",
+              accuracy: "High accuracy as a negative classifier separating incompatible hardware generations (CPU vs GPU vs modern ASIC/pool); moderate positive specificity.",
+              drawbacks: "Class-level rather than unique-device attribution (many miners ran stock bitcoind or poclbm); requires >= 4 blocks for full byte-order tests; one miner upgrading CPU -> GPU incurs a mismatch penalty."
+            },
+            {
+              title: "4. ExtraNonce Continuity",
+              id: "extranonce_continuity",
+              meta: "Score 16\u201396 \u00b7 Wt 0.15\u20132.60",
+              summary: "Checks pre-BIP34 monotonic linear extraNonce RAM counter progression across wallets, or post-BIP34 Stratum extraNonce slot widths.",
+              howItWorks: "Pre-BIP34 (< #227,836): interleaves both wallets by timestamp. Gaps > 14 days score 18.0. With >= 3 blocks, computes cross-wallet monotonicity and OLS regression R^2 and implied MH/s: slope >= 0, mono >= 80%, R^2 >= 0.85 scores 82\u201396 (wt 2.6, high); resetting/disjoint scores 16.0 (wt 2.1). With 2 blocks total, checks 0 <= delta_en <= 50, dt <= 24h, and 0.05\u2013500 MH/s (86.0 vs 18.0). Post-BIP34 compares modal Stratum slot byte lengths (mismatch 22.0; common 8B slot neutral 52.0).",
+              accuracy: "Very high precision on continuous pre-BIP34 runs with >= 3 interleaved blocks; post-BIP34 primarily separates pools using differing slot widths (e.g. 6B vs 9B).",
+              drawbacks: "Client restarts reset extraNonce near 1 (breaking same-machine continuity across reboots or >14d gaps); 2-block pairs can coincide by chance without RANSAC context; post-BIP34 Stratum slots cannot track individual ASICs."
+            },
+            {
+              title: "5. Neighbor RANSAC ExtraNonce Cloud",
+              id: "neighbor_ransac_cloud",
+              meta: "Score 14\u201392 \u00b7 Wt 2.00\u20132.40",
+              summary: "Fetches surrounding pre-BIP34 blocks (+-N window or local Era Index) and decomposes overlapping miners into piecewise-linear RANSAC extraNonce tracks.",
+              howItWorks: "Pools target and neighbor pre-BIP34 blocks and iteratively extracts up to 10 contiguous monotonic linear runs (0.05\u20132,000 MH/s, residual tolerance max(5, min(35, 0.04*delta_en)), breaking on reboot drops or > 3d gaps, requiring >= 4 inliers and OLS R^2 >= 0.85). Both wallets on the same track score 92.0 (inliers >= 6, R^2 >= 0.95) or 88.0 (wt 2.4, high); separate concurrent overlapping tracks score 14.0 (wt 2.0, high).",
+              accuracy: "One of MinerDNA's strongest pre-BIP34 links\u2014capable of linking 1-block wallets (even non-Patoshi miners) onto a shared 10+-block CPU slope while separating simultaneous rigs.",
+              drawbacks: "Strictly pre-BIP34 (< #227,836); skipped unless neighbor window or Era Index is enabled; one human operating two separate CPUs simultaneously appears on separate tracks (14.0); narrow windows may miss long tracks."
+            },
+            {
+              title: "6. Clock Skew & Mining Era",
+              id: "clock_skew_and_era",
+              meta: "Score 8\u201364 \u00b7 Wt 0.20\u20131.70",
+              summary: "Measures multi-year gaps between mining windows and compares declared header timestamps against Bitcoin's Median Time Past (MTP).",
+              howItWorks: "Computes era_gap_years across mined intervals and per-block skew = timestamp - mediantime. Gaps > 5 years score 8.0 (wt 1.7, high) and activate scorer.py's <= 35.0 global era cap unless strong on-chain proof exists; 1\u20135 year gaps score 25.0. Within <= 1 year and >= 4 blocks each, runs a two-sided Mann-Whitney U test (p < 0.03 and > 600s diff scores 24.0; diff <= 240s scores 64.0, wt 0.55).",
+              accuracy: "Highly reliable temporal impossibility filter against cross-era single-device claims; appropriately low weight on positive clock matches.",
+              drawbacks: "NTP-synced computers naturally share similar offsets; modern ASIC nTime rolling distorts physical clock offset; Poisson spacing adds large MTP variance on 1\u20132 block samples."
+            },
+            {
+              title: "7. Block Time Differences",
+              id: "block_time_differences",
+              meta: "Score 8\u201380 \u00b7 Wt 0.20\u20131.60",
+              summary: "Tests cross-wallet height-ordered timestamp inversions (Lerner single-clock rule), consecutive 0\u201360s zero-propagation bursts, Patoshi >= 300s pacing, and UTC schedules.",
+              howItWorks: "Skipped if era gap > 5 years. Checks: (1) cross-wallet timestamp inversions within <= 10 blocks (h2 > h1 yet t2 < t1 -> score 8\u201320, wt 1.6); (2) adjacent blocks (|dh| == 1) with 0 <= dt <= 60s excluding Patoshi-vs-Patoshi (score 80.0, wt 1.3); (3) Patoshi >= 300s inter-block floor on #500..#54,316 (both >= 85% -> 74.0; mismatch -> 24.0); (4) >= 4-block UTC hour cosine fallback.",
+              accuracy: "Strong negative signal when nearby cross-wallet timestamp inversions occur; helpful positive corroboration for consecutive zero-propagation bursts and multi-block 300s adherence.",
+              drawbacks: "Multi-server pools and ASIC nTime rolling can cause benign inversions; independent adjacent blocks still have a ~9.5% Poisson chance of landing <= 60s apart; a single random block passes >= 300s ~60.7% of the time."
+            }
+          ]
+        },
+        {
+          title: "Mining Software & Block Template Checks (4 Checks)",
+          items: [
+            {
+              title: "8. Version Rolling (nVersion / BIP320)",
+              id: "version_rolling",
+              meta: "Score 12\u201385 \u00b7 Wt 0.30\u20131.80",
+              summary: "Compares block header nVersion regimes (legacy pre-BIP9 vs BIP9/AsicBoost) and checks BIP320 vs rare non-BIP320 firmware rolling bitmasks.",
+              howItWorks: "Decomposes version >= 0x20000000 into BIP320 bits (0x1FFFE000) and non-BIP320 bits, OR'd across sampled blocks. Legacy vs BIP9 mismatch scores 12.0 (wt 1.5, high); matching non-BIP320 bits score 85.0 (wt 1.8) vs mismatch 18.0; rolling vs static BIP9 scores 22.0; universal defaults (legacy v1 or standard BIP320) remain low weight (55\u201356, wt 0.30\u20130.35).",
+              accuracy: "High reliability for era/regime separation and firmware mismatches; deliberately down-weighted on standard defaults.",
+              drawbacks: "BIP9 soft-fork activation bits (bits 0..12) sit outside 0x1FFFE000 and can create shared non-BIP320 bit matches across unrelated pools during soft-fork signaling; bitwise-OR masks vary with sample size."
+            },
+            {
+              title: "9. Coinbase Structure & Pool Tags",
+              id: "coinbase_structure",
+              meta: "Score 8\u201388 \u00b7 Wt 0.75\u20132.10",
+              summary: "Parses coinbase scriptSig ASCII tags, 33 known pool signatures, AuxPoW merged-mining headers (0xfabe6d6d), and coinbase tx version/sequence templates.",
+              howItWorks: "Two distinct known pools score 8.0 (wt 2.1, high); tagged pool vs untagged solo scores 14.0 (wt 1.7). Same public pool is capped at 66.0 (Jaccard >= 0.75 + AuxPoW match, wt 1.2) or 52.0 with distinct worker tags, emitting an explicit public-pool caveat. Matching custom non-pool solo tags (Jaccard >= 0.60) score 88.0 (wt 2.0, high); untagged matching defaults score 64.0 (wt 0.75).",
+              accuracy: "High precision for separating rival pools and linking custom solo tags; capped on public pools so shared pool infrastructure is not mistaken for one unique ASIC.",
+              drawbacks: "Coinbase ASCII tags are unauthenticated arbitrary bytes (spoofable); one farm splitting hashpower across two pools gets penalized at 8.0; all untagged 2009 stock bitcoind blocks share identical defaults."
+            },
+            {
+              title: "10. Coinbase Outputs & Merged Mining",
+              id: "coinbase_outputs",
+              meta: "Score 12\u201382 \u00b7 Wt 0.20\u20131.40",
+              summary: "Compares merged-mining OP_RETURN protocols (RSKBLOCK, Syscoin, ExSat, CoreDAO, Omni) and coinbase reward script formats (P2PK, P2PKH, P2WPKH, P2TR).",
+              howItWorks: "Strips universal SegWit witness_commitment (aa21a9ed) and computes Jaccard similarity over non-SegWit merged-mining protocols: exact match scores 82.0 (wt 1.4), partial 48.0, disjoint 12.0 (wt 1.4, high). Without merged mining, SegWit-only scores neutral 52.0 (wt 0.20) while disjoint payout script types score 20.0 (wt 1.0).",
+              accuracy: "Strong infrastructure/template separator across modern merged-mining stacks and legacy vs SegWit payout eras.",
+              drawbacks: "Pool-software level rather than device-level; adding a sidechain or upgrading payout script formats over time causes divergence penalties; non-discriminating in 2009\u20132011 (all P2PK)."
+            },
+            {
+              title: "11. Block Construction Policy",
+              id: "block_policy",
+              meta: "Score 28\u201362 \u00b7 Wt 0.20\u20130.65",
+              summary: "Compares empty-block fraction (tx_count <= 1) and mean block weight utilization (weight / 4,000,000) within overlapping eras.",
+              howItWorks: "Era gaps > 1 year score 35.0 (wt 0.20). Within <= 1 year, matching empty rate and weight utilization within +-15% scores 62.0 (wt 0.50, low); divergence scores 28.0 (wt 0.65, low).",
+              accuracy: "Intentionally MinerDNA's lightest supporting software check (always low confidence, wt <= 0.65).",
+              drawbacks: "Heavily governed by global mempool demand (everyone mined nearly empty blocks in 2009 and ~99.8% full blocks today); noisy on small 2\u20133 block samples."
+            }
+          ]
+        },
+        {
+          title: "On-Chain Graph & Behavioral Checks (7 Checks)",
+          items: [
+            {
+              title: "12. Direct & 1-Hop On-Chain Graph",
+              id: "onchain_graph",
+              meta: "Score 20\u201398 \u00b7 Wt 0.50\u20133.00 \u00b7 Strong On-Chain",
+              summary: "Detects Common-Input-Ownership (CIOH) co-spends, direct transfers, shared consolidation sweeps, and shared non-dust funders while neutralizing CoinJoins and tribute dust.",
+              howItWorks: "Pre-filters CoinJoins (>= 10 input addrs and >= 3 equal outputs) and unsolicited tribute dust (< 50,000 sats, or < 100,000 sats in >= 10-output batches). Priority tiers: block payout match 98.0 (wt 2.5); CIOH co-spend 95.0 (wt 3.0, high); direct + shared sweep 88.0 (wt 2.5); shared sweeps 82.0 (wt 2.2); direct transfer 76.0 (wt 1.8); shared non-dust funder 65.0 (wt 1.2); CoinJoin-only 20.0 (wt 0.5). Missing links return N/A (zero penalty).",
+              accuracy: "Highest empirical precision in Bitcoin forensics for non-CoinJoin CIOH (~95\u201399%+); dust filtering eliminated 370+ spam edges with zero false merges in live 2009\u20132012 benchmarks.",
+              drawbacks: "2-party PayJoin or small (<10 input) CoinJoins evade the CoinJoin heuristic; reused exchange/merchant deposit addresses mimic shared sweeps; direct transfers can be buyer-seller payments; bounded by max_txs fetch window."
+            },
+            {
+              title: "13. Multi-Hop Peel Chain & Bidirectional BFS",
+              id: "peel_chain_2hop",
+              meta: "Score 35\u201388 \u00b7 Wt 0.45\u20132.40 \u00b7 Strong >= 75",
+              summary: "Traces 2 to 4 hops forward (guarded change/sweeps) and backward (funding ancestors) using Kappos et al. (2022) findNext2 purity and a dust-aware exchange-hub shield.",
+              howItWorks: "Selects top 5 highest-value (>= 50k sat) single-output sweeps or consensus-voted change outputs (self-reuse or >= 2 unanimous votes with 0 conflicts across optimal change, power-of-ten rounding, Satoshi-safe script match exempting P2PK, and fresh address). Blocks hubs (> 10 real non-dust txs or > 200 raw txs, rescuing dusted wallets with <= 10 non-dust txs). Scores: 2-hop findNext2 CIOH 88.0 (wt 2.4, high); shared <= 20-tx Hop-2 sinks 80\u201382; bidirectional 2\u20134 hop path 78\u201382; forward convergence 80.0; backward ancestor 68.0 (wt 1.3, low).",
+              accuracy: "Very high precision for 2-hop findNext2 CIOH (0.02% literature FDR reinforced by hub blocking and abstention); precision tapers over 3\u20134 hops and backward ancestors.",
+              drawbacks: "Opt-in (--trace-hops 2..4 / Deep Analysis); conservative > 10-tx hub cap can block busy personal consolidation wallets (false negatives); single-output payments to OTC desks can resemble sweeps; batched (> 2 output) txs abstain."
+            },
+            {
+              title: "14. ECDSA DER Signatures",
+              id: "ecdsa_signatures",
+              meta: "Score 20\u201396 \u00b7 Wt 0.35\u20132.80 \u00b7 Strong >= 90",
+              summary: "Parses outgoing scriptSig DER (r, s) signatures to catch cryptographic nonce r-value collisions and compare legacy OpenSSL High-S vs modern Low-R grinding libraries.",
+              howItWorks: "Checks exact intersection of normalized 256-bit r values across wallets: any shared r collision scores 96.0 (wt 2.8, high, Strong On-Chain). Otherwise profiles each signer as legacy_openssl_high_s (s > N/2), modern_low_r_grinder (>= 3 sigs, 0 High-R), or standard_low_s_non_grinding: incompatible profiles score 20.0 (wt 1.15); both legacy High-S score 72.0 (wt 0.90, supporting only); generic compatible Low-S scores 56.0 (wt 0.35).",
+              accuracy: "Near-certain cryptographic link on genuine r-value collisions (~2^-128 random chance); strong negative separator between legacy OpenSSL and modern Low-R custody wallets.",
+              drawbacks: "Inspects scriptSig only (returns N/A on native SegWit bc1q... witness stacks and Taproot Schnorr); 3-signature non-grinding wallets have a 12.5% chance of looking Low-R; upgrading wallet apps across years causes mismatch; shared buggy RNGs (e.g. 2013 Android bug) can link unrelated victims."
+            },
+            {
+              title: "15. Synchronized Dormant Awakening",
+              id: "dormant_awakening",
+              meta: "Score 25\u201390 \u00b7 Wt 0.35\u20132.20 \u00b7 Strong >= 75",
+              summary: "Detects wallets that each stayed untouched for >= 1 year and then broadcast their very first spends within the same block window, even with zero shared addresses.",
+              howItWorks: "Measures dormancy from earliest confirmed non-dust receipt (>= 50k sats or coinbase) to earliest confirmed outgoing spend. Requires >= 365 days dormancy on both wallets. Waking within <= 6 blocks (~1h) scores 90.0 (wt 2.2, high); <= 144 blocks (~24h) scores 84.0 with shared destination script types or 80.0 (wt 1.8); <= 1,008 blocks (~1w, >= 2y dormant) scores 68.0; > 52,560 blocks (> 1y apart) scores 25.0.",
+              accuracy: "Very high precision for multi-year cold vaults awakening within <= 6 blocks (linked both the Dec 2009 17-year siblings at 0 blocks apart and the 2011 80k BTC Whale pair at 5 blocks apart).",
+              drawbacks: "Extreme price spikes, hack panics, or fork events can wake unrelated dormant holders on the same day/week; staggered whale sales across years score 25.0; requires both wallets to have spent after >= 1y dormancy."
+            },
+            {
+              title: "16. Cross-Chain Fork Key Reuse (BCH / BSV)",
+              id: "crosschain_fork_reuse",
+              meta: "Score 78\u201396 \u00b7 Wt 1.80\u20133.00 \u00b7 Strong >= 75",
+              summary: "Queries post-fork Bitcoin Cash (#478,558+) and Bitcoin SV (#556,766+) ledgers to uncover shared private-key consolidations even if BTC coins never interacted.",
+              howItWorks: "Applies to pre-fork legacy 1.../3... addresses when enabled. Queries Haskoin BCH (up to 50 txs, CashAddr normalized) and WhatsOnChain BSV (up to 12 recent post-fork txs), filtering < 50k sat dust. Shared post-fork co-spend txid scores 96.0 (wt 3.0, high); shared BCH co-inputs score 92.0 (wt 2.8); shared sweep sinks score 86.0 (wt 2.4); direct fork transfer scores 78.0 (wt 1.8).",
+              accuracy: "Cryptographic-grade key-control proof on shared post-fork co-spends because BCH/BSV UTXOs require the exact same secp256k1 private keys as BTC.",
+              drawbacks: "Pre-August 2017 legacy addresses only (skips bc1...); sweeping fork coins to shared exchange deposit/splitter addresses can mimic shared sweeps; relies on third-party APIs subject to HTTP 429 rate limits and pagination caps; silent if fork coins were never claimed."
+            },
+            {
+              title: "17. Circadian Sleep & Activity Rhythm",
+              id: "circadian_sleep",
+              meta: "Score 26\u201372 \u00b7 Wt 0.20\u20130.80 \u00b7 Supporting",
+              summary: "Applies midnight-wrapping circular statistics (Rayleigh uniformity, 6h/8h sleep-window scan, and Mardia-Watson-Wheeler two-sample test) across spend or block timestamps.",
+              howItWorks: "Prefers >= 6 confirmed outgoing spends per wallet (fallback: >= 8 mined blocks). Computes circular mean UTC hour, finite-sample Rayleigh p-value (Berens 2009 / Zar 1999), 24-hour wrapping 6h quiet-window scan (plus Karaivanov 05:00\u201311:00 UTC benchmark), and MWW test (chi-squared or 1,000 permutations). Antipodal schedules (p_mww < 0.02, phase delta >= 6.5h, Jaccard <= 0.25) score 26.0 (wt 0.80); aligned periodic schedules score 72.0 (wt 0.80); uniform 24/7 mined rigs score neutral 52.0 (wt 0.20).",
+              accuracy: "Statistically sound circular test useful for ruling out antipodal timezones or separating 24/7 bots from manual human spenders; low standalone positive uniqueness.",
+              drawbacks: "Entire continents share identical 6-hour sleep windows; confirmation timestamps lag broadcast times during mempool congestion; automated bots, travel, or global teams erase single-timezone rhythms; skipped below event minimums."
+            },
+            {
+              title: "18. Outgoing Transaction Software Behavior",
+              id: "tx_behavior",
+              meta: "Score 18\u201375 \u00b7 Wt 0.65 \u00b7 Supporting",
+              summary: "Averages up to 7 wallet construction habits (tx version, RBF, anti-fee-sniping locktime, BIP69 sorting, pubkey compression, zero-fee rate, guarded change bias).",
+              howItWorks: "Requires >= 2 outgoing non-coinbase txs per wallet. Evaluates version overlap, RBF sequence (< 0xFFFFFFFE), locktime within 100 blocks of height, BIP69 canonical ordering, 65B uncompressed vs 33B compressed scriptSig pubkeys, historic zero-fee rate, and guarded change position bias (>= 5 detections). Fixed wt 0.65, low confidence. Excludes UTC hours to avoid double-counting circadian_sleep.",
+              accuracy: "Supporting client-family fingerprint only; capped by scorer.py so matching software defaults can never cluster wallets on their own.",
+              drawbacks: "Millions of independent Bitcoin Core or Electrum users share identical defaults (~70\u201375); upgrading wallets across years creates divergence; BIP69 matches 50% by chance on single 1-in/2-out txs; scriptSig pubkey check omits SegWit witnesses."
+            }
+          ]
+        },
+        {
+          title: "Composite Scoring, Guardrails & Infrastructure",
+          items: [
+            {
+              title: "Decomposed Two-Track Score Blending & Verdict Bands",
+              id: "scorer.py",
+              meta: "55/45 Blend \u00b7 5 Verdicts",
+              summary: "Explains how MinerDNA combines miner_score (checks 1\u201311) and onchain_score (checks 12\u201318) without letting weak habits overpower physical evidence.",
+              howItWorks: "Strong On-Chain signals are onchain_graph (any score), peel_chain_2hop >= 75, dormant_awakening >= 75, crosschain_fork_reuse >= 75, and ecdsa_signatures >= 90. When both miner_score and Strong On-Chain exist, overall = 0.55*miner + 0.45*onchain (floor 82.0 if max_strong >= 90). Miner + supporting habits only adjusts miner_score by at most +-5.0 pts. Supporting habits alone are hard-capped at 55.0. Verdicts: >= 80 Strongly Linked, >= 65 Probably Linked, >= 45 Weakly Linked, >= 25 Unlikely, < 25 Independent.",
+              accuracy: "Achieved 10/10 accuracy on ground-truth pairs and exact 7/7 entity cluster recovery (0 false merges, 0 missed clusters) across 45 pairs in the 2009\u20132012 live mainnet benchmark.",
+              drawbacks: "Transitive single-linkage clustering (connected components >= 65.0) means a single borderline false-positive edge can bridge two clusters if threshold is lowered aggressively."
+            },
+            {
+              title: "False-Positive Shields (Dust, CoinJoin, Hubs & Era-Gap Cap)",
+              id: "guardrails",
+              meta: "4 Automated Defenses",
+              summary: "Built-in defenses against adversarial dusting attacks, collaborative mixes, exchange deposit hubs, and cross-era coincidences.",
+              howItWorks: "(1) Tribute Dust Shield drops incoming receipts < 50k sats (or < 100k in >= 10-output batches); (2) CoinJoin Shield excludes >= 10-input / >= 3-equal-output mixes from CIOH; (3) Dust-Aware Hub Guard blocks > 10 non-dust tx hubs while rescuing dusted personal wallets (<= 200 raw, <= 10 non-dust); (4) Era-Gap Guard hard-caps overall <= 35.0 if mined blocks are > 5 years apart without strong on-chain proof >= 75.",
+              accuracy: "Neutralized 370+ unsolicited spam transactions and blocked Kraken exchange consolidation hubs automatically during live mainnet testing.",
+              drawbacks: "Precision-first thresholds intentionally trade some recall (e.g. active personal wallets > 10 real txs are blocked during multi-hop tracing rather than risking cluster collapse)."
+            }
           ]
         }
       ]
@@ -434,37 +644,123 @@
       eyebrow: "MODE 02 \u00b7 SINGLE-TARGET AUDIT",
       brief:
         "Use Inspect Mode to determine whether a single Bitcoin wallet or mined block matches Satoshi Nakamoto's Patoshi miner fingerprint. Evaluate one address or block height against 7 attribution criteria, header signatures, and sampled mined-block telemetry.",
+      serviceSummary:
+        "Inspect Mode audits a single Bitcoin wallet address or coinbase block height against 7 published Patoshi / Satoshi attribution criteria, low-level header nonce bands, pre-BIP34 extraNonce neighbor slopes, and coinbase spend discipline. Use it to evaluate whether an early address or block exhibits Satoshi Nakamoto's custom miner fingerprint and export a complete single-target dossier.",
       highlights: [
         "Evaluates the Patoshi LSB band, OrganOfCorti sub-bands, and nonce nibble anomalies.",
         "Checks pre-BIP34 extraNonce monotonicity, +-50 neighbor RANSAC tracks, and spend status.",
         "Exports single-target PDF and JSON attribution dossiers with optional Arkham verification."
       ],
       lead:
-        "Inspect focuses deeply on a single wallet or mined block, auditing low-level coinbase scripts, header timestamps, hardware byte-order signatures, and Patoshi attribution indicators.",
+        "Inspect Mode runs Layer 0 Satoshi/Patoshi attribution (patoshi.py) alongside coinbase telemetry, hardware endianness profiling, and optional +-50 block RANSAC neighbor context for any single address or mined block height.",
+      kpis: [
+        { val: "7 Criteria", lbl: "Structured PASS / FAIL / INFO attribution checks" },
+        { val: "#0 .. #54,316", lbl: "Active Patoshi window (BitMEX core <= #20,000)" },
+        { val: "19.53%", lbl: "Exact uniform chance of Patoshi LSB hit (50/256)" },
+        { val: "+-50 Blocks", lbl: "Deep neighbor cloud for single-block RANSAC" }
+      ],
       sections: [
         {
           title: "1. Seven Patoshi / Satoshi Attribution Criteria",
-          intro: "Each check emits PASS, FAIL, or INFO evidence plus literature provenance.",
+          intro: "Every check outputs PASS, FAIL, or INFO evidence backed by published Bitcoin archaeology.",
           bullets: [
-            [{ code: "Patoshi LSB Band" }, { text: ": checks whether 32-bit block nonces fall inside " }, { code: "[0..9] U [19..58]" }, { text: " (exact 50/256 = 19.53% uniform random probability) and OrganOfCorti/TechMiX sub-bands." }],
-            [{ code: "Nibble & Endian Signatures" }, { text: ": evaluates 8-nibble Z/P anomalies (Oskarsdottir & Mallett) alongside host little-endian CPU byte-order checks." }],
-            [{ code: "Coinbase & Spend Discipline" }, { text: ": inspects legacy " }, { code: "P2PK" }, { text: " script conventions and classifies reward coins as unspent, early 2009 test spends, or post-Satoshi spends." }]
+            [{ code: "Patoshi LSB Band" }, { text: ": evaluates exact binomial probability over " }, { code: "[0..9] U [19..58]" }, { text: " (50/256) and forbidden gap " }, { code: "[10..18]" }, { text: "." }],
+            [{ code: "Timestamp Discipline" }, { text: ": verifies Lerner's zero timestamp inversions and " }, { code: ">= 300s" }, { text: " post-bootstrap floor (" }, { code: "#500..#54,316" }, { text: ")." }],
+            [{ code: "Spend & Template Audit" }, { text: ": tracks Whale Alert coinbase dormancy status and clean legacy " }, { code: "v1 / P2PK" }, { text: " coinbase structure." }]
           ]
         },
         {
-          title: "2. Neighbor Context & Clock Consistency",
-          intro: "Single coinbases are contextualized against adjacent pre-BIP34 blocks.",
+          title: "2. Neighbor RANSAC Context & Telemetry",
+          intro: "Places even a single 2009 block into its surrounding extraNonce trajectory.",
           bullets: [
-            [{ text: "Enabling " }, { code: "Deep Inspection" }, { text: " samples " }, { code: "+-50" }, { text: " neighboring blocks to verify monotonic " }, { code: "extraNonce" }, { text: " continuity and RANSAC slope membership." }],
-            [{ text: "Verifies Patoshi-era inter-block pacing (" }, { code: ">= 300s" }, { text: " interval floor) and checks header timestamps against Lerner's single-clock rules." }]
+            [{ text: "Enabling " }, { code: "Deep Inspection" }, { text: " scans " }, { code: "+-50" }, { text: " surrounding blocks (or local Era Index SQLite) to recover continuous RANSAC slopes." }],
+            [{ text: "Displays per-block tables (" }, { code: "Height" }, { text: ", " }, { code: "Nonce Hex" }, { text: ", " }, { code: "LSB Sub-band" }, { text: ", " }, { code: "ExtraNonce" }, { text: ", " }, { code: "Payout" }, { text: ") plus optional Arkham OSINT provenance." }]
+          ]
+        }
+      ],
+      deepHeading: "Technical Deep Dive: The 7 Patoshi Attribution Checks & Classification Rules",
+      deepSub: "Expand each dropdown to review exact scoring weights, hard guards, literature references, and limitations.",
+      deepGroups: [
+        {
+          title: "Patoshi / Satoshi Attribution Checks (7 Checks)",
+          items: [
+            {
+              title: "1. Mined Blocks Presence",
+              id: "mined_blocks_present",
+              meta: "Gate Check \u00b7 Layer 0",
+              summary: "Verifies whether the inspected address directly received coinbase block rewards.",
+              howItWorks: "Inspects fetched transactions for coinbase inputs paying the target address (or resolves a direct block:<height> token). If 0 mined blocks exist, returns No Direct Mined Blocks (satoshi_score = N/A) and flags whether earliest transaction height <= #100,000 indicates a Satoshi-era recipient.",
+              accuracy: "Exact on complete transaction histories; guarantees non-mining recipient wallets are never falsely given a Patoshi header score.",
+              drawbacks: "On heavily active addresses exceeding max_txs, earliest coinbase transactions may sit outside a newest-first Esplora page unless legacy oldest-first paging or Electrum is used."
+            },
+            {
+              title: "2. Patoshi Active Height Window",
+              id: "patoshi_height_window",
+              meta: "Score 15\u201392 \u00b7 Wt 1.1\u20131.5",
+              summary: "Checks whether mined heights fall inside Satoshi's documented active mining window (#0..#54,316) and applies BitMEX Research #20,000 sensitivity caveats.",
+              howItWorks: "All blocks > #54,316 immediately classify as Post-Satoshi Era (0.0, high confidence). Mixed pre/post #54,316 fails at 15.0 (wt 1.5). Inside window: max <= #20,000 scores 92.0 (wt 1.3); <= #36,288 scores 84.0 (wt 1.2 + BitMEX caveat); #36,289..#54,316 scores 72.0 (wt 1.1 + elevated noise warning).",
+              accuracy: "Definitive exclusion for any wallet mining after May 2010 (#54,316); transparently grades late-2009 uncertainty.",
+              drawbacks: "Height alone cannot distinguish Satoshi from Hal Finney, Martti Malmi, or dozens of other 2009\u20132010 hobbyists."
+            },
+            {
+              title: "3. Patoshi Restricted Nonce LSB Band",
+              id: "patoshi_nonce_lsb",
+              meta: "Score 5\u201394 \u00b7 Wt 2.5\u20133.0 \u00b7 Hard Guard",
+              summary: "Primary hardware/software discriminator checking nonce LSB membership in [0..9] U [19..58] and forbidden gap [10..18].",
+              howItWorks: "100% hit rate scores 94.0 (>= 3 blocks) or 86.0 (1\u20132 blocks, wt 2.8); >= 80% scores 76.0 (wt 2.5) and warns on any hit in forbidden gap [10..18]; < 80% fails at 5.0 (if 0%) or 25*rate (wt 3.0). Hard guard: 0% LSB caps final satoshi_score <= 28.0; < 50% caps final satoshi_score <= 48.0.",
+              accuracy: "Strongest single indicator in Layer 0; a 0% LSB rate rules out Patoshi with high confidence regardless of era or P2PK format.",
+              drawbacks: "A single non-Patoshi block still has a 50/256 (19.53%) chance of hitting the band by luck, so 1-block targets always emit a sample-size caveat."
+            },
+            {
+              title: "4. Zero Timestamp Inversions",
+              id: "zero_timestamp_inversions",
+              meta: "Score 10\u201384 \u00b7 Wt 1.4\u20131.8",
+              summary: "Tests Lerner's (2020) single-PC clock invariant: Patoshi blocks never display negative timestamp deltas against parent or prior blocks.",
+              howItWorks: "Counts parent inversions (timestamp < prev_block_timestamp) plus internal height-ordered inversions among the target's early blocks. Zero inversions pass at 84.0 (wt 1.4); any inversion fails at 10.0 (wt 1.8).",
+              accuracy: "Useful negative separator against out-of-sync multi-machine or drifted hobbyist clocks.",
+              drawbacks: "Most independent 2009 single-PC miners also had 0 inversions (~97\u201398% of blocks are non-inverted), so passing is necessary rather than sufficient."
+            },
+            {
+              title: "5. Patoshi >= 300-Second Minimum Delta",
+              id: "patoshi_300s_gap_rule",
+              meta: "Score 18\u201388 \u00b7 Wt 1.1\u20131.5",
+              summary: "Checks Lerner's (2020) observation that post-bootstrap Patoshi blocks (#500..#54,316) maintain at least a 300-second delta from the previous block.",
+              howItWorks: "Blocks < #500 are exempt (INFO). For heights #500..#54,316: 100% >= 300s passes at 88.0 (wt 1.4); >= 75% passes at 65.0 (wt 1.1); < 75% fails at 18.0 (wt 1.5).",
+              accuracy: "Effectively caught non-Patoshi Block #30,178 (delta = 121s despite LSB = 53) in live testing.",
+              drawbacks: "Any single random Poisson block has ~60.7% chance of delta >= 300s, so single-block passes require corroboration."
+            },
+            {
+              title: "6. Coinbase Dormancy & Spend Status",
+              id: "coinbase_spend_status",
+              meta: "Score 10\u201388 \u00b7 Modifier -25 to 0",
+              summary: "Applies Whale Alert (2020) spend-history findings separating untouched Patoshi reserves and Jan 2009 test sends from later movements.",
+              howItWorks: "Unspent passes at 88.0 (wt 1.2); spent only at height <= #1,000 (early_2009_test_spend, e.g. Block 9 -> Hal Finney) passes at 80.0 (wt 1.1); spent_2009_2010 fails at 35.0 (-10 pt modifier); spent_post_satoshi (> #54,316) fails at 10.0 (-25 pt modifier). Direct block:<height> targets return INFO.",
+              accuracy: "Crucial real-world filter preventing post-2010 moving 2009 blocks from being misclassified as Satoshi's dormant reserve.",
+              drawbacks: "Encodes historical empirical prior (that Satoshi never moved post-2010 coins) rather than a mathematical impossibility; if Satoshi ever moved a coinbase, this modifier would penalize it."
+            },
+            {
+              title: "7. Legacy Coinbase Template",
+              id: "legacy_coinbase_template",
+              meta: "Score 25\u201382 \u00b7 Wt 0.8\u20131.0",
+              summary: "Verifies clean v1 block headers, raw P2PK reward script, and untagged pre-BIP34 coinbase formatting.",
+              howItWorks: "Checks version == 1, p2pk payout output, and zero pool tags across early blocks: pass 82.0 (wt 0.8), fail 25.0 (wt 1.0).",
+              accuracy: "Quick sanity filter against non-standard clients or early pool blocks.",
+              drawbacks: "Shared by virtually all unmodified 2009\u20132010 stock bitcoind miners, hence given the lowest weight (0.8)."
+            }
           ]
         },
         {
-          title: "3. OSINT Provenance & Technical Outputs",
-          intro: "Produces an auditable breakdown of every sampled coinbase block.",
-          bullets: [
-            [{ text: "Optional " }, { code: "Arkham Entity Name (OSINT)" }, { text: " labels recognized wallets with exact source provenance without altering " }, { code: "satoshi_score" }, { text: "." }],
-            [{ text: "Renders block-by-block metrics (" }, { code: "Height" }, { text: ", " }, { code: "Nonce Hex" }, { text: ", " }, { code: "LSB" }, { text: ", " }, { code: "ExtraNonce" }, { text: ", " }, { code: "Payout" }, { text: ") and exports to PDF or JSON." }]
+          title: "Classification Bands & Context Integration",
+          items: [
+            {
+              title: "Final Classification Thresholds & Confidence",
+              id: "assess_satoshi_attribution",
+              meta: ">= 72 Likely \u00b7 52\u201371 Possible",
+              summary: "How the 7 weighted checks and modifiers roll up into a classification and confidence rating.",
+              howItWorks: "Weighted mean of active checks plus spend_modifier, bounded to [0, 100] and capped by the hard LSB guard (<= 28 if 0% LSB, <= 48 if < 50% LSB). Bands: >= 72.0 Likely Patoshi (Satoshi); 52.0\u201371.9 Possible Patoshi (Inconclusive / Noisy Window); < 52.0 Satoshi-Era Non-Patoshi Miner.",
+              accuracy: "Cleanly separated Satoshi Blocks #9/#10 (85.4 / 86.6) from Dec 2009 Block #30,178 (35.0), Block #30,808 (20.9), Hal Finney Block #78 (15.5), and Feb 2009 Block #3,654 (47.1).",
+              drawbacks: "Probabilistic attribution only; single-block wallets in #20,001..#54,316 with lucky LSB hits remain inherently ambiguous without sibling RANSAC tracks."
+            }
           ]
         }
       ]
@@ -477,49 +773,98 @@
       eyebrow: "MODE 03 \u00b7 LOCAL PRE-BIP34 ARCHIVE",
       brief:
         "Use Era Index Mode to discover sibling blocks mined by the same early CPU or rig and accelerate pre-BIP34 lookups offline. Build and query a local SQLite archive of early Bitcoin blocks (#0 .. #227,835) to recover continuous extraNonce tracks in milliseconds with zero API calls.",
+      serviceSummary:
+        "Era Index Mode builds and queries a local SQLite archive of immutable pre-BIP34 Bitcoin blocks (#0 through #227,835) containing header nonces, decoded numeric extraNonce counters, and derived P2PK payout addresses. Use it to discover co-mined sibling blocks lying on the same continuous CPU/rig extraNonce slope offline and accelerate Investigate and Inspect neighbor scans in milliseconds with zero remote API calls.",
       highlights: [
         "Resumable SQLite ingestion of pre-BIP34 coinbase headers, extraNonce, and P2PK payout addresses.",
         "Runs RANSAC linear slope discovery around any target height to reveal co-mined sibling blocks.",
         "Eliminates repeated public API lookups during Investigate and Inspect neighbor scans."
       ],
       lead:
-        "Era Index pre-archives historical coinbase metadata before BIP34 height encoding activated at block #227,836, enabling instant offline RANSAC track decomposition.",
+        "Era Index Mode pre-archives historical coinbase metadata before BIP34 height encoding activated at block #227,836, enabling instant offline RANSAC sibling discovery and zero-API neighbor context across the entire workspace.",
+      kpis: [
+        { val: "#0 .. #227,835", lbl: "Immutable pre-BIP34 archival block range" },
+        { val: "SQLite Local", lbl: "Thread-safe resumable era_index.sqlite store" },
+        { val: "0 API Calls", lbl: "Offline neighbor lookups once heights are indexed" },
+        { val: "R^2 >= 0.85", lbl: "Minimum RANSAC fit to recover sibling tracks" }
+      ],
       sections: [
         {
-          title: "1. Resumable Pre-BIP34 Block Ingestion",
-          intro: "Persists block headers and decoded coinbase fields incrementally into SQLite.",
+          title: "1. Resumable Pre-BIP34 Ingestion",
+          intro: "Persists block headers and decoded coinbase telemetry incrementally into local SQLite.",
           bullets: [
-            [{ text: "Covers heights " }, { code: "0 .. 227,835" }, { text: " (" }, { code: "BIP34_ACTIVATION_HEIGHT = 227,836" }, { text: ") into " }, { code: "era_index.sqlite" }, { text: " or any custom database path." }],
-            [{ text: "Web UI processes batches up to " }, { code: "500" }, { text: " blocks per request and skips already-indexed heights; full multi-year spans run via CLI " }, { code: "minerdna index-era" }, { text: "." }],
-            [{ text: "Extracts nonce LSB flags, Patoshi-band indicators, decoded integer " }, { code: "extraNonce" }, { text: ", and RIPEMD-160 derived " }, { code: "P2PK" }, { text: " payout addresses." }]
+            [{ text: "Covers heights " }, { code: "0 .. 227,835" }, { text: " (" }, { code: "BIP34_ACTIVATION_HEIGHT = 227,836" }, { text: ") into " }, { code: "era_index.sqlite" }, { text: " or any custom path." }],
+            [{ text: "Web UI indexes up to " }, { code: "500" }, { text: " blocks per batch and automatically skips already-stored heights; bulk multi-year sync runs via CLI " }, { code: "minerdna index-era" }, { text: "." }]
           ]
         },
         {
-          title: "2. RANSAC Sibling Block Discovery",
-          intro: "Separates interleaved early miners sharing a continuous time-vs-extraNonce trajectory.",
+          title: "2. Offline RANSAC Sibling Discovery",
+          intro: "Reconstructs continuous early CPU/rig runs around any height without touching the internet.",
           bullets: [
-            [{ text: "Scans a configurable window (" }, { code: "+-10 .. 1,000" }, { text: " blocks) around any target height directly from SQLite." }],
-            [{ text: "Fits piecewise linear RANSAC tracks over " }, { code: "(timestamp, extraNonce)" }, { text: " to isolate single physical CPU/rig runs from concurrent miners." }],
-            [{ text: "Reports track height span, inlier count, coefficient of determination (" }, { code: "R^2" }, { text: "), estimated hashrate (" }, { code: "MH/s" }, { text: "), and derived payout addresses." }]
+            [{ text: "Queries " }, { code: "+-10 .. 1,000" }, { text: " surrounding indexed blocks and fits piecewise linear RANSAC tracks over " }, { code: "(timestamp, extraNonce)" }, { text: "." }],
+            [{ text: "Reveals every sibling block height, derived " }, { code: "P2PK" }, { text: " payout address, inlier count, " }, { code: "R^2" }, { text: ", and implied " }, { code: "MH/s" }, { text: " hashrate." }]
+          ]
+        }
+      ],
+      deepHeading: "Technical Deep Dive: Local SQLite Archive & Offline RANSAC Engine",
+      deepSub: "Expand any dropdown below to inspect database schema, P2PK derivation, RANSAC mathematics, and operational constraints.",
+      deepGroups: [
+        {
+          title: "Archive Schema & Extraction",
+          items: [
+            {
+              title: "SQLite Storage Schema & Resumable Sync",
+              id: "era_index.py",
+              meta: "era_blocks \u00b7 Thread-Safe",
+              summary: "Stores structured indexed columns alongside full serialized BlockRecord JSON for instant deserialization.",
+              howItWorks: "Each row in era_blocks keys on integer height (PRIMARY KEY) and stores block_hash, version, timestamp, mediantime, prev_block_timestamp, nonce, bits, difficulty, extra_nonce_int, extra_nonce_hex, extra_nonce_len, payout_address, coinbase_tag, patoshi_lsb, and block_record_json. Ingestion checks existing heights first so interrupted syncs resume with zero wasted requests.",
+              accuracy: "Pre-BIP34 blocks (#0..#227,835) are permanently immutable deep in Bitcoin's chain, so cached rows never go stale.",
+              drawbacks: "Web UI caps single-click ingestion at 500 blocks per request to avoid HTTP timeouts; archiving all 227,836 blocks is best done via CLI minerdna index-era against a local Bitcoin Core RPC or Esplora node."
+            },
+            {
+              title: "Coinbase ExtraNonce & P2PK RIPEMD-160 Derivation",
+              id: "parse_scriptsig",
+              meta: "Pre-BIP34 Push Token 1",
+              summary: "Extracts numeric extraNonce counters from legacy coinbase scriptSig bytes and derives standard 1... addresses from raw P2PK coinbase outputs.",
+              howItWorks: "Decodes raw push tokens (including OP_1..OP_16 small integers) to extract unsigned integer extra_nonce_int from push token 1. For raw 65-byte uncompressed or 33-byte compressed P2PK coinbase outputs (common across 2009\u20132011), computes Base58Check(0x00 || RIPEMD160(SHA256(pubkey))) natively even when upstream APIs omit an address field.",
+              accuracy: "Handles Satoshi-era CScriptNum/small-opcode pushes and raw P2PK outputs cleanly without external address-lookup calls.",
+              drawbacks: "Custom non-standard coinbase scripts with unusual push sequences may lack a parseable integer extraNonce and are safely skipped by RANSAC."
+            }
           ]
         },
         {
-          title: "3. Automatic Pipeline Acceleration",
-          intro: "Seamlessly speeds up neighbor context queries across the workspace.",
-          bullets: [
-            [{ text: "When " }, { code: "era_index.sqlite" }, { text: " is present or configured under Advanced Options, " }, { code: "Investigate" }, { text: " and " }, { code: "Inspect" }, { text: " query local SQLite rows before hitting remote APIs." }],
-            [{ text: "Pairs cleanly with custom " }, { code: "Esplora" }, { text: " or " }, { code: "Bitcoin Core RPC" }, { text: " nodes for high-throughput local indexing." }]
+          title: "Discovery & Pipeline Acceleration",
+          items: [
+            {
+              title: "Piecewise Linear RANSAC Track Recovery",
+              id: "fit_ransac_extranonce_tracks",
+              meta: "Inliers >= 4 \u00b7 R^2 >= 0.85",
+              summary: "Separates interleaved early miners sharing a block window into discrete physical CPU/rig tracks.",
+              howItWorks: "Iteratively evaluates anchor pairs within 14 days having non-negative delta_extraNonce and plausible speed 0.05\u20132,000 MH/s, gathers inliers within tolerance max(5, min(35, 0.04*delta_en)), walks contiguously forward/backward stopping at reboot resets (drop > 5) or > 3-day gaps, verifies >= 4 inliers and OLS R^2 >= 0.85, and reports matching sibling blocks and payout addresses.",
+              accuracy: "Recovers continuous multi-block slopes for both Patoshi and non-Patoshi 2009\u20132012 miners in milliseconds from local SQLite.",
+              drawbacks: "Miners who rebooted frequently (< 4 blocks per run) or mined after BIP34 (#227,836+) cannot form continuous linear tracks; intersecting concurrent slopes within +-5 extraNonce tolerance can occasionally split."
+            },
+            {
+              title: "Automatic Zero-API Workspace Acceleration",
+              id: "neighbor_context",
+              meta: "Investigate + Inspect",
+              summary: "How Investigate and Inspect automatically read from era_index.sqlite before making remote network calls.",
+              howItWorks: "Whenever era_index.sqlite exists (or a custom path is provided under Advanced Options), BitcoinFetcher queries local indexed heights first for +-N neighbor blocks and only falls back to Esplora / Bitcoin Core RPC for unindexed gaps.",
+              accuracy: "Produces identical BlockRecord objects to live API fetches while eliminating 429 rate limits on repeated historical studies.",
+              drawbacks: "Only accelerates pre-BIP34 neighbor block metadata; wallet transaction histories and BCH/BSV fork checks still require Esplora, Electrum, or RPC connectivity."
+            }
           ]
         }
       ]
     }
   };
 
-  /* ── SPA View, Mode Pop-up & Guide Subpage Routing ─────────────────────── */
+  /* ── SPA View, Mode Pop-up, Services Overview & Guide Subpage Routing ─── */
   const landingView = document.getElementById("view-landing");
   const appView = document.getElementById("view-app");
   let currentModeKey = null;
   let activeIntroModeKey = null;
+  let guideReturnContext = "mode";
 
   function appendRichSpecItem(parentLi, tokens) {
     (tokens || []).forEach(function (tok) {
@@ -560,17 +905,86 @@
     modal.classList.remove("hidden");
   }
 
-  function renderModeGuide(modeKey) {
+  function renderServicesOverview() {
+    const root = document.getElementById("services-overview-content");
+    if (!root) return;
+    clearNode(root);
+
+    const topBar = el("div", "guide-topbar");
+    const backHomeBtn = el("button", "btn-secondary", "\u2190 Back to Home");
+    backHomeBtn.type = "button";
+    backHomeBtn.id = "services-back-home-btn";
+    backHomeBtn.addEventListener("click", function () {
+      navigateTo("/", true, { showIntro: false });
+    });
+    topBar.appendChild(backHomeBtn);
+    topBar.appendChild(el("span", "pill pill-muted", "PLATFORM OVERVIEW \u00b7 3 SERVICES"));
+    root.appendChild(topBar);
+
+    const hero = el("div", "card services-hero");
+    hero.appendChild(el("div", "mode-modal-eyebrow", "FORENSIC CAPABILITIES"));
+    hero.appendChild(el("h2", "guide-title", "MinerDNA Services"));
+    hero.appendChild(
+      el(
+        "p",
+        "guide-lead",
+        "MinerDNA provides three specialized forensic workspaces covering multi-wallet entity attribution, single-target Satoshi/Patoshi auditing, and offline pre-BIP34 blockchain indexing. Select any service below to explore its full technical specification."
+      )
+    );
+    root.appendChild(hero);
+
+    const grid = el("div", "services-grid");
+    ["compare", "inspect", "era"].forEach(function (modeKey) {
+      const guide = MODE_GUIDES[modeKey];
+      const box = el("div", "service-box");
+      box.setAttribute("data-service", modeKey);
+
+      const top = el("div");
+      top.appendChild(el("div", "service-box-eyebrow", guide.eyebrow));
+      top.appendChild(el("h3", "service-box-title", guide.name + " Mode"));
+      top.appendChild(el("p", "service-box-desc", guide.serviceSummary || guide.brief));
+      box.appendChild(top);
+
+      const foot = el("div", "service-box-footer");
+      const techBtn = el("button", "btn-primary service-tech-btn");
+      techBtn.type = "button";
+      techBtn.id = "service-tech-btn-" + modeKey;
+      techBtn.appendChild(el("span", "", "Technical Guide"));
+      const arrow = el("span", "cta-arrow", "\u2192");
+      arrow.setAttribute("aria-hidden", "true");
+      techBtn.appendChild(arrow);
+      techBtn.addEventListener("click", function () {
+        navigateTo(guide.guideRoute, true, { showIntro: false, from: "services" });
+      });
+      foot.appendChild(techBtn);
+      box.appendChild(foot);
+
+      grid.appendChild(box);
+    });
+    root.appendChild(grid);
+  }
+
+  function renderModeGuide(modeKey, returnContext) {
     const guide = MODE_GUIDES[modeKey] || MODE_GUIDES.compare;
+    const fromServices = returnContext === "services";
     const root = document.getElementById("mode-guide-content");
     if (!root) return;
     clearNode(root);
 
     const topBar = el("div", "guide-topbar");
-    const backBtn = el("button", "btn-secondary", "\u2190 Back to " + guide.name);
+    const backBtn = el(
+      "button",
+      "btn-secondary",
+      fromServices ? "\u2190 Back to Services" : "\u2190 Back to " + guide.name
+    );
     backBtn.type = "button";
+    backBtn.id = "guide-back-btn";
     backBtn.addEventListener("click", function () {
-      navigateTo(guide.route, true, { showIntro: false });
+      if (fromServices) {
+        navigateTo("/services", true, { showIntro: false });
+      } else {
+        navigateTo(guide.route, true, { showIntro: false });
+      }
     });
     topBar.appendChild(backBtn);
     topBar.appendChild(el("span", "pill pill-muted", "TECHNICAL DOCUMENTATION \u00b7 " + guide.name.toUpperCase()));
@@ -580,6 +994,17 @@
     hero.appendChild(el("div", "mode-modal-eyebrow", guide.eyebrow));
     hero.appendChild(el("h2", "guide-title", guide.name + " \u2014 Technical Guide"));
     hero.appendChild(el("p", "guide-lead", guide.lead));
+
+    if (guide.kpis && guide.kpis.length) {
+      const kpiStrip = el("div", "guide-kpi-strip");
+      guide.kpis.forEach(function (kpi) {
+        const item = el("div", "guide-kpi-item");
+        item.appendChild(el("div", "guide-kpi-val", kpi.val));
+        item.appendChild(el("div", "guide-kpi-lbl", kpi.lbl));
+        kpiStrip.appendChild(item);
+      });
+      hero.appendChild(kpiStrip);
+    }
     root.appendChild(hero);
 
     const grid = el("div", "guide-grid");
@@ -598,8 +1023,89 @@
     });
     root.appendChild(grid);
 
+    if (guide.deepGroups && guide.deepGroups.length) {
+      const deepWrap = el("div", "card guide-deep-section");
+      const deepHeader = el("div", "guide-deep-header");
+      const headCopy = el("div");
+      headCopy.appendChild(el("h3", "guide-deep-heading", guide.deepHeading || "Detailed Technical Reference"));
+      if (guide.deepSub) {
+        headCopy.appendChild(el("p", "guide-deep-sub", guide.deepSub));
+      }
+      deepHeader.appendChild(headCopy);
+
+      const allDetails = [];
+      let allExpanded = false;
+      const toggleAllBtn = el("button", "btn-secondary", "Expand All");
+      toggleAllBtn.type = "button";
+      toggleAllBtn.id = "guide-toggle-all-btn";
+      toggleAllBtn.addEventListener("click", function () {
+        allExpanded = !allExpanded;
+        allDetails.forEach(function (d) { d.open = allExpanded; });
+        toggleAllBtn.textContent = allExpanded ? "Collapse All" : "Expand All";
+      });
+      deepHeader.appendChild(toggleAllBtn);
+      deepWrap.appendChild(deepHeader);
+
+      guide.deepGroups.forEach(function (grp) {
+        const grpBox = el("div", "guide-deep-group");
+        grpBox.appendChild(el("h4", "guide-deep-group-title", grp.title));
+        const list = el("div", "guide-dropdown-list");
+
+        (grp.items || []).forEach(function (item) {
+          const det = el("details", "guide-dropdown");
+          allDetails.push(det);
+
+          const sum = el("summary", "guide-dropdown-summary");
+          const left = el("div", "guide-dropdown-left");
+          left.appendChild(el("span", "guide-dropdown-title", item.title));
+          if (item.id) left.appendChild(el("span", "guide-dropdown-id", item.id));
+          sum.appendChild(left);
+
+          const right = el("div", "guide-dropdown-right");
+          if (item.meta) right.appendChild(el("span", "guide-dropdown-meta", item.meta));
+          const caret = el("span", "guide-dropdown-caret", "\u25be");
+          caret.setAttribute("aria-hidden", "true");
+          right.appendChild(caret);
+          sum.appendChild(right);
+          det.appendChild(sum);
+
+          const body = el("div", "guide-dropdown-body");
+          if (item.summary) {
+            body.appendChild(el("p", "guide-dropdown-summary-text", item.summary));
+          }
+          const dGrid = el("div", "guide-detail-grid");
+          if (item.howItWorks) {
+            const bHow = el("div", "guide-detail-block full-span");
+            bHow.appendChild(el("div", "guide-detail-label", "How It Works & Exact Thresholds"));
+            bHow.appendChild(el("p", "", item.howItWorks));
+            dGrid.appendChild(bHow);
+          }
+          if (item.accuracy) {
+            const bAcc = el("div", "guide-detail-block");
+            bAcc.appendChild(el("div", "guide-detail-label", "Accuracy & Evidentiary Strength"));
+            bAcc.appendChild(el("p", "", item.accuracy));
+            dGrid.appendChild(bAcc);
+          }
+          if (item.drawbacks) {
+            const bDraw = el("div", "guide-detail-block");
+            bDraw.appendChild(el("div", "guide-detail-label", "Drawbacks & Guardrails"));
+            bDraw.appendChild(el("p", "", item.drawbacks));
+            dGrid.appendChild(bDraw);
+          }
+          body.appendChild(dGrid);
+          det.appendChild(body);
+          list.appendChild(det);
+        });
+
+        grpBox.appendChild(list);
+        deepWrap.appendChild(grpBox);
+      });
+
+      root.appendChild(deepWrap);
+    }
+
     const bottomCard = el("div", "card guide-footer-cta");
-    bottomCard.appendChild(el("span", "status-note", "Ready to run " + guide.name + "? Return to the interactive workspace with your current inputs preserved."));
+    bottomCard.appendChild(el("span", "status-note", "Ready to run " + guide.name + "? Open the interactive workspace with your current settings."));
     const openWsBtn = el("button", "btn-primary", "Open " + guide.name + " Workspace");
     openWsBtn.type = "button";
     openWsBtn.addEventListener("click", function () {
@@ -610,7 +1116,7 @@
   }
 
   function setActiveTab(tabName, highlightTabName) {
-    const navTarget = highlightTabName || tabName;
+    const navTarget = highlightTabName !== undefined ? highlightTabName : tabName;
     document.querySelectorAll(".tab-btn").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-tab") === navTarget);
     });
@@ -623,14 +1129,26 @@
   }
 
   function navigateTo(routePath, pushState, options) {
-    const norm = routePath || "/";
+    const raw = routePath || "/";
+    const qIdx = raw.indexOf("?");
+    const norm = (qIdx !== -1 ? raw.slice(0, qIdx) : raw) || "/";
+    const queryStr = qIdx !== -1 ? raw.slice(qIdx) : "";
     const opts = options || {};
+    const inferredFrom =
+      opts.from ||
+      (queryStr.indexOf("from=services") !== -1 ? "services" : null) ||
+      (!pushState && window.location.search.indexOf("from=services") !== -1 ? "services" : null) ||
+      (!pushState && window.history && window.history.state && window.history.state.from ? window.history.state.from : null) ||
+      "mode";
+
     if (pushState && window.history && window.history.pushState) {
-      window.history.pushState({ path: norm }, "", norm);
+      const urlOut = norm.indexOf("/guide/") === 0 && inferredFrom === "services" ? norm + "?from=services" : norm;
+      window.history.pushState({ path: norm, from: inferredFrom }, "", urlOut);
     }
     if (norm === "/") {
       closeModeIntroModal();
       currentModeKey = null;
+      guideReturnContext = "mode";
       landingView.classList.remove("hidden");
       appView.classList.add("hidden");
       return;
@@ -638,17 +1156,29 @@
     landingView.classList.add("hidden");
     appView.classList.remove("hidden");
 
+    if (norm === "/services") {
+      closeModeIntroModal();
+      currentModeKey = null;
+      guideReturnContext = "services";
+      setActiveTab("services", "__none__");
+      renderServicesOverview();
+      if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
     if (norm.indexOf("/guide/") === 0) {
       closeModeIntroModal();
       const gSlug = norm.slice("/guide/".length);
       const guideKey = gSlug === "inspect" ? "inspect" : gSlug === "era-index" ? "era" : "compare";
       currentModeKey = guideKey;
-      setActiveTab("guide", guideKey);
-      renderModeGuide(guideKey);
+      guideReturnContext = inferredFrom === "services" ? "services" : "mode";
+      setActiveTab("guide", guideReturnContext === "services" ? "__none__" : guideKey);
+      renderModeGuide(guideKey, guideReturnContext);
       if (window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
+    guideReturnContext = "mode";
     const nextMode = norm === "/inspect" ? "inspect" : norm === "/era-index" ? "era" : "compare";
     currentModeKey = nextMode;
     setActiveTab(nextMode, nextMode);
@@ -676,7 +1206,7 @@
       const guide = MODE_GUIDES[targetKey];
       closeModeIntroModal();
       if (guide) {
-        navigateTo(guide.guideRoute, true, { showIntro: false });
+        navigateTo(guide.guideRoute, true, { showIntro: false, from: "mode" });
       }
     });
   }
@@ -686,9 +1216,10 @@
     }
   });
 
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (ev) {
     closeModeIntroModal();
-    navigateTo(window.location.pathname, false, { showIntro: false });
+    const stFrom = ev && ev.state && ev.state.from ? ev.state.from : undefined;
+    navigateTo(window.location.pathname + window.location.search, false, { showIntro: false, from: stFrom });
   });
 
   document.getElementById("cta-start-investigating").addEventListener("click", function () {
@@ -702,6 +1233,13 @@
     const shouldShow = currentModeKey !== "inspect";
     navigateTo("/inspect", true, { showIntro: shouldShow });
   });
+
+  const learnMoreServicesBtn = document.getElementById("cta-learn-more-services");
+  if (learnMoreServicesBtn) {
+    learnMoreServicesBtn.addEventListener("click", function () {
+      navigateTo("/services", true, { showIntro: false });
+    });
+  }
 
   document.getElementById("app-brand-home").addEventListener("click", function (ev) {
     ev.preventDefault();
@@ -722,8 +1260,9 @@
     });
   });
 
-  /* ── Progressive Wallet Stack (+ Add More / Minimized Rows) ────────────── */
+  /* ── Progressive Wallet Entry Bar & Collapsible Entered Wallets Dropdown ─ */
   let nextWalletId = 1;
+  let walletSavedDropdownOpen = false;
   let walletEntries = [
     { id: nextWalletId++, address: "", label: "", expanded: true, isNew: true },
   ];
@@ -848,6 +1387,7 @@
 
   function loadWalletsIntoStack(items) {
     nextWalletId = 1;
+    walletSavedDropdownOpen = false;
     walletEntries = (items || []).map(function (it) {
       return {
         id: nextWalletId++,
@@ -867,14 +1407,116 @@
 
     ensureTrailingActiveBox();
 
-    let miniNum = 0;
-    walletEntries.forEach(function (entry, idx) {
-      if (!entry.expanded) {
-        miniNum += 1;
+    const savedEntries = walletEntries.filter(function (e) {
+      return !e.expanded && Boolean(e.address.trim());
+    });
+    if (savedEntries.length === 0) {
+      walletSavedDropdownOpen = false;
+    }
+
+    const activeEntry = walletEntries.find(function (e) { return e.expanded; }) || walletEntries[walletEntries.length - 1];
+
+    /* Active Entry Bar Card */
+    const activeCard = el("div", "wallet-row-active");
+    const grid = el("div", "wallet-active-grid");
+
+    const addrWrap = el("div", "wallet-active-field");
+    const addrLbl = el("label", "", activeEntry.isNew ? "Wallet Address / Block" : "Edit Wallet Address / Block");
+    addrLbl.setAttribute("for", "active-wallet-addr");
+    const addrInput = el("input");
+    addrInput.type = "text";
+    addrInput.id = "active-wallet-addr";
+    addrInput.spellcheck = false;
+    addrInput.value = activeEntry.address;
+    addrInput.placeholder = "Enter Bitcoin address (1..., 3..., bc1q...) or block:<height>";
+    addrInput.addEventListener("input", function () {
+      addrInput.classList.remove("input-error");
+      updateWalletCounter();
+    });
+    addrInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        commitActiveBoxAndAddMore();
+      }
+    });
+    addrWrap.appendChild(addrLbl);
+    addrWrap.appendChild(addrInput);
+
+    const lblWrap = el("div", "wallet-active-field");
+    const lblTag = el("label", "", "Label (Optional)");
+    lblTag.setAttribute("for", "active-wallet-label");
+    const lblInput = el("input");
+    lblInput.type = "text";
+    lblInput.id = "active-wallet-label";
+    lblInput.value = activeEntry.label;
+    lblInput.placeholder = "e.g. Satoshi Block 9";
+    lblInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        commitActiveBoxAndAddMore();
+      }
+    });
+    lblWrap.appendChild(lblTag);
+    lblWrap.appendChild(lblInput);
+
+    const actionBtn = el("button", "btn-add-more", activeEntry.isNew ? "+ Add More" : "Save Row");
+    actionBtn.type = "button";
+    actionBtn.id = "wallet-add-more-btn";
+    actionBtn.addEventListener("click", commitActiveBoxAndAddMore);
+
+    grid.appendChild(addrWrap);
+    grid.appendChild(lblWrap);
+    grid.appendChild(actionBtn);
+    activeCard.appendChild(grid);
+
+    const hintTxt = activeEntry.isNew
+      ? "Press Enter or click + Add More to store this wallet inside the entered wallets dropdown."
+      : "Edit address or label above, then click Save Row.";
+    activeCard.appendChild(el("div", "wallet-input-hint", hintTxt));
+
+    /* Collapsible Dropdown of Previously Entered Wallets inside Entry Bar */
+    if (savedEntries.length > 0) {
+      const dropdownWrap = el("div", "wallet-saved-dropdown");
+      dropdownWrap.id = "wallet-saved-dropdown";
+
+      const latest = savedEntries[savedEntries.length - 1];
+      const latestText = latest.label ? latest.label : shortTarget(latest.address);
+
+      const toggleBtn = el("button", "wallet-saved-toggle");
+      toggleBtn.type = "button";
+      toggleBtn.id = "wallet-saved-toggle";
+      toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
+      toggleBtn.setAttribute("aria-controls", "wallet-saved-list");
+
+      const tLeft = el("span", "wallet-saved-toggle-left");
+      tLeft.appendChild(el("span", "wallet-saved-count-pill", String(savedEntries.length)));
+      tLeft.appendChild(el("span", "", savedEntries.length === 1 ? "Entered Wallet" : "Entered Wallets"));
+      tLeft.appendChild(el("span", "wallet-saved-preview", "\u00b7 Latest: " + latestText));
+      toggleBtn.appendChild(tLeft);
+
+      const tRight = el("span", "wallet-saved-toggle-right");
+      const tActionLbl = el("span", "", walletSavedDropdownOpen ? "Hide" : "Show");
+      tRight.appendChild(tActionLbl);
+      const tCaret = el("span", "wallet-saved-caret", "\u25be");
+      tCaret.setAttribute("aria-hidden", "true");
+      tRight.appendChild(tCaret);
+      toggleBtn.appendChild(tRight);
+
+      const menu = el("div", "wallet-saved-menu" + (walletSavedDropdownOpen ? "" : " hidden"));
+      menu.id = "wallet-saved-list";
+
+      toggleBtn.addEventListener("click", function () {
+        walletSavedDropdownOpen = !walletSavedDropdownOpen;
+        toggleBtn.setAttribute("aria-expanded", walletSavedDropdownOpen ? "true" : "false");
+        tActionLbl.textContent = walletSavedDropdownOpen ? "Hide" : "Show";
+        menu.classList.toggle("hidden", !walletSavedDropdownOpen);
+      });
+
+      savedEntries.forEach(function (entry, idx) {
         const row = el("div", "wallet-row-mini");
 
         const main = el("div", "wallet-mini-main");
-        main.appendChild(el("span", "wallet-idx-pill", "#" + miniNum));
+        main.appendChild(el("span", "wallet-idx-pill", "#" + (idx + 1)));
         const addrSpan = el("span", "wallet-mini-addr", entry.address);
         addrSpan.title = entry.address;
         main.appendChild(addrSpan);
@@ -887,13 +1529,12 @@
         const editBtn = el("button", "btn-tiny", "Edit");
         editBtn.type = "button";
         editBtn.addEventListener("click", function () {
-          // Minimize any currently expanded non-empty row, drop trailing blank while editing an existing row
           const curExpanded = walletEntries.findIndex(function (w) { return w.expanded; });
           if (curExpanded !== -1) {
-            const addrInp = document.getElementById("active-wallet-addr");
-            const lblInp = document.getElementById("active-wallet-label");
-            const typedAddr = addrInp ? addrInp.value.trim() : "";
-            const typedLbl = lblInp ? lblInp.value.trim() : "";
+            const curAddrInp = document.getElementById("active-wallet-addr");
+            const curLblInp = document.getElementById("active-wallet-label");
+            const typedAddr = curAddrInp ? curAddrInp.value.trim() : "";
+            const typedLbl = curLblInp ? curLblInp.value.trim() : "";
             if (typedAddr) {
               walletEntries[curExpanded].address = typedAddr;
               walletEntries[curExpanded].label = typedLbl;
@@ -924,78 +1565,21 @@
         acts.appendChild(editBtn);
         acts.appendChild(delBtn);
         row.appendChild(acts);
-        stack.appendChild(row);
-        return;
-      }
-
-      /* Active Expanded Card */
-      const activeCard = el("div", "wallet-row-active");
-      const grid = el("div", "wallet-active-grid");
-
-      const addrWrap = el("div", "wallet-active-field");
-      const addrLbl = el("label", "", entry.isNew ? "Next Wallet Address / Block" : "Edit Wallet Address / Block");
-      addrLbl.setAttribute("for", "active-wallet-addr");
-      const addrInput = el("input");
-      addrInput.type = "text";
-      addrInput.id = "active-wallet-addr";
-      addrInput.spellcheck = false;
-      addrInput.value = entry.address;
-      addrInput.placeholder = "Enter Bitcoin address (1..., 3..., bc1q...) or block:<height>";
-      addrInput.addEventListener("input", function () {
-        addrInput.classList.remove("input-error");
-        updateWalletCounter();
+        menu.appendChild(row);
       });
-      addrInput.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          commitActiveBoxAndAddMore();
-        }
-      });
-      addrWrap.appendChild(addrLbl);
-      addrWrap.appendChild(addrInput);
 
-      const lblWrap = el("div", "wallet-active-field");
-      const lblTag = el("label", "", "Label (Optional)");
-      lblTag.setAttribute("for", "active-wallet-label");
-      const lblInput = el("input");
-      lblInput.type = "text";
-      lblInput.id = "active-wallet-label";
-      lblInput.value = entry.label;
-      lblInput.placeholder = "e.g. Satoshi Block 9";
-      lblInput.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          commitActiveBoxAndAddMore();
-        }
-      });
-      lblWrap.appendChild(lblTag);
-      lblWrap.appendChild(lblInput);
+      dropdownWrap.appendChild(toggleBtn);
+      dropdownWrap.appendChild(menu);
+      activeCard.appendChild(dropdownWrap);
+    }
 
-      const actionBtn = el("button", "btn-add-more", entry.isNew ? "+ Add More" : "Save Row");
-      actionBtn.type = "button";
-      actionBtn.id = "wallet-add-more-btn";
-      actionBtn.addEventListener("click", commitActiveBoxAndAddMore);
-
-      grid.appendChild(addrWrap);
-      grid.appendChild(lblWrap);
-      grid.appendChild(actionBtn);
-      activeCard.appendChild(grid);
-
-      const hintTxt = entry.isNew
-        ? "Press Enter or click + Add More to fold this wallet above and open the next row."
-        : "Edit address or label above, then click Save Row.";
-      activeCard.appendChild(el("div", "wallet-input-hint", hintTxt));
-
-      stack.appendChild(activeCard);
-      if (focusActive) {
-        setTimeout(function () {
-          const node = document.getElementById("active-wallet-addr");
-          if (node) node.focus();
-        }, 0);
-      }
-      // Guard unused idx lint
-      void idx;
-    });
+    stack.appendChild(activeCard);
+    if (focusActive) {
+      setTimeout(function () {
+        const node = document.getElementById("active-wallet-addr");
+        if (node) node.focus();
+      }, 0);
+    }
 
     updateWalletCounter();
   }
@@ -1090,6 +1674,7 @@
     hideError("compare-error");
     hideImportNotice();
     nextWalletId = 1;
+    walletSavedDropdownOpen = false;
     walletEntries = [{ id: nextWalletId++, address: "", label: "", expanded: true, isNew: true }];
     renderWalletStack(true);
   });
@@ -3411,10 +3996,10 @@
     svg.appendChild(nodeLayer);
 
     const nodes = [
-      { id: "blk9", label: "Blk 9", x: 92, y: 90, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 92, renderY: 90 },
-      { id: "blk10", label: "Blk 10", x: 210, y: 66, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 210, renderY: 66 },
-      { id: "blk13", label: "Blk 13", x: 180, y: 182, r: 26, ringR: 32, solid: true, vx: 0, vy: 0, renderX: 180, renderY: 182 },
-      { id: "blk78", label: "Blk 78", sub: "Singleton", x: 306, y: 184, r: 25, ringR: 0, solid: false, vx: 0, vy: 0, renderX: 306, renderY: 184 },
+      { id: "blk9", label: "Blk 9", initX: 92, initY: 90, x: 92, y: 90, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 92, renderY: 90 },
+      { id: "blk10", label: "Blk 10", initX: 210, initY: 66, x: 210, y: 66, r: 28, ringR: 34, solid: true, vx: 0, vy: 0, renderX: 210, renderY: 66 },
+      { id: "blk13", label: "Blk 13", initX: 180, initY: 182, x: 180, y: 182, r: 26, ringR: 32, solid: true, vx: 0, vy: 0, renderX: 180, renderY: 182 },
+      { id: "blk78", label: "Blk 78", sub: "Singleton", initX: 306, initY: 184, x: 306, y: 184, r: 25, ringR: 0, solid: false, vx: 0, vy: 0, renderX: 306, renderY: 184 },
     ];
     const nodeById = new Map();
     nodes.forEach(function (n) { nodeById.set(n.id, n); });
@@ -3725,6 +4310,305 @@
     });
 
     updateEdges();
+
+    function resetHeroNodes() {
+      dragState = null;
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastMs = 0;
+      nodes.forEach(function (nd) {
+        nd.x = nd.initX;
+        nd.y = nd.initY;
+        nd.vx = 0;
+        nd.vy = 0;
+        nd.renderX = nd.initX;
+        nd.renderY = nd.initY;
+        const grp = nodeGroups.get(nd.id);
+        if (grp) {
+          grp.classList.remove("is-dragging");
+          grp.setAttribute("transform", "translate(" + nd.x.toFixed(1) + "," + nd.y.toFixed(1) + ")");
+        }
+      });
+      updateEdges();
+    }
+
+    return { reset: resetHeroNodes };
+  }
+
+  /* ── Interactive Desktop-Style Hero Application Window ─────────────────── */
+  let heroAudioCtx = null;
+
+  function playHeroWindowAudio(kind) {
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!heroAudioCtx) heroAudioCtx = new AudioCtor();
+      if (heroAudioCtx.state === "suspended") heroAudioCtx.resume();
+      const now = heroAudioCtx.currentTime;
+
+      if (kind === "click") {
+        const osc = heroAudioCtx.createOscillator();
+        const gain = heroAudioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(840, now);
+        osc.frequency.exponentialRampToValueAtTime(380, now + 0.025);
+        gain.gain.setValueAtTime(0.028, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+        osc.connect(gain);
+        gain.connect(heroAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.03);
+      } else if (kind === "crt-off") {
+        const osc = heroAudioCtx.createOscillator();
+        const gain = heroAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(2400, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.36);
+        gain.gain.setValueAtTime(0.032, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(heroAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.39);
+
+        const thump = heroAudioCtx.createOscillator();
+        const thumpGain = heroAudioCtx.createGain();
+        thump.type = "triangle";
+        thump.frequency.setValueAtTime(135, now);
+        thump.frequency.exponentialRampToValueAtTime(44, now + 0.11);
+        thumpGain.gain.setValueAtTime(0.035, now);
+        thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        thump.connect(thumpGain);
+        thumpGain.connect(heroAudioCtx.destination);
+        thump.start(now);
+        thump.stop(now + 0.13);
+      } else if (kind === "crt-on") {
+        const osc = heroAudioCtx.createOscillator();
+        const gain = heroAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.32);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.028, now + 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(heroAudioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.39);
+      }
+    } catch (_e) {
+      // Ignore audio errors on restricted/headless environments
+    }
+  }
+
+  function initHeroAppWindow(heroGraphCtrl) {
+    const slot = document.getElementById("hero-preview-slot");
+    const shell = document.getElementById("hero-app-window-shell");
+    const win = document.getElementById("hero-app-window");
+    const titleEl = document.getElementById("hero-window-title");
+    const hudEl = document.getElementById("hero-window-hud");
+    const minBtn = document.getElementById("hero-win-min");
+    const maxBtn = document.getElementById("hero-win-max");
+    const closeBtn = document.getElementById("hero-win-close");
+    if (!slot || !shell || !win || !titleEl || !hudEl || !minBtn || !maxBtn || !closeBtn) return;
+
+    const BASE_TITLE = "RELATIONSHIP GRAPH";
+    let isMinimized = false;
+    let isFullscreen = false;
+    let isRebooting = false;
+    let hudTimer = null;
+    let portalEl = null;
+    let placeholderEl = null;
+    let prevBodyOverflow = "";
+    let lastNormalHeight = 0;
+
+    function captureNormalHeight() {
+      if (!isMinimized && !isFullscreen) {
+        const h = Math.round(shell.getBoundingClientRect().height);
+        if (h > 60) lastNormalHeight = h;
+      }
+    }
+
+    function showHud(label) {
+      if (hudTimer !== null) {
+        window.clearTimeout(hudTimer);
+        hudTimer = null;
+      }
+      hudEl.textContent = label;
+      hudEl.classList.add("is-visible");
+      hudTimer = window.setTimeout(function () {
+        hudEl.classList.remove("is-visible");
+        hudTimer = null;
+      }, 1500);
+    }
+
+    function syncWindowUI() {
+      const collapsed = isMinimized && !isFullscreen;
+      titleEl.textContent = isFullscreen ? BASE_TITLE + " [FULLSCREEN]" : BASE_TITLE;
+      win.classList.toggle("is-minimized", collapsed);
+      shell.classList.toggle("is-minimized", collapsed);
+      win.dataset.windowState = isFullscreen ? "fullscreen" : (collapsed ? "minimized" : "normal");
+      minBtn.setAttribute(
+        "aria-label",
+        isFullscreen ? "Restore normal size" : (collapsed ? "Expand window" : "Minimize window")
+      );
+      minBtn.title = isFullscreen ? "Restore Normal Size" : (collapsed ? "Restore" : "Minimize");
+      maxBtn.setAttribute("aria-label", isFullscreen ? "Exit fullscreen" : "Maximize window");
+      maxBtn.title = isFullscreen ? "Restore Normal Size" : "Maximize";
+    }
+
+    function exitFullscreen(announce) {
+      if (!isFullscreen) return;
+      isFullscreen = false;
+      if (placeholderEl && placeholderEl.parentNode === slot) {
+        slot.insertBefore(shell, placeholderEl);
+        placeholderEl.remove();
+      } else {
+        slot.appendChild(shell);
+      }
+      placeholderEl = null;
+      if (portalEl) {
+        portalEl.remove();
+        portalEl = null;
+      }
+      document.body.style.overflow = prevBodyOverflow;
+      syncWindowUI();
+      if (announce) showHud("Restored Normal Size");
+    }
+
+    function enterFullscreen() {
+      if (isFullscreen) return;
+      captureNormalHeight();
+      const rect = shell.getBoundingClientRect();
+      placeholderEl = document.createElement("div");
+      placeholderEl.className = "hero-window-placeholder";
+      placeholderEl.style.height = Math.max(44, lastNormalHeight || Math.round(rect.height)) + "px";
+      slot.appendChild(placeholderEl);
+
+      portalEl = document.createElement("div");
+      portalEl.id = "hero-window-portal";
+      portalEl.className = "hero-window-portal";
+      portalEl.setAttribute("role", "dialog");
+      portalEl.setAttribute("aria-modal", "true");
+      portalEl.setAttribute("aria-label", BASE_TITLE + " Fullscreen");
+
+      const portalInner = document.createElement("div");
+      portalInner.className = "hero-window-portal-inner";
+      portalInner.appendChild(shell);
+      portalEl.appendChild(portalInner);
+
+      portalEl.addEventListener("click", function (ev) {
+        if (ev.target === portalEl && !isRebooting) {
+          playHeroWindowAudio("click");
+          exitFullscreen(true);
+        }
+      });
+
+      prevBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      document.body.appendChild(portalEl);
+
+      isMinimized = false;
+      isFullscreen = true;
+      syncWindowUI();
+      window.requestAnimationFrame(function () {
+        if (portalEl) portalEl.classList.add("is-open");
+      });
+      showHud("Fullscreen Mode");
+    }
+
+    minBtn.addEventListener("click", function () {
+      if (isRebooting) return;
+      playHeroWindowAudio("click");
+      if (isFullscreen) {
+        exitFullscreen(true);
+        return;
+      }
+      if (!isMinimized) {
+        captureNormalHeight();
+        isMinimized = true;
+        syncWindowUI();
+        showHud("Minimized Window");
+      } else {
+        isMinimized = false;
+        syncWindowUI();
+        showHud("Restored Normal Size");
+      }
+    });
+
+    maxBtn.addEventListener("click", function () {
+      if (isRebooting) return;
+      playHeroWindowAudio("click");
+      if (isFullscreen) {
+        exitFullscreen(true);
+        return;
+      }
+      if (isMinimized) {
+        isMinimized = false;
+        syncWindowUI();
+      }
+      enterFullscreen();
+    });
+
+    closeBtn.addEventListener("click", function () {
+      if (isRebooting) return;
+      isRebooting = true;
+      if (hudTimer !== null) {
+        window.clearTimeout(hudTimer);
+        hudTimer = null;
+      }
+      hudEl.classList.remove("is-visible");
+      playHeroWindowAudio("crt-off");
+
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const shutoffMs = reducedMotion ? 180 : 450;
+      const blackoutMs = reducedMotion ? 160 : 400;
+      const rebootMs = reducedMotion ? 180 : 450;
+
+      win.classList.remove("is-crt-blackout", "is-crt-rebooting");
+      void win.offsetWidth;
+      win.classList.add("is-crt-shutoff");
+
+      window.setTimeout(function () {
+        win.classList.remove("is-crt-shutoff");
+        win.classList.add("is-crt-blackout");
+        if (isMinimized) {
+          isMinimized = false;
+          syncWindowUI();
+        }
+        if (heroGraphCtrl && typeof heroGraphCtrl.reset === "function") {
+          heroGraphCtrl.reset();
+        }
+
+        window.setTimeout(function () {
+          playHeroWindowAudio("crt-on");
+          win.classList.remove("is-crt-blackout");
+          void win.offsetWidth;
+          win.classList.add("is-crt-rebooting");
+
+          window.setTimeout(function () {
+            win.classList.remove("is-crt-rebooting");
+            isRebooting = false;
+            showHud("System Rebooted");
+          }, rebootMs);
+        }, blackoutMs);
+      }, shutoffMs);
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && isFullscreen && !isRebooting) {
+        playHeroWindowAudio("click");
+        exitFullscreen(true);
+      }
+    });
+
+    window.addEventListener("popstate", function () {
+      if (isFullscreen) exitFullscreen(false);
+    });
+
+    syncWindowUI();
   }
 
   /* ── Initialize Workspace & Theme Toggle ───────────────────────────────── */
@@ -3734,6 +4618,7 @@
   applyThemeDom(document.documentElement.classList.contains("dark"));
   renderWalletStack(false);
   initMeta();
-  initLandingHeroGraph();
-  navigateTo(window.location.pathname, false);
+  const heroGraphCtrl = initLandingHeroGraph();
+  initHeroAppWindow(heroGraphCtrl);
+  navigateTo(window.location.pathname + window.location.search, false);
 })();

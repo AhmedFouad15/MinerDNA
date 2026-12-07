@@ -147,8 +147,14 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "theme-toggle-btn" in r_idx.text
             and "minerdna-theme" in r_idx.text
             and "How it works" in r_idx.text
+            and "cta-learn-more-services" in r_idx.text
             and "landing-hero-svg" in r_idx.text
-            and "DRAG BUBBLES" in r_idx.text
+            and ">RELATIONSHIP GRAPH<" in r_idx.text
+            and "DRAG BUBBLES" not in r_idx.text
+            and "hero-win-min" in r_idx.text
+            and "hero-win-max" in r_idx.text
+            and "hero-win-close" in r_idx.text
+            and "hero-window-hud" in r_idx.text
             and "Open Workspace" not in r_idx.text
         )
         r_mark = requests.get(f"{base_url}/static/minerdna-mark.png", timeout=5)
@@ -195,8 +201,11 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "Thanks, Got it" in r_inv.text
             and "Learn More" in r_inv.text
             and "panel-guide" in r_inv.text
+            and "panel-services" in r_inv.text
             and r_inv.text.count('class="help-tooltip"') == 11
         )
+        r_svc = requests.get(f"{base_url}/services", timeout=5)
+        assert r_svc.status_code == 200 and "panel-services" in r_svc.text
         for guide_path in ("/guide/investigate", "/guide/inspect", "/guide/era-index"):
             r_guide = requests.get(f"{base_url}{guide_path}", timeout=5)
             assert (
@@ -217,9 +226,17 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and ".graph-layout.inspector-closed" in r_css.text
             and ".graph-layout.inspector-closed .graph-canvas-wrap" in r_css.text
             and ".hero-bubble-node" in r_css.text
+            and ".hero-window-portal" in r_css.text
+            and ".window-hud-toast" in r_css.text
+            and "@keyframes crtShutOff" in r_css.text
+            and "@keyframes crtTurnOn" in r_css.text
             and ".inspector-close-btn" in r_css.text
             and ".mode-modal-backdrop" in r_css.text
             and ".guide-grid" in r_css.text
+            and ".services-grid" in r_css.text
+            and ".guide-dropdown" in r_css.text
+            and ".wallet-saved-dropdown" in r_css.text
+            and ".pillars-cta-wrap" in r_css.text
             and ".advanced-grid .field-label-row .field-label" in r_css.text
             and "html.dark" in r_css.text
             and "html.venom-transition::view-transition-new(root)" in r_css.text
@@ -235,6 +252,14 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "estimateAnalysisSeconds" in r_js.text
             and "It's taking longer than expected, please be patient." in r_js.text
             and "initLandingHeroGraph" in r_js.text
+            and "initHeroAppWindow" in r_js.text
+            and "RELATIONSHIP GRAPH" in r_js.text
+            and "[FULLSCREEN]" in r_js.text
+            and "Minimized Window" in r_js.text
+            and "Fullscreen Mode" in r_js.text
+            and "Restored Normal Size" in r_js.text
+            and "System Rebooted" in r_js.text
+            and "playHeroWindowAudio" in r_js.text
             and "startViewTransition" in r_js.text
             and "venom-tendrils.webp" in r_js.text
             and "venom-droplets.webp" in r_js.text
@@ -247,6 +272,13 @@ def test_web_frontend_routes_analyze_inspect_era_and_exports(
             and "openModeIntroModal" in r_js.text
             and "belong to the same miner" in r_js.text
             and "renderModeGuide" in r_js.text
+            and "renderServicesOverview" in r_js.text
+            and "Back to Services" in r_js.text
+            and "from=services" in r_js.text
+            and "wallet-saved-toggle" in r_js.text
+            and "guide-dropdown" in r_js.text
+            and "Expand All" in r_js.text
+            and "/services" in r_js.text
             and "/guide/investigate" in r_js.text
             and "/guide/inspect" in r_js.text
             and "/guide/era-index" in r_js.text
