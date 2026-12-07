@@ -121,6 +121,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
     p_serve.add_argument("--era-index", type=str, default=None, help="Optional pre-BIP34 SQLite era index path")
     p_serve.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser")
+    p_serve.add_argument(
+        "--gitbook-url",
+        type=str,
+        default=None,
+        help="Live GitBook site or proxy URL served under /docs (overrides MINERDNA_GITBOOK_URL; pass 'offline' for local docs)",
+    )
 
     p_clear = sub.add_parser("cache-clear", help="Clear cached Bitcoin blocks and address responses")
     p_clear.add_argument("--cache", type=str, default=str(DEFAULT_CACHE_PATH), help="SQLite cache path")
@@ -228,13 +234,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "serve":
-        return serve_web(
-            host=args.host,
-            port=args.port,
-            cache_path=args.cache,
-            era_index_path=args.era_index,
-            open_browser=not args.no_browser,
-        )
+        serve_kwargs: dict[str, object] = {
+            "host": args.host,
+            "port": args.port,
+            "cache_path": args.cache,
+            "era_index_path": args.era_index,
+            "open_browser": not args.no_browser,
+        }
+        if args.gitbook_url is not None:
+            serve_kwargs["gitbook_url"] = args.gitbook_url
+        return serve_web(**serve_kwargs)  # type: ignore[arg-type]
 
     if args.command == "cache-clear":
         p = Path(args.cache)

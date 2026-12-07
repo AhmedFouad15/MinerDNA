@@ -29,6 +29,12 @@ from miner_forensics.cache import DEFAULT_CACHE_PATH, ForensicCache
 from miner_forensics.era_index import DEFAULT_ERA_INDEX_PATH, EraIndex
 from miner_forensics.extractor import BIP34_ACTIVATION_HEIGHT
 from miner_forensics.fetcher import BitcoinFetcher, validate_target
+from miner_forensics.gitbook_docs import (
+    DEFAULT_DOCS_DIR,
+    DOCS_MOUNT_PREFIX,
+    handle_docs_request,
+    resolve_gitbook_upstream,
+)
 from miner_forensics.patoshi import assess_satoshi_attribution
 from miner_forensics.report import (
     PATOSHI_CHECK_EXPLANATIONS,
@@ -314,9 +320,17 @@ class _AnalysisJobStore:
 
 
 class _ServerContext:
-    def __init__(self, cache_path: str | Path, era_index_path: str | Path | None) -> None:
+    def __init__(
+        self,
+        cache_path: str | Path,
+        era_index_path: str | Path | None,
+        gitbook_url: str | None = None,
+        docs_dir: str | Path | None = None,
+    ) -> None:
         self.cache_path = str(cache_path)
         self.era_index_path = str(era_index_path) if era_index_path else None
+        self.gitbook_url = gitbook_url
+        self.docs_dir = Path(docs_dir) if docs_dir else DEFAULT_DOCS_DIR
         self.store = _ReportStore(max_items=20)
         self.jobs = _AnalysisJobStore(max_items=30)
 
@@ -624,17 +638,50 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
             body: bytes,
             content_type: str,
             extra_headers: dict[str, str] | None = None,
+            head_only: bool = False,
         ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            has_cache_ctl = bool(extra_headers and any(k.lower() == "cache-control" for k in extra_headers))
+            if not has_cache_ctl:
+                self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             if extra_headers:
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if not head_only:
+                self.wfile.write(body)
+
+        @staticmethod
+        def _is_docs_route(path: str) -> bool:
+            return (
+                path == DOCS_MOUNT_PREFIX
+                or path.startswith(DOCS_MOUNT_PREFIX + "/")
+                or path.startswith("/~gitbook/")
+                or path.startswith("/_next/")
+            )
+
+        def _handle_docs(self, method: str, req_body: bytes | None = None) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            req_headers = {k: v for k, v in self.headers.items()}
+            res = handle_docs_request(
+                method=method,
+                req_path=parsed.path,
+                query=parsed.query,
+                req_headers=req_headers,
+                req_body=req_body,
+                gitbook_url=ctx.gitbook_url,
+                docs_dir=ctx.docs_dir,
+            )
+            self._send_bytes(
+                res.status,
+                res.body,
+                res.content_type,
+                extra_headers=res.headers,
+                head_only=(method.upper() == "HEAD"),
+            )
 
         def _send_json(self, status: int, payload: Any) -> None:
             raw = json.dumps(payload, indent=2).encode("utf-8")
@@ -680,10 +727,21 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                 return
             self._send_bytes(HTTPStatus.OK, fpath.read_bytes(), content_type)
 
+        def do_HEAD(self) -> None:
+            path = urllib.parse.urlparse(self.path).path
+            if self._is_docs_route(path):
+                self._handle_docs("HEAD")
+                return
+            self._send_bytes(HTTPStatus.OK, b"", "text/plain; charset=utf-8", head_only=True)
+
         def do_GET(self) -> None:
             parsed = urllib.parse.urlparse(self.path)
             path = parsed.path
             qs = urllib.parse.parse_qs(parsed.query)
+
+            if self._is_docs_route(path):
+                self._handle_docs("GET")
+                return
 
             if path in (
                 "/",
@@ -714,6 +772,8 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
                         "status": "ok",
                         "version": "0.1.0",
                         "arkham_env_configured": bool(os.environ.get("ARKHAM_API_KEY", "").strip()),
+                        "docs_path": DOCS_MOUNT_PREFIX,
+                        "gitbook_upstream": resolve_gitbook_upstream(ctx.gitbook_url),
                     },
                 )
                 return
@@ -849,6 +909,15 @@ def _make_handler(ctx: _ServerContext) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:
             path = urllib.parse.urlparse(self.path).path
+            if self._is_docs_route(path):
+                raw_len = int(self.headers.get("Content-Length") or 0)
+                if raw_len < 0 or raw_len > MAX_BODY_BYTES:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Request body too large"})
+                    return
+                req_body = self.rfile.read(raw_len) if raw_len > 0 else b""
+                self._handle_docs("POST", req_body=req_body)
+                return
+
             max_bytes = MAX_IMPORT_BYTES if path == "/api/import-wallets" else MAX_BODY_BYTES
             try:
                 body = self._read_json_body(max_bytes=max_bytes)
@@ -1393,9 +1462,16 @@ def create_server(
     port: int = 8000,
     cache_path: str | Path = DEFAULT_CACHE_PATH,
     era_index_path: str | Path | None = None,
+    gitbook_url: str | None = None,
+    docs_dir: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Create a configured ThreadingHTTPServer instance without starting its loop."""
-    ctx = _ServerContext(cache_path=cache_path, era_index_path=era_index_path)
+    ctx = _ServerContext(
+        cache_path=cache_path,
+        era_index_path=era_index_path,
+        gitbook_url=gitbook_url,
+        docs_dir=docs_dir,
+    )
     handler_cls = _make_handler(ctx)
     ThreadingHTTPServer.allow_reuse_address = True
     return ThreadingHTTPServer((host, port), handler_cls)
@@ -1407,6 +1483,7 @@ def serve_web(
     cache_path: str | Path = DEFAULT_CACHE_PATH,
     era_index_path: str | Path | None = None,
     open_browser: bool = True,
+    gitbook_url: str | None = None,
 ) -> int:
     """Run the MinerDNA local web UI server until interrupted."""
     server = create_server(
@@ -1414,10 +1491,11 @@ def serve_web(
         port=port,
         cache_path=cache_path,
         era_index_path=era_index_path,
+        gitbook_url=gitbook_url,
     )
     actual_port = int(server.server_address[1])
     url = f"http://{host}:{actual_port}/"
-    print(f"MinerDNA Web UI running at {url}  (Ctrl+C to stop)")
+    print(f"MinerDNA Web UI running at {url}  (Docs at {url}docs  |  Ctrl+C to stop)")
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
     try:

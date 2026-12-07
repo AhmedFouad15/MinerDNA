@@ -462,6 +462,7 @@ def test_cli_serve_subcommand_invokes_web_server(monkeypatch: pytest.MonkeyPatch
         cache_path: str | Path = "",
         era_index_path: str | Path | None = None,
         open_browser: bool = True,
+        gitbook_url: str | None = None,
     ) -> int:
         called.update(
             {
@@ -470,6 +471,7 @@ def test_cli_serve_subcommand_invokes_web_server(monkeypatch: pytest.MonkeyPatch
                 "cache_path": str(cache_path),
                 "era_index_path": era_index_path,
                 "open_browser": open_browser,
+                "gitbook_url": gitbook_url,
             }
         )
         return 0
@@ -657,3 +659,182 @@ def test_web_frontend_async_analyze_progress_and_cancel(
         server.shutdown()
         server.server_close()
         srv_thread.join(timeout=2.0)
+
+
+def test_gitbook_docs_proxy_and_local_fallback(tmp_path: Path) -> None:
+    """Verify /docs reverse-proxies live GitBook (preserving Powered by GitBook) and falls back cleanly."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    # 1. Start a local mock GitBook upstream server
+    class _MockGitBookHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:
+            return
+
+        def do_HEAD(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            if self.path == "/sites/site_ENbDl":
+                html = (
+                    "<!doctype html><html><head>"
+                    '<script src="/~gitbook/static/app.js"></script>'
+                    "</head><body>"
+                    "<h1>Welcome to MinerDNA</h1>"
+                    '<a href="/services/investigate-mode">Investigate</a>'
+                    '<a href="/docs/research/citations">Citations</a>'
+                    '<a href="/static/styles.css">App CSS</a>'
+                    "<footer>Powered by GitBook</footer>"
+                    "</body></html>"
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.send_header("X-Frame-Options", "DENY")
+                self.end_headers()
+                self.wfile.write(html)
+                return
+
+            if self.path == "/sites/site_ENbDl/services/investigate-mode":
+                body = b"<html><body><h1>Investigate Mode</h1><span>Powered by GitBook</span></body></html>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if self.path == "/sites/site_ENbDl/old-link":
+                self.send_response(302)
+                self.send_header("Location", "/services/investigate-mode")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
+            if self.path == "/sites/site_ENbDl/~gitbook/static/app.js":
+                js = b"console.log('gitbook-live-bundle');"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript")
+                self.send_header("Content-Length", str(len(js)))
+                self.end_headers()
+                self.wfile.write(js)
+                return
+
+            self.send_response(404)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", "9")
+            self.end_headers()
+            self.wfile.write(b"Not Found")
+
+        def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length") or 0)
+            payload = self.rfile.read(length) if length else b""
+            out = json.dumps({"echo": payload.decode("utf-8"), "path": self.path}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+    mock_gb = ThreadingHTTPServer(("127.0.0.1", 0), _MockGitBookHandler)
+    gb_port = int(mock_gb.server_address[1])
+    gb_thread = threading.Thread(target=mock_gb.serve_forever, daemon=True)
+    gb_thread.start()
+    upstream_url = f"http://127.0.0.1:{gb_port}/sites/site_ENbDl"
+
+    server = create_server(host="127.0.0.1", port=0, cache_path=":memory:", gitbook_url=upstream_url)
+    port = int(server.server_address[1])
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+    base_url = f"http://127.0.0.1:{port}"
+
+    try:
+        # Landing page exposes /docs navigation link
+        r_home = requests.get(f"{base_url}/", timeout=5)
+        assert r_home.status_code == 200
+        assert 'href="/docs"' in r_home.text
+
+        # Health endpoint advertises /docs and configured GitBook upstream
+        r_health = requests.get(f"{base_url}/api/health", timeout=5)
+        assert r_health.status_code == 200
+        assert r_health.json()["docs_path"] == "/docs"
+        assert r_health.json()["gitbook_upstream"] == upstream_url
+
+        # Live proxy at /docs keeps Powered by GitBook and rewrites links without double-prefixing
+        r_docs = requests.get(f"{base_url}/docs", timeout=5)
+        assert r_docs.status_code == 200
+        assert r_docs.headers.get("X-MinerDNA-Docs-Source") == "gitbook-live"
+        assert "X-Frame-Options" not in r_docs.headers
+        assert "Powered by GitBook" in r_docs.text
+        assert 'href="/docs/services/investigate-mode"' in r_docs.text
+        assert 'href="/docs/research/citations"' in r_docs.text
+        assert 'href="/docs/docs/' not in r_docs.text
+        assert 'src="/docs/~gitbook/static/app.js"' in r_docs.text
+        assert 'href="/static/styles.css"' in r_docs.text
+
+        # HEAD /docs succeeds cleanly
+        r_head = requests.head(f"{base_url}/docs", timeout=5)
+        assert r_head.status_code == 200
+
+        # Nested route & redirect stay under /docs
+        r_sub = requests.get(f"{base_url}/docs/services/investigate-mode", timeout=5)
+        assert r_sub.status_code == 200 and "Investigate Mode" in r_sub.text
+
+        r_redir = requests.get(f"{base_url}/docs/old-link", allow_redirects=False, timeout=5)
+        assert r_redir.status_code == 302
+        assert r_redir.headers.get("Location") == "/docs/services/investigate-mode"
+
+        # GitBook internal assets work both under /docs/~gitbook/... and root /~gitbook/...
+        r_js_docs = requests.get(f"{base_url}/docs/~gitbook/static/app.js", timeout=5)
+        assert r_js_docs.status_code == 200 and "gitbook-live-bundle" in r_js_docs.text
+
+        r_js_root = requests.get(f"{base_url}/~gitbook/static/app.js", timeout=5)
+        assert r_js_root.status_code == 200 and "gitbook-live-bundle" in r_js_root.text
+
+        # POST requests under /docs/* proxy cleanly (GitBook Search / AI Assistant)
+        r_post = requests.post(f"{base_url}/docs/api/search", data='{"q":"patoshi"}', timeout=5)
+        assert r_post.status_code == 200
+        assert r_post.json()["path"] == "/sites/site_ENbDl/api/search"
+        assert "patoshi" in r_post.json()["echo"]
+
+        # When upstream returns 404 on a valid local GitBook page, synced fallback renders it
+        r_fb = requests.get(f"{base_url}/docs/research/citations", timeout=5)
+        assert r_fb.status_code == 200
+        assert r_fb.headers.get("X-MinerDNA-Docs-Source") == "gitbook-local-fallback"
+        assert "Powered by GitBook" in r_fb.text
+        assert "Academic Literature" in r_fb.text
+    finally:
+        server.shutdown()
+        server.server_close()
+        srv_thread.join(timeout=2.0)
+        mock_gb.shutdown()
+        mock_gb.server_close()
+        gb_thread.join(timeout=2.0)
+
+    # 2. Verify explicit offline local GitBook-synced mode serves all pages & logo assets
+    offline_srv = create_server(host="127.0.0.1", port=0, cache_path=":memory:", gitbook_url="offline")
+    off_port = int(offline_srv.server_address[1])
+    off_thread = threading.Thread(target=offline_srv.serve_forever, daemon=True)
+    off_thread.start()
+    off_url = f"http://127.0.0.1:{off_port}"
+    try:
+        r_root = requests.get(f"{off_url}/docs", timeout=5)
+        assert r_root.status_code == 200
+        assert "Welcome to MinerDNA" in r_root.text
+        assert "Powered by GitBook" in r_root.text
+        assert "/docs/.gitbook/assets/minerdna-header-logo.png" in r_root.text
+        assert "/docs/services/investigate-mode" in r_root.text
+
+        r_logo = requests.get(f"{off_url}/docs/.gitbook/assets/minerdna-header-logo.png", timeout=5)
+        assert r_logo.status_code == 200
+        assert r_logo.headers.get("Content-Type") == "image/png"
+        assert r_logo.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+        r_missing = requests.get(f"{off_url}/docs/does-not-exist-xyz", timeout=5)
+        assert r_missing.status_code == 404
+    finally:
+        offline_srv.shutdown()
+        offline_srv.server_close()
+        off_thread.join(timeout=2.0)
