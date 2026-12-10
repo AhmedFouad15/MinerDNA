@@ -4578,7 +4578,11 @@ html.venom-transition::view-transition-new(root) {
 .greek-surface > section,
 .greek-surface > footer {
   position: relative;
-  z-index: 1;
+}
+
+.greek-surface > section:has(.scenarios-dropdown.open),
+.greek-surface > section:has(.custom-select-dropdown.open) {
+  z-index: 40;
 }
 
 /* Landing full-canvas Olympian horizon & Doric pediment engraving */
@@ -4603,29 +4607,11 @@ html.dark .greek-bg-landing {
 /* Unique workspace panel engravings (Investigate, Inspect, Era Index) */
 .greek-panel {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .greek-panel > *:not(.greek-panel-art) {
   position: relative;
-  z-index: 1;
-}
-
-.greek-panel-art {
-  position: absolute;
-  top: -12px;
-  right: -18px;
-  width: 310px;
-  height: auto;
-  color: var(--ink);
-  opacity: 0.065;
-  pointer-events: none;
-  z-index: 0;
-  transition: opacity 0.25s ease;
-}
-
-html.dark .greek-panel-art {
-  opacity: 0.07;
 }
 
 /* Landing Pillar unique Greek emblems beside 01 / 02 / 03 */
@@ -4652,15 +4638,31 @@ html.dark .greek-panel-art {
   transform: translateY(-1px);
 }
 
-/* Unique Greek engravings on Services Hero, Service Cards & Guide Hero */
+/* Unique Greek engravings on Workspace Cards, Services Hero, Service Cards & Guide Hero */
 .greek-card-canvas {
   position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.services-hero.greek-card-canvas,
+.service-box.greek-card-canvas,
+.guide-hero.greek-card-canvas {
   overflow: hidden;
 }
 
 .greek-card-canvas > *:not(.greek-hero-frieze):not(.service-greek-medallion):not(.greek-guide-crest):not(.greek-panel-art) {
   position: relative;
-  z-index: 1;
+}
+
+.greek-card-canvas:has(.scenarios-dropdown.open),
+.greek-card-canvas:has(.custom-select-dropdown.open) {
+  z-index: 40;
+}
+
+.scenarios-dropdown.open,
+.custom-select-dropdown.open {
+  z-index: 50;
 }
 
 .greek-panel-art {
@@ -4673,6 +4675,7 @@ html.dark .greek-panel-art {
   opacity: 0.085;
   pointer-events: none;
   z-index: 0;
+  transition: opacity 0.25s ease;
 }
 
 .greek-panel-art-compare {
