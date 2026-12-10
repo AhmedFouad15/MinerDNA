@@ -4562,3 +4562,500 @@ html.venom-transition::view-transition-new(root) {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   Classical Greek Mythology Monochrome System (Pure Black & White Only)
+   ========================================================================== */
+
+.greek-surface {
+  position: relative;
+  isolation: isolate;
+}
+
+.greek-surface > header,
+.greek-surface > main,
+.greek-surface > section,
+.greek-surface > footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Landing full-canvas Olympian horizon & Doric pediment engraving */
+.greek-bg-landing {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-height: 820px;
+  color: var(--ink);
+  opacity: 0.11;
+  pointer-events: none;
+  z-index: 0;
+  object-fit: cover;
+  overflow: visible;
+}
+
+html.dark .greek-bg-landing {
+  opacity: 0.10;
+}
+
+/* Unique workspace panel engravings (Investigate, Inspect, Era Index) */
+.greek-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.greek-panel > *:not(.greek-panel-art) {
+  position: relative;
+  z-index: 1;
+}
+
+.greek-panel-art {
+  position: absolute;
+  top: -12px;
+  right: -18px;
+  width: 310px;
+  height: auto;
+  color: var(--ink);
+  opacity: 0.065;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.25s ease;
+}
+
+html.dark .greek-panel-art {
+  opacity: 0.07;
+}
+
+/* Landing Pillar unique Greek emblems beside 01 / 02 / 03 */
+.pillar-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.pillar-head-row .pillar-num {
+  margin-bottom: 0;
+}
+
+.pillar-greek-icon {
+  color: var(--ink);
+  opacity: 0.55;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.pillar-item:hover .pillar-greek-icon {
+  opacity: 0.95;
+  transform: translateY(-1px);
+}
+
+/* Unique Greek engravings on Services Hero, Service Cards & Guide Hero */
+.greek-card-canvas {
+  position: relative;
+  overflow: hidden;
+}
+
+.greek-card-canvas > *:not(.greek-hero-frieze):not(.service-greek-medallion):not(.greek-guide-crest):not(.greek-panel-art) {
+  position: relative;
+  z-index: 1;
+}
+
+.greek-panel-art {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  width: 225px;
+  height: auto;
+  color: var(--ink);
+  opacity: 0.085;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.greek-panel-art-compare {
+  top: auto;
+  bottom: 4px;
+  right: 18px;
+  width: 245px;
+}
+
+html.dark .greek-panel-art {
+  opacity: 0.095;
+}
+
+.greek-hero-frieze {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  color: var(--ink);
+  opacity: 0.085;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.service-box-top {
+  position: relative;
+  z-index: 1;
+}
+
+.service-greek-medallion {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 66px;
+  height: 66px;
+  color: var(--ink);
+  opacity: 0.11;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.service-box:hover .service-greek-medallion {
+  opacity: 0.22;
+  transform: scale(1.04);
+}
+
+.greek-guide-crest {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 220px;
+  height: auto;
+  color: var(--ink);
+  opacity: 0.10;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Classical monochrome precision buttons (pure black & white only) */
+.greek-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.greek-btn::before,
+.greek-btn::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.greek-btn::before {
+  top: 3px;
+  left: 3px;
+  border-top: 1.25px solid currentColor;
+  border-left: 1.25px solid currentColor;
+  transform: translate(2px, 2px);
+}
+
+.greek-btn::after {
+  bottom: 3px;
+  right: 3px;
+  border-bottom: 1.25px solid currentColor;
+  border-right: 1.25px solid currentColor;
+  transform: translate(-2px, -2px);
+}
+
+.greek-btn:hover::before,
+.greek-btn:hover::after,
+.greek-btn:focus-visible::before,
+.greek-btn:focus-visible::after {
+  opacity: 0.55;
+  transform: translate(0, 0);
+}
+
+.btn-greek-glyph {
+  flex-shrink: 0;
+  opacity: 0.85;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.greek-btn:hover .btn-greek-glyph {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+/* Footer: Disclaimer + Satoshi-as-Greek-God Philosophy + Right-Pinned Support Us */
+.footer-note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.footer-myth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.footer-myth-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  font-style: italic;
+}
+
+.support-us-btn {
+  appearance: none;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.support-us-btn:hover {
+  background: var(--ink);
+  color: var(--bg);
+  transform: translateY(-1px);
+}
+
+.support-us-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Support Us Modal (Pure Black & White, 2 Wallets, Hover-and-Click Auto-Copy) */
+.support-modal-card {
+  max-width: 510px;
+  position: relative;
+}
+
+.support-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.support-modal-head-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.support-modal-head-copy .mode-modal-title {
+  margin-bottom: 0;
+}
+
+.support-coin-art {
+  color: var(--ink);
+  opacity: 0.72;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.support-modal-close-btn {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.support-modal-close-btn:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.support-modal-desc {
+  margin-bottom: 18px;
+}
+
+.support-wallets-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.support-wallet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.support-wallet-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.support-wallet-chain {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.support-wallet-net {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+
+.support-addr-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  user-select: all;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.support-addr-field:hover,
+.support-addr-field:focus-visible {
+  border-color: var(--ink);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px var(--ring-focus);
+  outline: none;
+}
+
+.support-addr-text {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink);
+  word-break: break-all;
+  flex: 1;
+  min-width: 0;
+}
+
+.support-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateX(4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.support-addr-field:hover .support-copy-btn,
+.support-addr-field:focus-visible .support-copy-btn,
+.support-addr-field.is-copied .support-copy-btn {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.support-addr-field.is-copied {
+  border-color: var(--ink);
+  background: var(--bg);
+}
+
+.support-addr-field.is-copied .support-copy-btn {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.support-copy-status {
+  min-height: 18px;
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+@media (hover: none) {
+  .support-copy-btn {
+    opacity: 0.88;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .greek-bg-landing {
+    opacity: 0.08;
+  }
+
+  .greek-panel-art {
+    width: 210px;
+    opacity: 0.05;
+  }
+
+  .greek-guide-crest {
+    width: 150px;
+    opacity: 0.075;
+  }
+
+  .footer-myth-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .support-us-btn {
+    margin-left: 0;
+    align-self: flex-end;
+  }
+
+  .support-addr-field {
+    padding: 10px 12px;
+  }
+
+  .support-addr-text {
+    font-size: 0.72rem;
+  }
+}

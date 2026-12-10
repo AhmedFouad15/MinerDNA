@@ -1084,7 +1084,16 @@
     topBar.appendChild(el("span", "pill pill-muted", "PLATFORM OVERVIEW \u00b7 3 SERVICES"));
     root.appendChild(topBar);
 
-    const hero = el("div", "card services-hero");
+    const hero = el("div", "card services-hero greek-card-canvas");
+    hero.innerHTML =
+      '<!-- Unique Artwork #12: Parthenon Architrave & Continuous Meander Frieze -->' +
+      '<svg class="greek-hero-frieze" viewBox="0 0 640 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+      '<polygon points="510,16 408,52 612,52" stroke-width="1" />' +
+      '<line x1="402" y1="60" x2="618" y2="60" stroke-width="0.9" />' +
+      '<path d="M430 60v48M462 60v48M494 60v48M526 60v48M558 60v48M590 60v48" stroke-width="0.8" opacity="0.65" />' +
+      '<path d="M18 14h20v10h-10v-5h5M48 14h20v10h-10v-5h5M78 14h20v10h-10v-5h5M108 14h20v10h-10v-5h5M138 14h20v10h-10v-5h5" stroke-width="0.85" opacity="0.55" />' +
+      '</g></svg>';
     hero.appendChild(el("div", "mode-modal-eyebrow", "FORENSIC CAPABILITIES"));
     hero.appendChild(el("h2", "guide-title", "MinerDNA Services"));
     hero.appendChild(
@@ -1096,23 +1105,77 @@
     );
     root.appendChild(hero);
 
+    const SERVICE_CARD_META = {
+      compare: {
+        ctaLabel: "Investigate Guide",
+        /* Unique Artwork #9: Athena's Shield & Constellation Nodes Medallion */
+        medallionSvg:
+          '<svg class="service-greek-medallion" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+          '<circle cx="44" cy="44" r="34" stroke-width="1" stroke-dasharray="3 4" />' +
+          '<path d="M44 16l22 10v18c0 15-9.5 24-22 28-12.5-4-22-13-22-28V26l22-10z" stroke-width="1.15" />' +
+          '<path d="M33 38l11-7 11 7-11 16-11-16z" stroke-width="0.9" />' +
+          '<circle cx="44" cy="39" r="2.2" fill="currentColor" />' +
+          '</g></svg>',
+        btnGlyphSvg:
+          '<svg class="btn-greek-glyph" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="9" r="2.2" /><circle cx="13.5" cy="4.8" r="2.2" /><circle cx="13.5" cy="13.2" r="2.2" /><line x1="6.5" y1="8.1" x2="11.5" y2="5.7" /><line x1="6.5" y1="9.9" x2="11.5" y2="12.3" /></svg>',
+      },
+      inspect: {
+        ctaLabel: "Inspect Guide",
+        /* Unique Artwork #10: Apollo's Classical Lyre & Sunburst Laurel Medallion */
+        medallionSvg:
+          '<svg class="service-greek-medallion" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M26 24c-6 8-6 26 2 34 4 4 10 6 16 6s12-2 16-6c8-8 8-26 2-34" stroke-width="1.15" />' +
+          '<line x1="25" y1="26" x2="63" y2="26" stroke-width="1.1" />' +
+          '<path d="M36 26v37M41.3 26v38M46.7 26v38M52 26v37" stroke-width="0.85" opacity="0.75" />' +
+          '<path d="M30 64h28v6H30z" stroke-width="1" />' +
+          '<path d="M44 10v8M31 13l3 6M57 13l-3 6" stroke-width="0.9" opacity="0.6" />' +
+          '</g></svg>',
+        btnGlyphSvg:
+          '<svg class="btn-greek-glyph" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3" /><path d="M9 2v2.2M9 13.8V16M2 9h2.2M13.8 9H16M4.1 4.1l1.5 1.5M12.4 12.4l1.5 1.5M13.9 4.1l-1.5 1.5M5.6 12.4l-1.5 1.5" /></svg>',
+      },
+      era: {
+        ctaLabel: "Era Index Guide",
+        /* Unique Artwork #11: Hermes' Winged Archival Scroll & Ionic Volute Medallion */
+        medallionSvg:
+          '<svg class="service-greek-medallion" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+          '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+          '<rect x="24" y="20" width="40" height="48" rx="4" stroke-width="1.1" />' +
+          '<circle cx="24" cy="24" r="5" stroke-width="1" />' +
+          '<circle cx="64" cy="64" r="5" stroke-width="1" />' +
+          '<path d="M34 32h20M34 40h20M34 48h14M34 56h18" stroke-width="0.9" opacity="0.7" />' +
+          '<path d="M12 36c6-6 12-4 12 2M76 48c-6 6-12 4-12-2" stroke-width="0.95" opacity="0.65" />' +
+          '</g></svg>',
+        btnGlyphSvg:
+          '<svg class="btn-greek-glyph" viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4.2h11M4.8 4.2v9.6M9 4.2v9.6M13.2 4.2v9.6M3.5 13.8h11" /><circle cx="3.8" cy="5.5" r="1.4" /><circle cx="14.2" cy="5.5" r="1.4" /></svg>',
+      },
+    };
+
     const grid = el("div", "services-grid");
     ["compare", "inspect", "era"].forEach(function (modeKey) {
       const guide = MODE_GUIDES[modeKey];
-      const box = el("div", "service-box");
+      const meta = SERVICE_CARD_META[modeKey];
+      const box = el("div", "service-box greek-card-canvas");
       box.setAttribute("data-service", modeKey);
+      if (meta && meta.medallionSvg) {
+        box.insertAdjacentHTML("afterbegin", meta.medallionSvg);
+      }
 
-      const top = el("div");
+      const top = el("div", "service-box-top");
       top.appendChild(el("div", "service-box-eyebrow", guide.eyebrow));
       top.appendChild(el("h3", "service-box-title", guide.name + " Mode"));
       top.appendChild(el("p", "service-box-desc", guide.serviceSummary || guide.brief));
       box.appendChild(top);
 
       const foot = el("div", "service-box-footer");
-      const techBtn = el("button", "btn-primary service-tech-btn");
+      const techBtn = el("button", "btn-primary service-tech-btn greek-btn");
       techBtn.type = "button";
       techBtn.id = "service-tech-btn-" + modeKey;
-      techBtn.appendChild(el("span", "", "Technical Guide"));
+      if (meta && meta.btnGlyphSvg) {
+        techBtn.insertAdjacentHTML("beforeend", meta.btnGlyphSvg);
+      }
+      techBtn.appendChild(el("span", "", (meta && meta.ctaLabel) || (guide.name + " Guide")));
       const arrow = el("span", "cta-arrow", "\u2192");
       arrow.setAttribute("aria-hidden", "true");
       techBtn.appendChild(arrow);
@@ -1153,7 +1216,16 @@
     topBar.appendChild(el("span", "pill pill-muted", "TECHNICAL DOCUMENTATION \u00b7 " + guide.name.toUpperCase()));
     root.appendChild(topBar);
 
-    const hero = el("div", "card guide-hero");
+    const hero = el("div", "card guide-hero greek-card-canvas");
+    hero.innerHTML =
+      '<!-- Unique Artwork #13: Classical Olive Branch & Stylobate Crest -->' +
+      '<svg class="greek-guide-crest" viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M36 96C84 82 146 56 226 24" stroke-width="1.1" />' +
+      '<path d="M84 78c-4-12 2-22 14-24-2 12-6 20-14 24zM126 60c-3-12 4-21 15-22-2 11-7 19-15 22zM168 44c-2-10 4-19 15-19-2 10-7 16-15 19z" stroke-width="0.9" />' +
+      '<path d="M108 74c10 6 20 6 26-3-10-4-19-3-26 3zM152 56c10 5 19 4 24-4-9-4-17-2-24 4z" stroke-width="0.85" opacity="0.7" />' +
+      '<line x1="20" y1="108" x2="242" y2="108" stroke-width="0.85" stroke-dasharray="4 6" opacity="0.55" />' +
+      '</g></svg>';
     hero.appendChild(el("div", "mode-modal-eyebrow", guide.eyebrow));
     hero.appendChild(el("h2", "guide-title", guide.name + " \u2014 Technical Guide"));
     hero.appendChild(el("p", "guide-lead", guide.lead));
@@ -5019,6 +5091,124 @@
     syncWindowUI();
   }
 
+  /* ── Support Us Modal (2 Wallets: Bitcoin + EVM, Hover-and-Click Auto-Copy) ─ */
+  const SUPPORT_WALLETS = {
+    btc: "bc1q_ADD_YOUR_BITCOIN_ADDRESS_HERE",
+    evm: "0xADD_YOUR_EVM_WALLET_ADDRESS_HERE",
+  };
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).catch(function () {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } finally {
+          document.body.removeChild(ta);
+        }
+      });
+    }
+    return new Promise(function (resolve) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } finally {
+        document.body.removeChild(ta);
+      }
+      resolve();
+    });
+  }
+
+  function initSupportModal() {
+    const modal = document.getElementById("support-modal");
+    const closeBtn = document.getElementById("support-modal-close");
+    const btcEl = document.getElementById("support-btc-addr");
+    const evmEl = document.getElementById("support-evm-addr");
+    const statusEl = document.getElementById("support-copy-status");
+    if (!modal || !btcEl || !evmEl) return;
+
+    btcEl.textContent = SUPPORT_WALLETS.btc;
+    evmEl.textContent = SUPPORT_WALLETS.evm;
+    let statusTimer = null;
+
+    function openSupportModal() {
+      if (statusEl) statusEl.textContent = "";
+      modal.querySelectorAll(".support-addr-field").forEach(function (field) {
+        field.classList.remove("is-copied");
+        const lbl = field.querySelector(".support-copy-label");
+        if (lbl) lbl.textContent = "Copy";
+      });
+      modal.classList.remove("hidden");
+    }
+
+    function closeSupportModal() {
+      modal.classList.add("hidden");
+    }
+
+    document.querySelectorAll("[data-open-support]").forEach(function (btn) {
+      btn.addEventListener("click", openSupportModal);
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeSupportModal);
+    }
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) closeSupportModal();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeSupportModal();
+      }
+    });
+
+    modal.querySelectorAll(".support-addr-field").forEach(function (field) {
+      let fieldTimer = null;
+      function triggerCopy() {
+        const key = field.getAttribute("data-copy-wallet");
+        const addr = SUPPORT_WALLETS[key] || "";
+        if (!addr) return;
+        copyTextToClipboard(addr).then(function () {
+          const lbl = field.querySelector(".support-copy-label");
+          field.classList.add("is-copied");
+          if (lbl) lbl.textContent = "\u2713 Copied";
+          if (statusEl) {
+            statusEl.textContent = (key === "btc" ? "Bitcoin" : "EVM") + " wallet address copied to clipboard.";
+          }
+          if (fieldTimer !== null) window.clearTimeout(fieldTimer);
+          fieldTimer = window.setTimeout(function () {
+            field.classList.remove("is-copied");
+            if (lbl) lbl.textContent = "Copy";
+            fieldTimer = null;
+          }, 1800);
+          if (statusTimer !== null) window.clearTimeout(statusTimer);
+          statusTimer = window.setTimeout(function () {
+            if (statusEl) statusEl.textContent = "";
+            statusTimer = null;
+          }, 2400);
+        });
+      }
+
+      field.addEventListener("click", triggerCopy);
+      field.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          triggerCopy();
+        }
+      });
+    });
+  }
+
   /* ── Initialize Workspace & Theme Toggle ───────────────────────────────── */
   document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
     btn.addEventListener("click", toggleTheme);
@@ -5026,6 +5216,7 @@
   applyThemeDom(document.documentElement.classList.contains("dark"));
   renderWalletStack(false);
   initMeta();
+  initSupportModal();
   const heroGraphCtrl = initLandingHeroGraph();
   initHeroAppWindow(heroGraphCtrl);
   navigateTo(window.location.pathname + window.location.search, false);
